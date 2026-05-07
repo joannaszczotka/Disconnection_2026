@@ -96,9 +96,5 @@ Citation information will be added when the paper is published.
 
 ## Contact
 
-Joanna Szczotka — *(email to be added)*
+Joanna Szczotka — szczotka@wisc.edu
 Center for Sleep and Consciousness, University of Wisconsin–Madison
-
-## License
-
-Code is released under the MIT License (see `LICENSE`).
