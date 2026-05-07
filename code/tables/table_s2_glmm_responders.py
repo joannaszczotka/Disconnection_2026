@@ -2,7 +2,7 @@
 Table S2: Region-level GLMM responder statistics.
 
 Reads the R GLMM outputs and formats them into a publication-ready
-supplementary table (CSV + DOCX, Science style).
+supplementary table (CSV + DOCX).
 
 Inputs:
     data/r_stats/pvalues_{flash,click,puff,all}.csv  (from glmm_responders.R)
