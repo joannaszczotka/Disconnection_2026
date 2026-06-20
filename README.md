@@ -28,7 +28,7 @@ Disconnection/
 
 Raw and processed data are hosted on **G-Node Infrastructure (GIN)**:
 
-- *(GIN repository link to be added before submission)*
+- https://gin.g-node.org/joannaszczotka/disconnection-data
 
 After cloning, place the contents of the data archive into `Disconnection/data/` so that `data/processed/` and `data/r_stats/` sit alongside `code/` and `figures/`. Scripts locate data relative to the repository root (`Path(__file__).resolve().parents[2]` in Python, `here::here()` in R), so no path editing is needed.
 
