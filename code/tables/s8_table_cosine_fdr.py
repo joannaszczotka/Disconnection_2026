@@ -1,12 +1,12 @@
 """
-Table S6 (combined): Cosine similarity LMM results.
+Table S8 (combined): Cosine similarity LMM results (BH-FDR + sep:region).
 
-Reads R outputs from data/r_stats/cosine/ and produces ONE combined DOCX
-containing 6 panels:
+Reads R outputs from data/r_stats/cosine/ produced by 9_cosinesimilarity_lmm.R.
+Produces ONE combined DOCX containing 6 panels:
 
     A. Estimated marginal means by state (Models 1b and 2)
-    B. Pairwise state contrasts (Models 1b and 2, Holm-corrected)
-    C. State x Metric ANOVA (Model 4 — double dissociation)
+    B. Pairwise state contrasts (Models 1b and 2, BH-FDR-corrected)
+    C. State x Metric interaction (Model 4 — double dissociation)
     D. Interaction contrasts (state x metric, Model 4)
     E. Subject-level Wilcoxon robustness check
     F. Per-cortical-region pairwise state contrasts (peak cosine, wake template)
@@ -15,7 +15,7 @@ Inputs:  data/r_stats/cosine/lmm_contrasts.csv
          data/r_stats/cosine/lmm_emmeans.csv
          data/r_stats/cosine/cosine_anova_double_dissociation.csv
          data/r_stats/cosine/cortex_robustness_wilcoxon.csv
-Output:  tables/table_s6_cosine.docx
+Output:  tables/table_s8_cosine.docx
 """
 
 from pathlib import Path
@@ -23,14 +23,22 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-# ─── Paths ──────────────────────────────────────────────────────────────────
+# --- Paths ----------------------------------------------------------------
 REPO_ROOT = Path(__file__).resolve().parents[2]
 R_DIR = REPO_ROOT / "data" / "r_stats" / "cosine"
 TABLES_DIR = REPO_ROOT / "tables"
 TABLES_DIR.mkdir(parents=True, exist_ok=True)
-OUT_PATH = TABLES_DIR / "table_s6_cosine.docx"
 
-# ─── Constants ──────────────────────────────────────────────────────────────
+# Suffix on the R outputs (matches OUT_SUFFIX in 9_cosinesimilarity_lmm.R).
+# Empty: the patched BH + sep:region outputs are the canonical, un-suffixed files.
+INPUT_SUFFIX = ""
+
+# Output filename suffix (empty: this is the canonical cosine table).
+OUTPUT_SUFFIX = ""
+
+OUT_PATH = TABLES_DIR / f"table_s8_cosine{OUTPUT_SUFFIX}.docx"
+
+# --- Constants ------------------------------------------------------------
 KEEP_MODELS = ["m1b_peak_cos_wake_template", "m2_tau_within_state"]
 DV_LABELS = {
     "m1b_peak_cos_wake_template": "Peak cosine (wake template)",
@@ -46,10 +54,10 @@ REGION_ORDER = ["VISp", "VISpm", "VISa", "VISam",
                 "AUD", "ACA", "RSP"]
 
 
-# ─── Format helpers ─────────────────────────────────────────────────────────
+# --- Format helpers -------------------------------------------------------
 def fmt_p(p):
     if pd.isna(p):
-        return "—"
+        return "\u2014"
     if p < 0.001:
         return "<0.001"
     return f"{p:.3f}"
@@ -61,14 +69,21 @@ def stars_or_ns(s):
     return s
 
 
+def with_suffix(name):
+    """Insert INPUT_SUFFIX before .csv extension."""
+    return name.replace(".csv", f"{INPUT_SUFFIX}.csv")
+
+
 def load_if_exists(path):
     if path.exists():
-        return pd.read_csv(path)
+        df = pd.read_csv(path)
+        print(f"  Loaded {path.name}: {len(df)} rows")
+        return df
     print(f"  Missing: {path.name}")
     return None
 
 
-# ─── Panel builders ─────────────────────────────────────────────────────────
+# --- Panel builders -------------------------------------------------------
 def build_panel_a(emm_df):
     e = emm_df[emm_df["model"].isin(KEEP_MODELS)].copy()
     return pd.DataFrame({
@@ -93,7 +108,7 @@ def build_panel_b(con_df):
         "SE":                 c["SE"].apply(lambda v: f"{v:.3f}"),
         "df":                 c["df"].apply(lambda v: f"{v:.1f}"),
         "t":                  c["t.ratio"].apply(lambda v: f"{v:.2f}"),
-        "P (Holm)":           c["p.value"].apply(fmt_p),
+        "P (FDR)":            c["p.value"].apply(fmt_p),
         "Sig.":               c["star"].apply(stars_or_ns),
     })
 
@@ -103,9 +118,9 @@ def build_panel_c(anova_df):
     a = a[~a["Term"].astype(str).str.contains("Intercept", na=False)]
     return pd.DataFrame({
         "Term":  a["Term"],
-        "df₁":   a["NumDF"].apply(lambda v: f"{int(v)}" if pd.notna(v) else "—"),
-        "df₂":   a["DenDF"].apply(lambda v: f"{v:.1f}" if pd.notna(v) else "—"),
-        "F":     a["F value"].apply(lambda v: f"{v:.2f}" if pd.notna(v) else "—"),
+        "df\u2081": a["NumDF"].apply(lambda v: f"{int(v)}" if pd.notna(v) else "\u2014"),
+        "df\u2082": a["DenDF"].apply(lambda v: f"{v:.1f}" if pd.notna(v) else "\u2014"),
+        "F":     a["F value"].apply(lambda v: f"{v:.2f}" if pd.notna(v) else "\u2014"),
         "P":     a["Pr(>F)"].apply(fmt_p),
         "Sig.":  a["Pr(>F)"].apply(
             lambda p: ("***" if p < 0.001 else "**" if p < 0.01
@@ -135,11 +150,11 @@ def build_panel_d(con_df):
         rows.append({
             "State contrast":  str(r.get(state_col, "")) if state_col else "",
             "Metric contrast": (str(r.get(metric_col, ""))
-                                if metric_col else "peakcos_wake − tau_within"),
-            "Estimate":        f"{r['estimate']:.3f}" if pd.notna(r.get("estimate")) else "—",
-            "SE":              f"{r['SE']:.3f}"      if pd.notna(r.get("SE"))      else "—",
-            "df":              f"{r['df']:.1f}"      if pd.notna(r.get("df"))      else "—",
-            "t":               f"{r['t.ratio']:.2f}" if pd.notna(r.get("t.ratio")) else "—",
+                                if metric_col else "peakcos_wake \u2212 tau_within"),
+            "Estimate":        f"{r['estimate']:.3f}" if pd.notna(r.get("estimate")) else "\u2014",
+            "SE":              f"{r['SE']:.3f}"      if pd.notna(r.get("SE"))      else "\u2014",
+            "df":              f"{r['df']:.1f}"      if pd.notna(r.get("df"))      else "\u2014",
+            "t":               f"{r['t.ratio']:.2f}" if pd.notna(r.get("t.ratio")) else "\u2014",
             "P":               fmt_p(r.get("p.value")),
             "Sig.":            stars_or_ns(r.get("star")),
         })
@@ -147,16 +162,19 @@ def build_panel_d(con_df):
 
 
 def build_panel_e(robust_df):
-    rob = robust_df[robust_df["level"] == "pooled_cortex"].copy()
     metric_display = {
         "tau (within-state)":   "Time to half-peak (within-state)",
         "peak_cos (wake tmpl)": "Peak cosine (wake template)",
     }
+    # Restrict to the two headline metrics (Models 1b and 2); AUC robustness
+    # rows are computed in R but not shown here, to match the rest of Table S8.
+    rob = robust_df[(robust_df["level"] == "pooled_cortex")
+                    & (robust_df["metric"].isin(metric_display))].copy()
     return pd.DataFrame({
         "Metric":       rob["metric"].map(metric_display),
         "Contrast":     rob["contrast"],
         "n":            rob["n_subjects"].astype(int),
-        "Δ (mean)":     rob["delta"].apply(lambda v: f"{v:+.3f}"),
+        "\u0394 (mean)": rob["delta"].apply(lambda v: f"{v:+.3f}"),
         "P (Wilcoxon)": rob["wilcox_p"].apply(fmt_p),
         "Wilcoxon":     rob["wilcox_star"].apply(stars_or_ns),
         "LMM":          rob["lmm_star"].apply(stars_or_ns),
@@ -180,17 +198,17 @@ def build_panel_f(con_df):
         rows.append({
             "Region":   r["region"],
             "Contrast": r["contrast"],
-            "Estimate": f"{r['estimate']:.3f}" if pd.notna(r.get("estimate")) else "—",
-            "SE":       f"{r['SE']:.3f}"      if pd.notna(r.get("SE"))      else "—",
-            "df":       f"{r['df']:.1f}"      if pd.notna(r.get("df"))      else "—",
-            "t":        f"{r['t.ratio']:.2f}" if pd.notna(r.get("t.ratio")) else "—",
-            "P (Holm)": fmt_p(r.get("p.value")),
+            "Estimate": f"{r['estimate']:.3f}" if pd.notna(r.get("estimate")) else "\u2014",
+            "SE":       f"{r['SE']:.3f}"      if pd.notna(r.get("SE"))      else "\u2014",
+            "df":       f"{r['df']:.1f}"      if pd.notna(r.get("df"))      else "\u2014",
+            "t":        f"{r['t.ratio']:.2f}" if pd.notna(r.get("t.ratio")) else "\u2014",
+            "P (FDR)":  fmt_p(r.get("p_fdr")),
             "Sig.":     stars_or_ns(r.get("star")),
         })
     return pd.DataFrame(rows)
 
 
-# ─── DOCX panel writer ──────────────────────────────────────────────────────
+# --- DOCX panel writer ----------------------------------------------------
 def add_panel(doc, header_text, df_panel, left_cols=None, group_col=None,
               italic_headers=None):
     from docx.enum.table import WD_TABLE_ALIGNMENT
@@ -201,10 +219,8 @@ def add_panel(doc, header_text, df_panel, left_cols=None, group_col=None,
 
     THIN = {"val": "single", "sz": "4", "color": "000000"}
     NONE_B = {"val": "nil"}
-    if left_cols is None:
-        left_cols = set()
-    if italic_headers is None:
-        italic_headers = set()
+    left_cols = left_cols or set()
+    italic_headers = italic_headers or set()
 
     def set_cell_border(cell, **edges):
         tc = cell._tc
@@ -283,13 +299,16 @@ def add_panel(doc, header_text, df_panel, left_cols=None, group_col=None,
             prev_gg = cur_g
 
 
-# ─── Main ───────────────────────────────────────────────────────────────────
+# --- Main -----------------------------------------------------------------
 def main():
     print(f"Reading from: {R_DIR}")
-    contrasts = load_if_exists(R_DIR / "lmm_contrasts.csv")
-    emmeans = load_if_exists(R_DIR / "lmm_emmeans.csv")
-    anova = load_if_exists(R_DIR / "cosine_anova_double_dissociation.csv")
-    robust = load_if_exists(R_DIR / "cortex_robustness_wilcoxon.csv")
+    print(f"Input suffix: '{INPUT_SUFFIX}'")
+    contrasts = load_if_exists(R_DIR / with_suffix("lmm_contrasts.csv"))
+    emmeans   = load_if_exists(R_DIR / with_suffix("lmm_emmeans.csv"))
+    anova     = load_if_exists(
+        R_DIR / with_suffix("cosine_anova_double_dissociation.csv"))
+    robust    = load_if_exists(
+        R_DIR / with_suffix("cortex_robustness_wilcoxon.csv"))
 
     if contrasts is not None and "star" in contrasts.columns:
         contrasts["star"] = contrasts["star"].fillna("")
@@ -315,13 +334,13 @@ def main():
     section.bottom_margin = Inches(0.6)
 
     tp = doc.add_paragraph()
-    tr = tp.add_run("Table S6. ")
+    tr = tp.add_run("Table S8. ")
     tr.bold = True
     tr.font.size = Pt(10)
     tp.add_run(
         "Cosine similarity of cortical population responses across brain states "
-        "(linear mixed model, Holm-corrected; subject-level robustness check; "
-        "per-region breakdown)."
+        "(linear mixed model, Benjamini\u2013Hochberg FDR-corrected; "
+        "subject-level robustness check; per-region breakdown)."
     ).font.size = Pt(10)
     tp.paragraph_format.space_after = Pt(6)
 
@@ -331,18 +350,18 @@ def main():
                   left_cols={"Model", "Dependent variable", "State"},
                   group_col="Model")
     if contrasts is not None:
-        add_panel(doc, "B. Pairwise state contrasts (Holm-corrected)",
+        add_panel(doc, "B. Pairwise state contrasts (BH-FDR-corrected)",
                   build_panel_b(contrasts),
                   left_cols={"Model", "Dependent variable", "Contrast"},
                   group_col="Model",
-                  italic_headers={"P (Holm)", "t"})
+                  italic_headers={"P (FDR)", "t"})
     if anova is not None:
-        add_panel(doc, "C. State × Metric ANOVA (Model 4: double dissociation)",
+        add_panel(doc, "C. State \u00d7 Metric interaction (Model 4: double dissociation)",
                   build_panel_c(anova),
                   left_cols={"Term"},
                   italic_headers={"P", "F"})
     if contrasts is not None:
-        add_panel(doc, "D. Interaction contrasts: state × metric",
+        add_panel(doc, "D. Interaction contrasts: state \u00d7 metric",
                   build_panel_d(contrasts),
                   left_cols={"State contrast", "Metric contrast"},
                   italic_headers={"P", "t"})
@@ -359,32 +378,37 @@ def main():
                   build_panel_f(contrasts),
                   left_cols={"Region", "Contrast"},
                   group_col="Region",
-                  italic_headers={"P (Holm)", "t"})
+                  italic_headers={"P (FDR)", "t"})
 
     fn = doc.add_paragraph()
     fn.paragraph_format.space_before = Pt(8)
     fr = fn.add_run(
         "Linear mixed model: metric ~ state + (1|subject) + (1|session) + (1|sep) "
-        "+ (1|region), where sep denotes a unique probe-session combination. "
+        "+ (1|region) + (1|sep:region), where sep denotes a unique probe-session "
+        "combination. The (1|sep:region) interaction term absorbs the dependence "
+        "from the same neuron population contributing to multiple stimulus \u00d7 "
+        "state cells within a given probe \u00d7 region. "
         "Panel A: Model 1b dependent variable is peak cosine similarity to the "
         "wake-evoked stimulus-specific template (connectedness measure); Model 2 "
         "dependent variable is time to half-peak of within-state cosine similarity, "
         "in ms (ensemble persistence measure). "
-        "Panel B reports pairwise state contrasts adjusted with Holm correction. "
-        "Panels C–D test the double dissociation between connectedness and "
+        "Panel B reports pairwise state contrasts adjusted with Benjamini\u2013"
+        "Hochberg FDR correction. "
+        "Panels C\u2013D test the double dissociation between connectedness and "
         "persistence: Model 4 fits both metrics jointly after z-scoring within "
-        "metric, with state × metric interaction. Panel C is the Type III ANOVA "
-        "on this interaction model; Panel D reports the interaction contrasts. "
+        "metric, with state \u00d7 metric interaction. Panel C is the Type III "
+        "ANOVA on this interaction model; Panel D reports the interaction "
+        "contrasts. "
         "Panel E provides a subject-level robustness check by averaging each "
         "metric within subject across all probes, regions, and stimuli, then "
         "applying paired Wilcoxon signed-rank tests. "
         "Panel F reports pairwise state contrasts on peak cosine similarity to "
         "the wake template, fit independently within each cortical region using a "
         "reduced LMM (peak_cos ~ state + (1|subject)) due to within-region sample "
-        "size constraints; P-values are Holm-corrected within region across the "
-        "three state contrasts. "
+        "size constraints; P-values are BH-FDR-corrected across cortical regions "
+        "within each state contrast. "
         "EMM, estimated marginal mean. CI, 95% confidence interval. "
-        "df₁, numerator df. df₂, Satterthwaite denominator df. "
+        "df\u2081, numerator df. df\u2082, Satterthwaite denominator df. "
         "W, Wake; N, NREM; R, REM. "
         "*, P < 0.05; **, P < 0.01; ***, P < 0.001; n.s., not significant."
     )

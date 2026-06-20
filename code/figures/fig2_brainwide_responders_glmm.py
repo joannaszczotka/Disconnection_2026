@@ -1,27 +1,23 @@
 """
-Figure 2: Sensory responder analysis across brain regions and sleep states.
+Figure 2 (NEURON-LEVEL GLMM version): sensory responder analysis across brain
+regions and sleep states.
+
+The significance stars come from the
+neuron-level binomial GLMM (pvalues_{stim}_neuron.csv)
 
 For each stimulus modality (flash, click, puff, all), produces two figures:
+    1. Panel plot (2×3): responder % by region family, purely descriptive.
+    2. Change-from-wake plot: per-region change in responder % from wake to NREM
+       and from wake to REM, with stars from the neuron-level GLMM (BH-FDR).
 
-    1. Panel plot (2×3): responder % by region family (cortex, thalamus,
-       basal ganglia, hippocampus, brainstem, cerebellum). Small dots =
-       per-subject means; large dots = across-subject means.
-
-    2. Change-from-wake plot: per-region change in responder % from wake
-       to NREM and from wake to REM, with significance stars from the
-       binomial GLMM (BH-FDR corrected within each contrast).
-
-All inputs are committed in the repo, so figures can be reproduced without
-raw data access.
-
-Inputs (committed):
+Inputs:
     data/processed/df_responders.parquet     (from build_responder_dataframe.py)
     data/r_stats/session_counts_{stim}.csv   (from export_session_counts.py)
-    data/r_stats/pvalues_{stim}.csv          (from glmm_responders.R)
+    data/r_stats/pvalues_{stim}_neuron.csv   (from 2_responders_glmm.R)
 
 Outputs:
-    figures/fig2_{stim}_panels.{png,pdf}
-    figures/fig2_{stim}_change_from_wake.{png,pdf}
+    figures/fig2_{stim}_panels_neuron.{png,pdf}
+    figures/fig2_{stim}_change_from_wake_neuron.{png,pdf}
 """
 
 from pathlib import Path
@@ -96,8 +92,8 @@ def setup_style():
 
 # ─── R output loader ──────────────────────────────────────────────────────
 def load_glmm_stars(stim):
-    """Read R GLMM output → {state: {region: stars}}."""
-    pv_path = R_STATS_DIR / f"pvalues_{stim}.csv"
+    """Read neuron-level R GLMM output → {state: {region: stars}}."""
+    pv_path = R_STATS_DIR / f"pvalues_{stim}_neuron.csv"
     if not pv_path.exists():
         print(f"  ⚠ {pv_path} not found — no significance stars will appear")
         return {"N": {}, "R": {}}
@@ -296,7 +292,7 @@ def make_change_from_wake_plot(stim, stim_label):
 
     n_sig_N = sum(1 for r in ordered_regions if stars["N"].get(r, ""))
     n_sig_R = sum(1 for r in ordered_regions if stars["R"].get(r, ""))
-    print(f"\n── {stim_label} (binomial GLMM, BH-FDR) ──")
+    print(f"\n── {stim_label} (neuron-level GLMM, BH-FDR) ──")
     print(f"  {len(ordered_regions)} regions plotted")
     print(f"  NREM vs Wake: {n_sig_N} significant")
     print(f"  REM  vs Wake: {n_sig_R} significant")
@@ -402,28 +398,28 @@ def main(save=True, show=True):
 
         fig_panel = make_panel_plot(sub, f"{label} — Responders")
         if save:
-            save_fig(fig_panel, f"fig2_{stim}_panels")
+            save_fig(fig_panel, f"fig2_{stim}_panels_neuron")
         if not show:
             plt.close(fig_panel)
 
         fig_change = make_change_from_wake_plot(stim, label)
         if fig_change is not None:
             if save:
-                save_fig(fig_change, f"fig2_{stim}_change_from_wake")
+                save_fig(fig_change, f"fig2_{stim}_change_from_wake_neuron")
             if not show:
                 plt.close(fig_change)
 
     # All Modalities (deduplicated)
     fig_panel = make_panel_plot(df, "All Modalities — Responders")
     if save:
-        save_fig(fig_panel, "fig2_all_panels")
+        save_fig(fig_panel, "fig2_all_panels_neuron")
     if not show:
         plt.close(fig_panel)
 
     fig_change = make_change_from_wake_plot("all", "All Modalities")
     if fig_change is not None:
         if save:
-            save_fig(fig_change, "fig2_all_change_from_wake")
+            save_fig(fig_change, "fig2_all_change_from_wake_neuron")
         if not show:
             plt.close(fig_change)
 

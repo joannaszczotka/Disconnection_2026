@@ -9,15 +9,14 @@ Stars on insets pulled from R LMM contrasts (lmm_contrasts.csv).
 Subject-level dot plots in insets are display-only — stats are LMM.
 
 Inputs:
-  $DISCOFLOW_DATA_ROOT/disco-per-cl/psths/cosine_hybrid/{cosine_curves,time_grid}.csv
-  $DISCOFLOW_DATA_ROOT/disco-per-cl/psths/cosine_wake_template_crossstate/{cosine_curves,time_grid}.csv
+  data/processed/cosine_curves/cosine_hybrid/{cosine_curves,time_grid}.csv
+  data/processed/cosine_curves/cosine_wake_template_crossstate/{cosine_curves,time_grid}.csv
   data/r_stats/cosine/lmm_contrasts.csv
 
 Outputs:
   figures/fig4_cosine.png
   figures/fig4_cosine.pdf
 """
-import os
 from pathlib import Path
 
 import matplotlib as mpl
@@ -29,8 +28,7 @@ from mpl_toolkits.axes_grid1.inset_locator import inset_axes
 
 # ─── Paths ──────────────────────────────────────────────────────────────────
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DATA_ROOT = Path(os.environ.get("DISCOFLOW_DATA_ROOT", "/Volumes/npx_nfs/shared_s3"))
-PSTH_DIR = DATA_ROOT / "disco-per-cl" / "psths"
+CURVES_DIR = REPO_ROOT / "data" / "processed" / "cosine_curves"
 R_DIR = REPO_ROOT / "data" / "r_stats" / "cosine"
 FIG_DIR = REPO_ROOT / "figures"
 FIG_DIR.mkdir(parents=True, exist_ok=True)
@@ -92,12 +90,12 @@ def load_curves(path, time_path):
 
 
 cos_w, ws_cols, t_ms = load_curves(
-    PSTH_DIR / "cosine_hybrid" / "cosine_curves.csv",
-    PSTH_DIR / "cosine_hybrid" / "time_grid.csv",
+    CURVES_DIR / "cosine_hybrid" / "cosine_curves.csv",
+    CURVES_DIR / "cosine_hybrid" / "time_grid.csv",
 )
 cos_wk, wk_cols, t_wk_ms = load_curves(
-    PSTH_DIR / "cosine_wake_template_crossstate" / "cosine_curves.csv",
-    PSTH_DIR / "cosine_wake_template_crossstate" / "time_grid.csv",
+    CURVES_DIR / "cosine_wake_template_crossstate" / "cosine_curves.csv",
+    CURVES_DIR / "cosine_wake_template_crossstate" / "time_grid.csv",
 )
 WK_STATE_COL = "measure_state" if "measure_state" in cos_wk.columns else "state"
 

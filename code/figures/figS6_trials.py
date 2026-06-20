@@ -11,14 +11,17 @@ Two-panel control figure:
        restricted to (probe × stimulus) combinations where ALL three states
        have ≥20 trials. Each light grey line connects the same
        probe × stimulus across states; coloured horizontal bars show
-       state means with SEM whiskers. Wilcoxon signed-rank tests (W vs R,
-       N vs R) are reported with Benjamini–Hochberg correction.
+       state means with SEM whiskers. Significance is from a neuron-level
+       binomial GLMM in the same framework as main Fig 2
+       (3_trialcountB_glmm.R -> pvalues_figS6_matched.csv): REM vs Wake and
+       REM vs NREM, Benjamini-Hochberg corrected.
 
 A "responder" here is is_excitatory OR is_inhibitory, matching the
 responder-fraction definition used in main figure 2.
 
 Inputs:
-    data/processed/df_responders.parquet  (built by build_responder_dataframe.py)
+    data/processed/df_responders.parquet     (built by build_responder_dataframe.py)
+    data/r_stats/pvalues_figS6_matched.csv    (built by 3_trialcountB_glmm.R)
 
 Outputs:
     figures/figS6_trial_count.{png,pdf}
@@ -30,13 +33,12 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import matplotlib as mpl
-from scipy.stats import wilcoxon
-from statsmodels.stats.multitest import multipletests
 
 
 # ─── Paths ──────────────────────────────────────────────────────────────────
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RESP_PATH = REPO_ROOT / "data" / "processed" / "df_responders.parquet"
+R_STATS_DIR = REPO_ROOT / "data" / "r_stats"
 FIG_DIR = REPO_ROOT / "figures"
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -68,6 +70,15 @@ def load_responders():
         df[c] = df[c].fillna(False).astype(bool)
     df["is_resp"] = df["is_excitatory"] | df["is_inhibitory"]
     return df
+
+
+def load_matched_glmm():
+    """Read 3_trialcountB_glmm.R output → {contrast: row dict}."""
+    path = R_STATS_DIR / "pvalues_figS6_matched.csv"
+    if not path.exists():
+        print(f"  ⚠ {path.name} not found — run 3_trialcountB_glmm.R; stars omitted")
+        return {}
+    return {r["contrast"]: r.to_dict() for _, r in pd.read_csv(path).iterrows()}
 
 
 # ─── Panel A ────────────────────────────────────────────────────────────────
@@ -186,40 +197,31 @@ def draw_panel_b(ax, df):
     ax.yaxis.grid(True, lw=0.3, color="#E8E8E8")
     ax.set_axisbelow(True)
 
-    # Wilcoxon W vs R and N vs R, BH-corrected
-    pairs = [("W", "R", 0, 2), ("N", "R", 1, 2)]
-    raw_ps = []
-    for a, b, _, _ in pairs:
-        va = matched[f"frac_resp_{a}"].values
-        vb = matched[f"frac_resp_{b}"].values
-        _, p = wilcoxon(va, vb)
-        raw_ps.append(float(p))
-
-    _, corr_ps, _, _ = multipletests(raw_ps, method="fdr_bh")
-
+    # ── Significance from the neuron-level GLMM (replaces Wilcoxon) ──
+    glmm = load_matched_glmm()
+    pairs = [("W", "R", 0, 2, "REM vs Wake"),
+             ("N", "R", 1, 2, "REM vs NREM")]
     y_max = matched[["frac_resp_W", "frac_resp_N",
                      "frac_resp_R"]].max().max()
     bracket_y = y_max + 0.03
 
-    for i, (a, b, xa, xb) in enumerate(pairs):
-        p_corr = corr_ps[i]
-        p_raw = raw_ps[i]
-        if p_corr < 0.001:
-            stars = "***"
-        elif p_corr < 0.01:
-            stars = "**"
-        elif p_corr < 0.05:
-            stars = "*"
-        else:
+    print("\nPanel B — neuron-level GLMM (matched subset):")
+    for i, (a, b, xa, xb, key) in enumerate(pairs):
+        g = glmm.get(key, {})
+        stars = g.get("stars", "n.s.")
+        if pd.isna(stars) or str(stars).strip() == "":
             stars = "n.s."
         by = bracket_y + i * 0.055
         ax.plot([xa, xa, xb, xb],
                 [by - 0.01, by, by, by - 0.01],
                 color="0.3", linewidth=0.6)
-        ax.text((xa + xb) / 2, by + 0.005, stars,
+        ax.text((xa + xb) / 2, by + 0.005, str(stars),
                 ha="center", va="bottom", fontsize=7, color="0.3")
-        print(f"  {a} vs {b}: Wilcoxon p_raw={p_raw:.2e}, "
-              f"p_BH={p_corr:.2e}, n={n_matched}")
+        print(f"  {key}: β={g.get('beta', float('nan')):.3f}, "
+              f"z={g.get('z', float('nan')):.2f}, "
+              f"p_raw={g.get('p_raw', float('nan')):.2e}, "
+              f"q_BH={g.get('q_fdr', float('nan')):.2e}  "
+              f"[{g.get('re_used', '?')}]")
 
 
 # ─── Main ───────────────────────────────────────────────────────────────────

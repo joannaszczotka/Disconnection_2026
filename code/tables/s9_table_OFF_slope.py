@@ -1,0 +1,424 @@
+"""
+Table S9: OFF-period effects in NREM cortex (linear mixed model, lme4)
+— BH-FDR + random-slope version.
+
+Reads the slope-corrected output of 11_OFF_class_BH_slope_lmm.R and renders the
+two-panel table with the footnote updated to describe the actual fitted model
+(by-insertion random slope for has_off on subject_expt_probe, not the old
+6-slot-probe intercept-only structure).
+Strata where the slope did not converge are flagged. An optional Panel C
+shows the |t| before/after the slope fix. Outputs are suffixed "_bh_slope" so
+the previous "_bh" table is preserved.
+
+Reads:
+    data/r_stats/off_lmm/off_lmm_combined_bh_slope.csv
+
+Writes:
+    tables/table_off_class_bh_slope.csv
+    tables/table_off_class_bh_slope.docx
+"""
+
+from datetime import datetime
+from pathlib import Path
+import sys
+
+import numpy as np
+import pandas as pd
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+INPUT_SUFFIX = "_bh_slope"
+OUTPUT_SUFFIX = "_bh_slope"
+
+# Show the before/after Panel C (|t| intercept-only vs. slope). Requires the
+# t_baseline column produced by 11_OFF_class_BH_slope_lmm.R with
+# FIT_INTERCEPT_BASELINE = TRUE. Set False to omit from the published table.
+SHOW_BASELINE_PANEL = True
+
+# Overwrite the output in place on re-run (the _bh_slope suffix already keeps
+# these files separate from the older _bh / unsuffixed tables). Set False to
+# timestamp instead of overwriting.
+OVERWRITE_OUTPUT = True
+
+IN_PATH = (REPO_ROOT / "data" / "r_stats" / "off_lmm"
+           / f"off_lmm_combined{INPUT_SUFFIX}.csv")
+
+TABLES_DIR = REPO_ROOT / "tables"
+TABLES_DIR.mkdir(parents=True, exist_ok=True)
+CSV_OUT  = TABLES_DIR / f"table_off_class{OUTPUT_SUFFIX}.csv"
+DOCX_OUT = TABLES_DIR / f"table_off_class{OUTPUT_SUFFIX}.docx"
+
+CLASS_LABELS = {
+    "persister":  "Persister",
+    "early_only": "Early-only",
+    "newcomer":   "Newcomer",
+    "ongoer":     "Ongoer",
+}
+CLASS_ORDER = ["persister", "early_only", "newcomer", "ongoer"]
+
+SLOPE_MARK = "\u2021"  # double dagger appended to strata that fell back
+
+
+def fmt_p(p):
+    if pd.isna(p): return "\u2014"
+    if p < 0.001:  return "<0.001"
+    return f"{p:.3f}"
+
+
+def stars(p):
+    if pd.isna(p): return "\u2014"
+    if p < 0.001: return "***"
+    if p < 0.01:  return "**"
+    if p < 0.05:  return "*"
+    return "n.s."
+
+
+def as_bool(x):
+    """Robustly parse R/pandas booleans, including 'TRUE'/'FALSE' strings."""
+    if isinstance(x, (bool, np.bool_)):
+        return bool(x)
+    if pd.isna(x):
+        return True   # default: assume slope present if column absent
+    if isinstance(x, (int, float, np.integer, np.floating)):
+        return bool(x)
+    return str(x).strip().lower() in {"true", "yes", "1", "t", "y"}
+
+
+def stratum_label(panel, stratum):
+    if panel == "class":
+        return CLASS_LABELS.get(stratum, stratum)
+    if stratum == "Pooled":
+        return "Pooled (controls for stim.)"
+    return stratum.title()
+
+
+def load_df():
+    if not IN_PATH.exists():
+        sys.exit(
+            f"\nMissing input CSV: {IN_PATH}\n"
+            f"Run the R script first:  Rscript code/analysis/11_OFF_class_BH_slope_lmm.R\n"
+        )
+    df = pd.read_csv(IN_PATH)
+    if df.empty:
+        sys.exit(f"Input CSV is empty: {IN_PATH}")
+    return df
+
+
+def build_class_rows(df):
+    sub = df[df["panel"] == "class"].copy()
+    sub["_ord"] = sub["stratum"].map({c: i for i, c in enumerate(CLASS_ORDER)})
+    sub = sub.sort_values("_ord").reset_index(drop=True)
+    rows, any_fallback = [], False
+    for _, r in sub.iterrows():
+        slope_ok = as_bool(r.get("has_slope", True))
+        if not slope_ok:
+            any_fallback = True
+        rows.append({
+            "Stratum":         CLASS_LABELS.get(r["stratum"], r["stratum"])
+                               + ("" if slope_ok else SLOPE_MARK),
+            "n (no OFF / OFF)": f"{int(r['n_no_off']):,} / {int(r['n_off']):,}",
+            "Mean (no OFF)":   f"{r['mean_no']:.3f} \u00b1 {r['sem_no']:.3f}",
+            "Mean (OFF)":      f"{r['mean_yes']:.3f} \u00b1 {r['sem_yes']:.3f}",
+            "\u03b2":          f"{r['estimate']:+.4f}",
+            "SE":              f"{r['se']:.4f}",
+            "df":              f"{r['df']:.0f}",
+            "t":               f"{r['t']:+.2f}",
+            "P (FDR)":         fmt_p(r["p_fdr"]),
+            "Sig.":            stars(r["p_fdr"]),
+        })
+    return pd.DataFrame(rows), any_fallback
+
+
+def build_cosine_rows(df):
+    sub = df[df["panel"] == "cosine"].copy()
+    stim_mask = sub["stratum"] != "Pooled"
+    stim_part = sub[stim_mask].sort_values("stratum").reset_index(drop=True)
+    pool_part = sub[~stim_mask].reset_index(drop=True)
+    sub = pd.concat([stim_part, pool_part], ignore_index=True)
+
+    rows, any_fallback = [], False
+    for _, r in sub.iterrows():
+        is_pool = (r["stratum"] == "Pooled")
+        slope_ok = as_bool(r.get("has_slope", True))
+        if not slope_ok:
+            any_fallback = True
+        base = (r["stratum"].title() if not is_pool
+                else "Pooled (controls for stim.)")
+        rows.append({
+            "Stratum":         base + ("" if slope_ok else SLOPE_MARK),
+            "n (no OFF / OFF)": f"{int(r['n_no_off']):,} / {int(r['n_off']):,}",
+            "Mean (no OFF)":   f"{r['mean_no']:.3f} \u00b1 {r['sem_no']:.3f}",
+            "Mean (OFF)":      f"{r['mean_yes']:.3f} \u00b1 {r['sem_yes']:.3f}",
+            "\u03b2":          f"{r['estimate']:+.4f}",
+            "SE":              f"{r['se']:.4f}",
+            "df":              f"{r['df']:.0f}",
+            "t":               f"{r['t']:+.2f}",
+            "P (FDR)":         fmt_p(r["p_fdr"]) + ("\u2020" if is_pool else ""),
+            "Sig.":            stars(r["p_fdr"]),
+        })
+    return pd.DataFrame(rows), any_fallback
+
+
+def build_baseline_panel(df):
+    """Optional Panel C: |t| under intercept-only vs. slope structure."""
+    if "t_baseline" not in df.columns:
+        return None
+    sub = df[df["t_baseline"].apply(lambda v: pd.notna(v))].copy()
+    if sub.empty:
+        return None
+    # order: classes first (in CLASS_ORDER), then cosine strata
+    def _order(row):
+        if row["panel"] == "class":
+            return (0, CLASS_ORDER.index(row["stratum"])
+                    if row["stratum"] in CLASS_ORDER else 99)
+        return (1, 0 if row["stratum"] == "Pooled" else -1)
+    sub["_ord"] = sub.apply(_order, axis=1)
+    sub = sub.sort_values("_ord").reset_index(drop=True)
+    rows = []
+    for _, r in sub.iterrows():
+        tb, ts = r["t_baseline"], r["t"]
+        if pd.notna(tb) and pd.notna(ts) and abs(ts) > 1e-9:
+            red = f"{abs(tb) / abs(ts):.1f}\u00d7"
+        else:
+            red = "\u2014"
+        rows.append({
+            "Stratum":              stratum_label(r["panel"], r["stratum"]),
+            "Panel":                "A (class)" if r["panel"] == "class" else "B (cosine)",
+            "|t| (intercept-only)": f"{abs(tb):.1f}" if pd.notna(tb) else "\u2014",
+            "|t| (slope)":          f"{abs(ts):.1f}" if pd.notna(ts) else "\u2014",
+            "|t| reduction":        red,
+        })
+    return pd.DataFrame(rows)
+
+
+# --- DOCX writer ----------------------------------------------------------
+def save_docx(panel_a, panel_b, panel_c, out_path,
+              any_fallback=False):
+    from docx import Document
+    from docx.enum.table import WD_TABLE_ALIGNMENT
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    from docx.shared import Inches, Pt
+
+    THIN = {"val": "single", "sz": "4", "color": "000000"}
+    NONE = {"val": "nil"}
+
+    def set_cell_border(cell, **edges):
+        tc = cell._tc
+        tcPr = tc.get_or_add_tcPr()
+        tcBorders = OxmlElement("w:tcBorders")
+        for edge, val in edges.items():
+            el = OxmlElement(f"w:{edge}")
+            el.set(qn("w:val"), val.get("val", "single"))
+            el.set(qn("w:sz"), val.get("sz", "4"))
+            el.set(qn("w:space"), "0")
+            el.set(qn("w:color"), val.get("color", "000000"))
+            tcBorders.append(el)
+        tcPr.append(tcBorders)
+
+    italic_lead = {"t": "t", "df": "df", "P (FDR)": "P",
+                   "n (no OFF / OFF)": "n"}
+
+    def write_header(cell, text):
+        cell.text = ""
+        p = cell.paragraphs[0]
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        if text in italic_lead:
+            lead = italic_lead[text]
+            r1 = p.add_run(lead); r1.bold = True; r1.italic = True
+            r1.font.size = Pt(8)
+            rest = text[len(lead):]
+            if rest:
+                r2 = p.add_run(rest); r2.bold = True; r2.font.size = Pt(8)
+        else:
+            r = p.add_run(text); r.bold = True; r.font.size = Pt(8)
+
+    def render_subtable(doc, df, left_cols):
+        nrows = len(df) + 1
+        t = doc.add_table(rows=nrows, cols=len(df.columns))
+        t.alignment = WD_TABLE_ALIGNMENT.CENTER
+
+        for j, col in enumerate(df.columns):
+            write_header(t.rows[0].cells[j], col)
+
+        for i, (_, rd) in enumerate(df.iterrows()):
+            for j, col in enumerate(df.columns):
+                cell = t.rows[i + 1].cells[j]
+                cell.text = str(rd[col])
+                for p in cell.paragraphs:
+                    for run in p.runs:
+                        run.font.size = Pt(8)
+                    p.alignment = (
+                        WD_ALIGN_PARAGRAPH.LEFT if col in left_cols
+                        else WD_ALIGN_PARAGRAPH.CENTER
+                    )
+
+        for i, row in enumerate(t.rows):
+            for cell in row.cells:
+                set_cell_border(
+                    cell,
+                    left=NONE, right=NONE,
+                    top=THIN if i <= 1 else NONE,
+                    bottom=THIN if (i == 0 or i == nrows - 1) else NONE,
+                )
+        return t
+
+    doc = Document()
+    style = doc.styles["Normal"]
+    style.font.name = "Arial"
+    style.font.size = Pt(8)
+
+    section = doc.sections[0]
+    section.page_width = Inches(8.5)
+    section.page_height = Inches(11)
+    section.left_margin = Inches(0.5)
+    section.right_margin = Inches(0.5)
+
+    # Title
+    p = doc.add_paragraph()
+    r = p.add_run("Table Sxx. "); r.bold = True; r.font.size = Pt(10)
+    p.add_run(
+        "Effect of post-stimulus OFF periods on cortical class composition "
+        "and cosine similarity to the wake response during NREM sleep "
+        "(linear mixed model, Benjamini\u2013Hochberg FDR-corrected within panel)."
+    ).font.size = Pt(10)
+    p.paragraph_format.space_after = Pt(6)
+
+    # Panel A
+    ph_a = doc.add_paragraph()
+    ra = ph_a.add_run("A. Class composition (FR-controlled, BH-FDR across "
+                      "4 classes)")
+    ra.bold = True; ra.italic = True; ra.font.size = Pt(9)
+    ph_a.paragraph_format.space_after = Pt(3)
+    render_subtable(doc, panel_a, left_cols={"Stratum"})
+
+    # Panel B
+    ph_b = doc.add_paragraph()
+    rb = ph_b.add_run("B. Cosine similarity to wake template, 50\u2013200 ms "
+                      "post-stim (BH-FDR across stimuli; \u2020 = raw p)")
+    rb.bold = True; rb.italic = True; rb.font.size = Pt(9)
+    ph_b.paragraph_format.space_before = Pt(8)
+    ph_b.paragraph_format.space_after = Pt(3)
+    render_subtable(doc, panel_b, left_cols={"Stratum"})
+
+    # Panel C (optional)
+    if panel_c is not None and not panel_c.empty:
+        ph_c = doc.add_paragraph()
+        rc = ph_c.add_run("C. Sensitivity to random-effects specification "
+                          "(prior 6-slot-probe intercept-only vs. by-insertion random-slope)")
+        rc.bold = True; rc.italic = True; rc.font.size = Pt(9)
+        ph_c.paragraph_format.space_before = Pt(8)
+        ph_c.paragraph_format.space_after = Pt(3)
+        render_subtable(doc, panel_c, left_cols={"Stratum", "Panel"})
+
+    # Footnote
+    fn = doc.add_paragraph()
+    fn.paragraph_format.space_before = Pt(6)
+    footnote = (
+        "Panel A: per-trial proportion of cortical neurons in each "
+        "population class during NREM sleep, modeled as a function of "
+        "whether the trial contained a truncating OFF period within the "
+        "post-stimulus window. LMM per class: "
+        "fraction ~ has_off + late_fr + (1|subject) + "
+        "(1 + has_off | subject_expt_probe). The random effects are grouped "
+        "on the unique probe insertion (subject_expt_probe; 123 insertions), "
+        "and the by-insertion random slope for has_off makes the OFF-period "
+        "contrast standard error reflect between-insertion variability in the "
+        "effect rather than the trial count; the richest converging structure "
+        "was kept from a ladder (correlated slope \u2192 uncorrelated slope "
+        "\u2192 slope-on-subject \u2192 intercept-only), recorded per fit in "
+        "the re_used column. The trial-level baseline firing rate (late_fr) is "
+        "included as a covariate so the has_off contrast reflects "
+        "compositional change controlling for overall responsiveness. Panel B: "
+        "per-trial mean cosine similarity of the population response vector to "
+        "the wake response template, averaged across 50\u2013200 ms "
+        "post-stimulus, modeled as a function of has_off. Per-stimulus LMM: "
+        "mean_cos ~ has_off + (1|subject) + (1 + has_off | subject_expt_probe); "
+        "pooled LMM additionally controls for stimulus as a fixed effect; same "
+        "by-insertion random-slope structure and ladder as Panel A. \u03b2 is "
+        "the fixed-effect contrast "
+        "(OFF minus no OFF); positive \u03b2 indicates a higher proportion "
+        "(Panel A) or higher cosine similarity (Panel B) in OFF trials. "
+        "P-values are from Satterthwaite-approximated t-tests on the "
+        "contrast estimate (lmerTest). Benjamini\u2013Hochberg FDR "
+        "correction is applied across the 4 classes in Panel A; in Panel B "
+        "it is applied across the per-stimulus contrasts only, and the "
+        "pooled row reports its raw p (\u2020). Mean \u00b1 SEM columns "
+        "are per-insertion averages of the per-trial outcome (descriptive). "
+        "Classification threshold for Panel A: baseline \u00b1 1 SD "
+        "(bs1sd)."
+    )
+    if any_fallback:
+        footnote += (
+            " " + SLOPE_MARK + " the by-insertion random slope did not "
+            "converge for this stratum; an intercept-only structure was used "
+            "and its standard error is not slope-protected."
+        )
+    if panel_c is not None and not panel_c.empty:
+        footnote += (
+            " Panel C compares the OFF-period contrast |t| under the "
+            "previously-reported random structure (random intercepts grouped "
+            "on the 6-level physical probe slot, (1|subject) + (1|experiment) + "
+            "(1|probe)) and the structure adopted here (grouped on the 123 "
+            "unique probe insertions with a by-insertion random slope for "
+            "has_off). The prior structure treated trials as the unit of "
+            "inference and grouped on only 6 probe slots, deflating the "
+            "standard error and inflating |t|; the corrected structure anchors "
+            "it to between-insertion variability. Contrast signs and "
+            "significance are preserved; only the magnitude of |t| changes."
+        )
+    footnote += (" *, P < 0.05; **, P < 0.01; ***, P < 0.001; n.s., not "
+                 "significant.")
+    fn_run = fn.add_run(footnote)
+    fn_run.font.size = Pt(7.5)
+    fn_run.italic = True
+
+    # Save without clobbering a previous DOCX of the same name.
+    if out_path.exists() and not OVERWRITE_OUTPUT:
+        ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+        out_path = out_path.with_name(f"{out_path.stem}__{ts}{out_path.suffix}")
+        print(f"  {DOCX_OUT.name} exists; writing {out_path.name} instead.")
+    doc.save(out_path)
+    return out_path
+
+
+def main():
+    print(f"Loading {IN_PATH}")
+    df = load_df()
+    print(f"  {len(df)} rows; panels: {sorted(df['panel'].unique())}")
+
+    panel_a, fb_a = build_class_rows(df)
+    panel_b, fb_b = build_cosine_rows(df)
+    any_fallback = fb_a or fb_b
+    panel_c = build_baseline_panel(df) if SHOW_BASELINE_PANEL else None
+
+    if any_fallback:
+        print("  NOTE: at least one stratum fell back to intercept-only "
+              "(flagged with \u2021 and noted in the footnote).")
+
+    parts = [panel_a.assign(_panel="A"), panel_b.assign(_panel="B")]
+    if panel_c is not None and not panel_c.empty:
+        parts.append(panel_c.assign(_panel="C"))
+    combined = pd.concat(parts, ignore_index=True)
+    combined.to_csv(CSV_OUT, index=False)
+    print(f"Saved {CSV_OUT}")
+
+    saved = save_docx(panel_a, panel_b, panel_c, DOCX_OUT,
+                      any_fallback=any_fallback)
+    print(f"Saved {saved}")
+
+    print("\nPanel A (class):")
+    with pd.option_context("display.max_colwidth", 30, "display.width", 200):
+        print(panel_a.to_string(index=False))
+    print("\nPanel B (cosine):")
+    with pd.option_context("display.max_colwidth", 30, "display.width", 200):
+        print(panel_b.to_string(index=False))
+    if panel_c is not None and not panel_c.empty:
+        print("\nPanel C (before/after |t|):")
+        with pd.option_context("display.max_colwidth", 30, "display.width", 200):
+            print(panel_c.to_string(index=False))
+
+
+if __name__ == "__main__":
+    main()

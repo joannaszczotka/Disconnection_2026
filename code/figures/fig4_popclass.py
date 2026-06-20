@@ -11,11 +11,12 @@ Each panel shows:
     - Probe-level dots (small, transparent)
     - Subject-level dots (larger, opaque) — independent observations
     - Subject mean ± SEM crosshair
-    - Pairwise W/N/R significance brackets from R LMM output
+    - Pairwise W/N/R significance brackets from the slope-corrected R GLMM
+      (same statistics as Table S7)
 
 Inputs:
-    data/r_stats/popclass/popclass_data.csv
-    data/r_stats/popclass/popclass_lmm_contrasts.csv
+    data/r_stats/popclass/popclass_data.csv                  (probe-level violins)
+    data/r_stats/popclass/popclass_glmm_contrasts_slope.csv  (stars, from 8_unit_classes_glmm.R)
 
 Outputs:
     figures/fig4_popclass.png
@@ -33,7 +34,7 @@ import pandas as pd
 REPO_ROOT = Path(__file__).resolve().parents[2]
 R_DIR = REPO_ROOT / "data" / "r_stats" / "popclass"
 DATA_PATH = R_DIR / "popclass_data.csv"
-CONTRASTS_PATH = R_DIR / "popclass_lmm_contrasts.csv"
+CONTRASTS_PATH = R_DIR / "popclass_glmm_contrasts_slope.csv"
 
 FIG_DIR = REPO_ROOT / "figures"
 FIG_DIR.mkdir(parents=True, exist_ok=True)
@@ -72,29 +73,20 @@ def setup_style():
 
 # ─── Stat lookup ────────────────────────────────────────────────────────────
 def make_star_lookup(contrasts_df):
-    """Pre-build a lookup: (metric_base, threshold, s1, s2) -> (star, p)."""
+    """Pre-build a lookup: (class, threshold, contrast) -> (star, p).
+
+    Reads the slope-corrected GLMM contrasts (8_unit_classes_glmm.R), which
+    carry `class`, `threshold`, `contrast`, `p.value`, and `sig` columns — one
+    row per pairwise state contrast per (class, threshold). This matches the
+    statistics reported in Table S7.
+    """
     out = {}
     for _, row in contrasts_df.iterrows():
-        # Model name encodes metric_base and (sometimes) threshold
-        model = row["model"]
-        thr = row["threshold"]
-        # Skip non-state contrasts (e.g., interaction by_stim)
-        if "by_stim" in model:
-            continue
-        # metric_base is encoded in model name: popclass_<metric>[_<thr>]
-        if model.startswith("popclass_"):
-            rest = model[len("popclass_"):]
-            if rest.endswith("_p95"):
-                metric_base = rest[:-4]
-            else:
-                metric_base = rest
-        else:
-            continue
-
+        metric_base = str(row["class"]).strip()
+        thr = str(row["threshold"]).strip()
         contrast = str(row["contrast"]).strip()
-        star = str(row["star"]).strip()
+        star = str(row["sig"]).strip()
         p = float(row["p.value"])
-        # Store both directions
         out[(metric_base, thr, contrast)] = (star, p)
     return out
 
@@ -214,13 +206,13 @@ def main():
                            f"Run build_popclass_for_r.py first.")
     if not CONTRASTS_PATH.exists():
         raise RuntimeError(f"Contrasts not found: {CONTRASTS_PATH}\n"
-                           f"Run run_popclass_lmm.R first.")
+                           f"Run 8_unit_classes_glmm.R first.")
 
     pop = pd.read_csv(DATA_PATH)
     contrasts = pd.read_csv(CONTRASTS_PATH)
     print(f"Pop data:  {len(pop)} rows")
     print(f"Contrasts: {len(contrasts)} rows, "
-          f"{contrasts['model'].nunique()} models")
+          f"{contrasts['class'].nunique()} classes")
 
     lookup = make_star_lookup(contrasts)
 

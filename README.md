@@ -3,7 +3,7 @@
 This repository contains the analysis code, figures, and tables accompanying:
 
 > **Neuronal mechanisms of sensory disconnection in sleep**
-> Joanna Szczotka, Graham Findlay, Tess Durham, Chiara Cirelli, Giulio Tononi
+> Joanna Szczotka, Graham Findlay, Tess Durham, William Marshall, Chiara Cirelli, Giulio Tononi
 > *(in preparation / under review)*
 
 The study characterizes how sensory responsiveness changes across NREM and REM sleep using high-density Neuropixels recordings from > 31,000 neurons across > 50 brain regions in mice, exposed to flash, click, and air-puff stimuli during natural sleep–wake cycles.
@@ -13,15 +13,15 @@ The study characterizes how sensory responsiveness changes across NREM and REM s
 ```
 Disconnection/
 ├── code/
-│   ├── preprocessing/   Build scripts (PSTH cache, evoked LFPs, responder lookup, ...)
-│   ├── analysis/        R/Python LMM/GLMM scripts producing the stats tables
+│   ├── preprocessing/   Build/export scripts: parquet caches + R-ready CSVs
+│   ├── analysis/        R (and one Python) mixed-model scripts → stats CSVs
 │   ├── figures/         Scripts that render each main and supplementary figure
-│   └── tables/          DOCX renderers for supplementary tables
+│   └── tables/          DOCX renderers for the supplementary tables
 ├── data/                Local-only — see "Data" below. NOT in the GitHub repo.
-│   ├── processed/       Parquet caches (PSTHs, responders, baselines, ...)
-│   └── r_stats/         CSVs of LMM/GLMM contrasts and emmeans
-├── figures/             Rendered PNG + PDF outputs from `code/figures/`
-└── tables/              Rendered CSV + DOCX outputs from `code/tables/`
+│   ├── processed/       Parquet caches (PSTHs, responders, baselines, LFPs, ...)
+│   └── r_stats/         CSVs of mixed-model contrasts and emmeans
+├── figures/             Rendered PNG + PDF outputs — regenerated locally, NOT in the GitHub repo
+└── tables/              Rendered CSV + DOCX outputs — regenerated locally, NOT in the GitHub repo
 ```
 
 ## Data
@@ -30,56 +30,99 @@ Raw and processed data are hosted on **G-Node Infrastructure (GIN)**:
 
 - *(GIN repository link to be added before submission)*
 
-Once cloned, place the contents of the `data/` archive into `Disconnection/data/` so that `data/processed/` and `data/r_stats/` sit alongside `code/` and `figures/`. Scripts find data files relative to the repo root.
+After cloning, place the contents of the data archive into `Disconnection/data/` so that `data/processed/` and `data/r_stats/` sit alongside `code/` and `figures/`. Scripts locate data relative to the repository root (`Path(__file__).resolve().parents[2]` in Python, `here::here()` in R), so no path editing is needed.
 
-You can also override the raw-data root with the environment variable:
+To rebuild processed caches from raw recordings (slow, requires lab data access), override the raw-data root with:
 
 ```bash
 export DISCOFLOW_DATA_ROOT=/path/to/raw/data
 ```
 
-## Reproducing the figures
+## Pipeline
 
-The pipeline is roughly **preprocessing → analysis → figures/tables**, where most figure scripts read pre-computed parquets in `data/processed/` and most table scripts read CSVs in `data/r_stats/`. Once the processed data are in place:
+The pipeline runs **preprocessing → analysis → figures/tables**. Preprocessing
+turns raw recordings into the parquet caches and R-ready CSVs under `data/`; the
+R scripts in `analysis/` fit the mixed models and write contrast/emmeans CSVs to
+`data/r_stats/`; the `figures/` and `tables/` scripts then read those outputs.
+
+### 1. Preprocessing (`code/preprocessing/`)
+
+Rebuilds `data/processed/` and the R-ready CSVs from raw recordings (requires
+lab data access). Roughly:
+
+```bash
+python code/preprocessing/prep_PSTHs.py                 # stimulus-locked PETHs per cluster
+python code/preprocessing/detect_responders.py          # responder detection (MWU + BH-FDR)
+python code/preprocessing/build_psth_cache.py           # per-region PSTH parquet caches
+python code/preprocessing/build_responder_dataframe.py  # responder + histology dataframe
+python code/preprocessing/build_trial_dataframe.py      # trial-level dataframe
+python code/preprocessing/build_baselines_dataframe.py  # baseline firing-rate frames
+python code/preprocessing/extract_evoked_lfps.py        # evoked LFPs from raw recordings
+python code/preprocessing/build_lfp_cache.py            # processed evoked-LFP parquet
+python code/preprocessing/build_cos_for_r.py            # cosine-similarity CSVs for R
+python code/preprocessing/build_popclass_for_R.py       # population-class data for the GLMM
+# export_* helpers produce the per-analysis R-ready CSVs (counts, latencies, spont FR, ...)
+```
+
+### 2. Analysis — mixed models (`code/analysis/`)
+
+R scripts (one Python) that fit the GLMM/LMM models and write results to
+`data/r_stats/`. Numbered by analysis step:
+
+```bash
+Rscript code/analysis/1_arousal_glmm.R              # Table S1 — evoked arousal (binomial GLMM)
+Rscript code/analysis/2_responders_glmm.R           # Fig 2 / Table S2 — neuron-level responders
+Rscript code/analysis/3_trialcountA_glmm.R          # Fig S6A / Table S3 — trial-count control
+Rscript code/analysis/3_trialcountB_glmm.R          # Fig S6B / Table S3 — matched-power control
+Rscript code/analysis/4_spont_fr_lmm.R              # Fig S8 / Table S4 — baseline firing rate
+Rscript code/analysis/5_baselineslog_lmm.R          # Fig S9 / Table S5 — responder vs non-responder FR
+Rscript code/analysis/6_latency_lmm.R               # Table S6 — response latencies
+Rscript code/analysis/8_unit_classes_glmm.R         # Table S7 — population-class membership
+Rscript code/analysis/9_cosinesimilarity_lmm.R      # Fig 4 / Table S8 — cortex cosine retention
+Rscript code/analysis/10_subcx_cos_lmm.R            # Fig 4 subcortical inset — subcortical cosine
+Rscript code/analysis/11_OFF_class_BH_slope_lmm.R   # Fig S19 / Table S9 — OFF-onset class slope
+```
+
+### 3. Figures (`code/figures/`)
+
+Each script reads the processed parquets / `r_stats` CSVs and writes PNG + PDF to
+`figures/`.
 
 ```bash
 # Main figures
-python code/figures/fig1_arousal_rates.py
-python code/figures/fig2_responders.py
-python code/figures/fig3_psth_lfp.py
-python code/figures/fig4_popclass.py
-python code/figures/fig4_cosine.py
-python code/figures/fig5_summary.py
+python code/figures/fig1_arousalf_glmm.py            # Fig 1 — arousal rates by state × modality
+python code/figures/fig2_brainwide_responders_glmm.py# Fig 2 — brain-wide responders
+python code/figures/fig3_psth.py                     # Fig 3 — PSTH + evoked LFP per region
+python code/figures/fig4_cosine.py                   # Fig 4 — cortex cosine retention
+python code/figures/fig4_popclass.py                 # Fig 4 — population-class fractions
+python code/figures/fig5_summary.py                  # Fig 5 — summary
 
-# Supplementary figures (selected)
-python code/figures/figS2_exc_inh_responders.py
-python code/figures/figS6_trial_count.py
-python code/figures/figS8_baseline_fr.py
-python code/figures/figS15_latency.py
-python code/figures/figS15_crossmodal.py
-
-# Stats tables (require R: lme4, lmerTest, emmeans, dplyr, readr)
-Rscript code/analysis/glmm_responders.R
-Rscript code/analysis/run_popclass_lmm.R
-Rscript code/analysis/run_cosine_lmm.R
-Rscript code/analysis/run_baseline_lmm.R
-
-# DOCX-formatted supplementary tables
-python code/tables/table_s2_glmm_responders.py
-python code/tables/table_s4_cortex_latency.py
-python code/tables/table_s5_popclass.py
-python code/tables/table_s6_cosine.py
+# Supplementary figures
+python code/figures/figS2_incr_decrFR.py             # Fig S2 — increased/decreased FR responses
+python code/figures/figS6_trials.py                  # Fig S6 — trial-count control
+python code/figures/figS8_spontaneousFRtables.py     # Fig S8 — baseline firing rates
+python code/figures/figs9_baseline_responders_vs_nonresponders.py  # Fig S9
+python code/figures/figS15_latencytables.py          # Fig S15 — latency heatmaps
+python code/figures/figS16_crossmodal_tuning.py      # Fig S16 — cross-modal overlap
+python code/figures/figS18a_cosine_split_by_cortices.py  # Fig S18a — cosine by cortex × stimulus
+python code/figures/figS18b_cos_by_OFF_onset.py      # Fig S18b — cosine by OFF onset
+python code/figures/figS19_OFFonset_popclass.py      # Fig S19 — OFF-onset class composition
 ```
 
-To rebuild processed data from raw recordings (slow, requires lab data access):
+### 4. Supplementary tables (`code/tables/`)
+
+DOCX renderers; each reads its `r_stats` CSV and writes to `tables/`.
 
 ```bash
-python code/preprocessing/build_trial_dataframe.py
-python code/preprocessing/build_responder_dataframe.py
-python code/preprocessing/build_psth_cache.py
-python code/preprocessing/extract_evoked_lfps.py
-python code/preprocessing/build_evoked_lfp.py
-# ... etc.
+python code/tables/s1_table_glmm_arousal.py      # Table S1 — evoked arousal
+python code/tables/s2_table_glmm_responders.py   # Table S2 — responder GLMM
+python code/tables/s3_table_trialcount.py        # Table S3 — trial-count controls
+python code/tables/s4_table_spont_fr.py          # Table S4 — baseline firing rate
+python code/tables/s5_table_baselineslog.py      # Table S5 — responder vs non-responder FR
+python code/tables/s6_table_latency_medians.py   # Table S6 — response latencies
+python code/tables/s7_table_unit_classes.py      # Table S7 — population classes
+python code/tables/s8_table_cosine_fdr.py        # Table S8 — cosine similarity
+python code/tables/s9_table_OFF_slope.py         # Table S9 — OFF-onset effects
 ```
 
 ## Software requirements
@@ -88,7 +131,7 @@ Tested with Python 3.11 and R 4.3 on Ubuntu 24.04.
 
 **Python:** `numpy`, `pandas`, `scipy`, `matplotlib`, `pyarrow`, `statsmodels`, `python-docx`, `cmcrameri`
 
-**R:** `lme4`, `lmerTest`, `emmeans`, `dplyr`, `readr`
+**R:** `lme4`, `lmerTest`, `emmeans`, `dplyr`, `readr`, `here`
 
 ## Citation
 
@@ -98,3 +141,4 @@ Citation information will be added when the paper is published.
 
 Joanna Szczotka — szczotka@wisc.edu
 Center for Sleep and Consciousness, University of Wisconsin–Madison
+</content>

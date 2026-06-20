@@ -1,17 +1,23 @@
 """
 Table S2: Region-level GLMM responder statistics.
 
-Reads the R GLMM outputs and formats them into a publication-ready
+Reads the NEURON-LEVEL R GLMM outputs and formats them into a publication-ready
 supplementary table (CSV + DOCX).
 
+This version consumes 2_responders_glmm.R (is_resp ~ state + (1|neuron_uid)
++ (1|subject)), NOT the old count model glmm_responders.R. The per-fit
+random-effects structure stays in the raw pvalues_*_neuron.csv; the footnote
+reports the overall convergence/omission tally read from convergence_summary.csv.
+
 Inputs:
-    data/r_stats/pvalues_{flash,click,puff,all}.csv  (from glmm_responders.R)
+    data/r_stats/pvalues_{flash,click,puff,all}_neuron.csv  (from 2_responders_glmm.R)
+    data/r_stats/convergence_summary.csv                    (optional, for footnote tally)
 
 Outputs:
     tables/table_s2_glmm_responders.csv
     tables/table_s2_glmm_responders.docx
 
-Run after glmm_responders.R has produced the pvalues files.
+Run after 2_responders_glmm.R has produced the pvalues_*_neuron.csv files.
 """
 
 from pathlib import Path
@@ -29,6 +35,13 @@ STIMS = ["flash", "click", "puff", "all"]
 STIM_LABELS = {"flash": "Flash", "click": "Click", "puff": "Puff",
                "all": "All modalities"}
 
+# Per-fit random-effects structure (re_used / fit_method / singular) is NOT
+# rendered as a table column — it stays in the raw pvalues_*_neuron.csv and is
+# summarized in the footnote. This keeps the supplementary table clean.
+
+# Region values treated as missing/invalid (after .strip().lower())
+INVALID_REGION_VALUES = {"", "nan", "na", "null", "none", "n/a"}
+
 
 # ─── Formatting ───────────────────────────────────────────────────────────
 def fmt_p(p):
@@ -39,10 +52,18 @@ def fmt_p(p):
     return f"{p:.3f}"
 
 
+def is_valid_region(x):
+    """True if x is a real region label, not a missing-data sentinel."""
+    if pd.isna(x):
+        return False
+    s = str(x).strip().lower()
+    return s not in INVALID_REGION_VALUES
+
+
 def build_table():
     chunks = []
     for stim in STIMS:
-        path = R_STATS_DIR / f"pvalues_{stim}.csv"
+        path = R_STATS_DIR / f"pvalues_{stim}_neuron.csv"
         if not path.exists():
             print(f"⚠ Missing: {path}")
             continue
@@ -54,24 +75,43 @@ def build_table():
 
     if not chunks:
         raise FileNotFoundError(
-            f"No pvalues CSVs found in {R_STATS_DIR}. "
-            "Run glmm_responders.R first."
+            f"No pvalues_*_neuron.csv found in {R_STATS_DIR}. "
+            "Run 2_responders_glmm.R first."
         )
 
     df = pd.concat(chunks, ignore_index=True)
+
+    # Drop rows whose region is NaN / empty / "nan" / "NA" / etc.
+    # Upstream build_responder_dataframe.py sets region_group="" for histology
+    # labels that don't match any REGION_GROUP_RULES pattern, and those empty
+    # strings can survive all the way to here. Catch every common null-like.
+    n_before = len(df)
+    mask = df["region"].map(is_valid_region)
+    dropped_rows = df[~mask]
+    df = df[mask].copy()
+    if (dropped := n_before - len(df)):
+        print(f"⚠ Dropped {dropped} row(s) with NaN/empty/null-like region")
+        # Show what was actually in there so the upstream pipeline can be fixed
+        unique_bad = (
+            dropped_rows["region"].fillna("<NaN>").astype(str)
+            .replace("", "<empty string>").unique()
+        )
+        print(f"  Values dropped: {sorted(unique_bad.tolist())}")
+
     df["stars"] = df["stars"].fillna("")
     print(f"\nTotal: {len(df)} tests across {df['region'].nunique()} regions")
 
     rows = []
     for _, r in df.iterrows():
-        contrast_fmt = ("NREM vs. Wake" if "N vs W" in r["contrast"]
-                        else "REM vs. Wake")
+        contrast_fmt = ("N vs W" if "N vs W" in r["contrast"]
+                        else "R vs W")
         rows.append({
             "Stimulus":       r["stimulus"],
             "Region":         r["region"],
             "Contrast":       contrast_fmt,
             "n (subjects)":   int(r["n_subjects"]),
-            "n (neurons)":    int(r["total_neurons"]),
+            "n (wake)":       int(r["n_wake"]),
+            "n (test)":       int(r["n_sleep"]),
             "Wake (%)":       f"{r['mean_wake_pct']:.1f}",
             "Test state (%)": f"{r['mean_sleep_pct']:.1f}",
             "Δ (pp)":         f"{r['diff_pct']:+.1f}",
@@ -96,13 +136,36 @@ def build_table():
     return table
 
 
+def convergence_note():
+    """One-sentence tally for the footnote, read from convergence_summary.csv."""
+    p = R_STATS_DIR / "convergence_summary.csv"
+    if not p.exists():
+        print("  (convergence_summary.csv not found — footnote tally omitted)")
+        return ""
+    cs = pd.read_csv(p)
+    row = cs[cs["stimulus"] == "TOTAL"]
+    if row.empty:
+        return ""
+    r = row.iloc[0]
+    return (
+        f"Across all stimuli, of {int(r['attempted'])} contrasts passing the "
+        f"sampling screen, {int(r['estimated'])} yielded an estimate: "
+        f"{int(r['full_RE_structure'])} retained the full random-effects "
+        f"structure, {int(r['stepped_down_ladder'])} used a reduced structure, "
+        f"and {int(r['fell_to_GLM'])} reduced to a fixed-effects GLM; "
+        f"{int(r['singular_glmer_fits'])} glmer fits were singular. "
+        f"{int(r['omitted_separation'])} contrasts were omitted for complete "
+        f"separation (see omitted_bias_summary.csv)."
+    )
+
+
 # ─── Save outputs ─────────────────────────────────────────────────────────
 def save_csv(table, out_path):
     table.to_csv(out_path, index=False)
     print(f"✓ CSV saved: {out_path}")
 
 
-def save_docx(table, out_path):
+def save_docx(table, out_path, conv_note=""):
     """Science-style DOCX: landscape, horizontal rules only, italic P/z."""
     try:
         from docx import Document
@@ -150,7 +213,7 @@ def save_docx(table, out_path):
     tr.font.size = Pt(10)
     title_p.add_run(
         "Region-level changes in sensory responsiveness across brain states "
-        "(binomial GLMM with subject as random intercept)."
+        "(neuron-level binomial GLMM with neuron and subject random intercepts)."
     ).font.size = Pt(10)
     title_p.paragraph_format.space_after = Pt(6)
 
@@ -161,7 +224,7 @@ def save_docx(table, out_path):
     doc_table.alignment = WD_TABLE_ALIGNMENT.CENTER
 
     center_cols = {
-        "n (subjects)", "n (neurons)", "Wake (%)", "Test state (%)",
+        "n (subjects)", "n (wake)", "n (test)", "Wake (%)", "Test state (%)",
         "Δ (pp)", "β", "SE", "z", "P", "q (FDR)", "Sig.",
     }
     italic_lead = {"z": "z", "P": "P", "q (FDR)": "q"}
@@ -232,16 +295,32 @@ def save_docx(table, out_path):
     # Footnote
     fn = doc.add_paragraph()
     fn.paragraph_format.space_before = Pt(6)
-    r = fn.add_run(
-        "Binomial GLMM: cbind(n_resp, n_fail) ~ state + (1|subject), fit with "
-        "bobyqa optimizer (lme4). Test state, the non-wake state in each "
-        "contrast (NREM or REM). β, log-odds coefficient for the test state "
+    footnote = (
+        "Binomial GLMM fit per region per stimulus on neuron-level responder "
+        "status: is_resp ~ state + (1|neuron) + (1|subject), bobyqa optimizer "
+        "(lme4), wake as the reference level. Each neuron is coded as responder "
+        "(1) or non-responder (0) in each state; the by-neuron random intercept "
+        "accounts for the same neurons contributing across wake, NREM, and REM. "
+        "When the full random-effects structure did not converge, random terms "
+        "were removed along a fixed ladder (neuron, then subject) down to a "
+        "plain GLM. Contrast: N vs W, NREM vs. wake; R vs W, REM vs. wake. "
+        "Test state, the non-wake state in each contrast (NREM or "
+        "REM). n (wake) and n (test), neurons contributing to the wake and "
+        "test-state observations. β, log-odds coefficient for the test state "
         "vs. wake. Δ, difference in percentage points (test state − wake). "
         "P, uncorrected Wald test P-value. q, Benjamini–Hochberg FDR-corrected "
         "P-value (corrected separately per contrast). *, q < 0.05; "
-        "**, q < 0.01; ***, q < 0.001. Non-converged fits were dropped before "
-        "FDR correction; see dropped_fits_log.csv for details."
+        "**, q < 0.01; ***, q < 0.001. The structure retained for each fit "
+        "(after the convergence ladder) is given in pvalues_*_neuron.csv "
+        "(re_used, fit_method, singular). Contrasts with complete separation "
+        "(a state at 0% or 100% responders) or a degenerate coefficient after "
+        "the convergence ladder were omitted before FDR correction. Sensitivity "
+        "of each contrast to the neuron random intercept is reported in "
+        "sensitivity_neuron_term.csv."
     )
+    if conv_note:
+        footnote += " " + conv_note
+    r = fn.add_run(footnote)
     r.font.size = Pt(7.5)
     r.italic = True
 
@@ -252,9 +331,10 @@ def save_docx(table, out_path):
 def main():
     TAB_DIR.mkdir(parents=True, exist_ok=True)
     table = build_table()
+    conv_note = convergence_note()
 
     save_csv(table, TAB_DIR / "table_s2_glmm_responders.csv")
-    save_docx(table, TAB_DIR / "table_s2_glmm_responders.docx")
+    save_docx(table, TAB_DIR / "table_s2_glmm_responders.docx", conv_note)
 
     # Preview significant rows
     print("\n" + "=" * 100)

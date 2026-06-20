@@ -11,15 +11,14 @@ figure per subcortical family. Each region shows:
     Baseline FR violins: responders vs non-responders, all 3 states
 
 Inputs:
-    data/processed/psth_cache/{cortex,subcort}/group_<REGION>.parquet
+    data/processed/{cortex,subcort}/group_<REGION>.parquet
     data/processed/evoked_lfps.parquet
-    DATA_ROOT/disco-per-cl/psths/unified_responder_lookup.csv
+    unified_responder_lookup.csv
 
 Outputs:
     figures/fig3_cortex.png + .pdf
     figures/fig3_subcort_<family_id>.png + .pdf  (one per family)
 
-DATA_ROOT can be overridden via DISCOFLOW_DATA_ROOT.
 """
 
 import json
@@ -34,15 +33,11 @@ from matplotlib.lines import Line2D
 
 
 # ─── Paths ──────────────────────────────────────────────────────────────────
-DATA_ROOT = Path(os.environ.get(
-    "DISCOFLOW_DATA_ROOT",
-    "/Volumes/npx_nfs/shared_s3",
-))
-RESPONDERS_CSV = DATA_ROOT / "disco-per-cl" / "psths" / "unified_responder_lookup.csv"
-
 REPO_ROOT = Path(__file__).resolve().parents[2]
-PSTH_CACHE = REPO_ROOT / "data" / "processed" / "psth_cache"
-LFP_PATH = REPO_ROOT / "data" / "processed" / "evoked_lfps.parquet"
+DATA_DIR = REPO_ROOT / "data" / "processed"
+PSTH_CACHE = DATA_DIR / "psth_cache"
+LFP_PATH = DATA_DIR / "evoked_lfps.parquet"
+RESPONDERS_PATH = DATA_DIR / "df_responders.parquet"
 FIG_DIR = REPO_ROOT / "figures"
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -136,7 +131,7 @@ def load_responder_keys(stims_norm):
         'any'  — excitatory OR inhibitory; used to exclude inhibitory responders
                  from the non-responder grey trace, so grey = truly neither.
     """
-    r = pd.read_csv(RESPONDERS_CSV)
+    r = pd.read_parquet(RESPONDERS_PATH)
     r["state"] = _nst(r["state"])
     r["stimulus"] = _ns(r["stimulus"])
     r = r[r["state"].isin(STATES) & r["stimulus"].isin(list(stims_norm))]

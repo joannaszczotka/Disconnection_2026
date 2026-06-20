@@ -1,6 +1,10 @@
 # Data — kept on GIN, not GitHub
 data/
 
+# Rendered outputs — regenerated from code/, not tracked (top-level only)
+/figures/
+/tables/
+
 # Python
 __pycache__/
 *.pyc
@@ -8,6 +12,7 @@ __pycache__/
 .Python
 *.egg-info/
 .ipynb_checkpoints/
+*.ipynb
 
 # R
 .Rhistory
