@@ -1,0 +1,410 @@
+# %% HYBRID cosine retention — updated for new pipeline
+# PATCHED (revision): arousal-inclusive superset — separate curves per (state,arousal),
+# arousal trials remapped to base state + scored vs base-state template. Downstream filters per variant.
+#
+# APPROACH:
+#   1. Template = pop vector at peak of trial-averaged response (0–100ms)
+#      from cortex parquet cache (per region, stim, state, probe)
+#   2. Single-trial data from *_perCL_kr.csv
+#   3. Cosine(template, single_trial_pop_vector) per trial per time bin
+#   4. Average cosine curves across trials
+#
+# Output → disco-per-cl/psths/cosine_hybrid/
+
+import os, re, glob, gc
+import numpy as np
+import pandas as pd
+from pathlib import Path
+
+# ──────────── PATHS ────────────
+PSTH_DIR = Path("/Volumes/npx_nfs/shared_s3/disco-per-cl/psths")
+CORTEX_CACHE = PSTH_DIR / "_cache_cortex"
+KR_GLOB = str(PSTH_DIR / "*_perCL_kr.csv")
+
+OUT_DIR = PSTH_DIR / "cosine_hybrid"
+OUT_DIR.mkdir(exist_ok=True)
+
+CURVES_CSV    = OUT_DIR / "cosine_curves.csv"
+TIME_CSV      = OUT_DIR / "time_grid.csv"
+PROGRESS_FILE = OUT_DIR / "progress.txt"
+
+# ──────────── CONFIG ────────────
+BASE_WIN  = (-0.200, 0.0)    # must match avg file baseline (fr_bs)
+EARLY_WIN = (0.0, 0.100)
+RESP_WIN  = (0.0, 0.500)
+PLOT_WIN  = (-0.050, 0.400)
+
+LOAD_T_MIN = -0.200
+LOAD_T_MAX =  0.600
+
+MIN_UNITS  = 5
+MIN_TRIALS = 3
+
+CORTEX_BASES = [
+    "VISp", "VISpm", "VISa", "VISam", "VISl",
+    "SSp", "SSs", "MOp", "MOs", "AUD", "ACA", "RSP",
+]
+EXCLUDE_REGIONS = {"VISl"}
+EXCLUDE_STIMS   = {"movie", "usv"}
+
+STATES = ["W", "N", "R"]
+
+# Column names — new pipeline
+YVAR_AVG = "fr_bs"     # baseline-subtracted in trial-averaged cache
+YVAR_KR  = "fr_hz"     # raw Hz in single-trial KR files
+
+DT = 0.005
+T_REF = np.arange(PLOT_WIN[0], PLOT_WIN[1] + 1e-6, DT)
+
+# KR file columns to load
+KR_USECOLS = ["trial_time", "cluster_ids", "bin_time", "state",
+              "stimulus", "fr_hz", "region_base", "subject_expt_probe"]
+
+# ──────────── HELPERS ────────────
+def safe_cosine(template, vectors):
+    tn = np.linalg.norm(template)
+    vn = np.linalg.norm(vectors, axis=0)
+    cos = (template @ vectors) / (tn * vn + 1e-12)
+    return np.clip(cos, -1.0, 1.0)
+
+
+def load_completed():
+    if PROGRESS_FILE.exists():
+        lines = PROGRESS_FILE.read_text().strip().split("\n")
+        return set(l for l in lines if l)
+    return set()
+
+
+def mark_completed(filename):
+    with open(PROGRESS_FILE, "a") as f:
+        f.write(filename + "\n")
+
+
+def load_cortex_cache_for_sep(sep):
+    """
+    Load all cortex cache parquets, filter to one subject_expt_probe.
+    Returns DataFrame with columns: cluster_ids, bin_time, state, stimulus,
+    fr_bs, _region_group, subject_expt_probe.
+    """
+    parts = []
+    for region in CORTEX_BASES:
+        if region in EXCLUDE_REGIONS:
+            continue
+        pq = CORTEX_CACHE / f"group_{region}.parquet"
+        if not pq.exists():
+            continue
+        df = pd.read_parquet(pq)
+        df = df[df["subject_expt_probe"] == sep]
+        if df.empty:
+            continue
+        parts.append(df)
+
+    if not parts:
+        return None
+    return pd.concat(parts, ignore_index=True)
+
+
+def build_template(avg_df, region, state, stimulus):
+    """
+    Build template from trial-averaged cache for one (region, state, stimulus).
+
+    Returns dict(template, t_peak, units, times) or None.
+    Template = pop vector at time of peak population norm in early window.
+    """
+    mask = (
+        (avg_df["_region_group"] == region) &
+        (avg_df["state"] == state) &
+        (avg_df["stimulus"] == stimulus)
+    )
+    df_grp = avg_df[mask]
+    if df_grp.empty:
+        return None
+
+    times = np.sort(df_grp["bin_time"].unique()).astype(float)
+    if len(times) < 8:
+        return None
+
+    early_mask = (times >= EARLY_WIN[0]) & (times <= EARLY_WIN[1])
+    resp_mask  = (times >= RESP_WIN[0])  & (times <= RESP_WIN[1])
+    if early_mask.sum() == 0 or resp_mask.sum() == 0:
+        return None
+
+    t2i = {float(t): i for i, t in enumerate(times)}
+    units = sorted(df_grp["cluster_ids"].unique())
+    if len(units) < MIN_UNITS:
+        return None
+    unit2i = {u: i for i, u in enumerate(units)}
+
+    # Build (n_units, n_times) matrix
+    U = np.full((len(units), len(times)), np.nan, dtype=np.float64)
+    for row in df_grp.itertuples(index=False):
+        ui = unit2i.get(row.cluster_ids)
+        ti = t2i.get(float(row.bin_time))
+        if ui is not None and ti is not None:
+            U[ui, ti] = float(getattr(row, YVAR_AVG))
+
+    # Drop units with NaN in response window
+    good = ~np.any(np.isnan(U[:, resp_mask]), axis=1)
+    if good.sum() < MIN_UNITS:
+        return None
+    good_units = [units[i] for i in range(len(units)) if good[i]]
+    U = U[good]
+
+    # Peak pop norm in early window
+    early_idx = np.where(early_mask)[0]
+    mags = np.linalg.norm(U[:, early_idx], axis=0)
+    i_peak = early_idx[int(np.argmax(mags))]
+    t_peak = float(times[i_peak])
+
+    template = U[:, i_peak].copy()
+    if np.linalg.norm(template) < 1e-10:
+        return None
+
+    return dict(template=template, t_peak=t_peak, units=good_units, times=times)
+
+
+def compute_hybrid_cosine(trial_df, bin_times, tmpl_info):
+    """
+    Per-trial cosine against trial-averaged template.
+    Returns dict(cos_mean, cos_sem, n_trials, n_units, mean_t_peak) or None.
+    """
+    template = tmpl_info["template"]
+    t_peak = tmpl_info["t_peak"]
+    tmpl_units = tmpl_info["units"]
+
+    trials = trial_df["trial_time"].unique()
+    if len(trials) < MIN_TRIALS:
+        return None
+
+    t = np.sort(bin_times)
+    t2i = {round(float(tv), 6): i for i, tv in enumerate(t)}
+    n_t = len(t)
+
+    # Shared units between template and trial data
+    trial_units = set(trial_df["cluster_ids"].unique())
+    shared_units = [u for u in tmpl_units if u in trial_units]
+    if len(shared_units) < MIN_UNITS:
+        return None
+
+    tmpl_unit2i = {u: i for i, u in enumerate(tmpl_units)}
+    shared_tmpl_idx = [tmpl_unit2i[u] for u in shared_units]
+    template_shared = template[shared_tmpl_idx]
+    if np.linalg.norm(template_shared) < 1e-10:
+        return None
+
+    n_units = len(shared_units)
+    unit2i = {u: i for i, u in enumerate(shared_units)}
+    trial_list = sorted(trials)
+    n_trials = len(trial_list)
+    trial2i = {tr: i for i, tr in enumerate(trial_list)}
+
+    # Build tensor (n_units, n_trials, n_timebins)
+    tensor = np.full((n_units, n_trials, n_t), np.nan, dtype=np.float32)
+    for row in trial_df.itertuples(index=False):
+        ui = unit2i.get(row.cluster_ids)
+        ti = trial2i.get(row.trial_time)
+        bi = t2i.get(round(float(row.bin_time), 6))
+        if ui is not None and ti is not None and bi is not None:
+            tensor[ui, ti, bi] = float(row.fr_hz)
+
+    # Drop units with >20% NaN
+    nan_frac = np.isnan(tensor).mean(axis=(1, 2))
+    good_mask = nan_frac < 0.20
+    if good_mask.sum() < MIN_UNITS:
+        return None
+
+    surviving_idx = np.where(good_mask)[0]
+    tensor = tensor[good_mask]
+    template_final = template_shared[surviving_idx]
+    n_units = tensor.shape[0]
+    tensor = np.nan_to_num(tensor, nan=0.0)
+
+    if np.linalg.norm(template_final) < 1e-10:
+        return None
+
+    # Baseline subtract per unit per trial
+    idx_base = (t >= BASE_WIN[0]) & (t < BASE_WIN[1])
+    if idx_base.sum() == 0:
+        return None
+    baseline = tensor[:, :, idx_base].mean(axis=2, keepdims=True)
+    tensor = tensor - baseline
+
+    # Response window
+    idx_resp = np.where((t >= RESP_WIN[0]) & (t <= RESP_WIN[1]))[0]
+    if len(idx_resp) < 5:
+        return None
+    t_resp = t[idx_resp]
+
+    # Cosine per trial
+    cos_curves = []
+    for tr in range(n_trials):
+        pop_resp = tensor[:, tr, idx_resp]
+        cos = safe_cosine(template_final, pop_resp)
+        t_rel = t_resp - t_peak
+        cos_curves.append((t_rel, cos))
+
+    if len(cos_curves) < MIN_TRIALS:
+        return None
+
+    # Interpolate onto fixed grid
+    COS = np.full((len(cos_curves), len(T_REF)), np.nan, dtype=np.float64)
+    for i, (t_rel, cos) in enumerate(cos_curves):
+        COS[i] = np.interp(T_REF, t_rel, cos, left=np.nan, right=np.nan)
+
+    cos_mean = np.nanmean(COS, axis=0)
+    n_valid = np.sum(np.isfinite(COS), axis=0).clip(min=1)
+    cos_sem = np.nanstd(COS, axis=0, ddof=1) / np.sqrt(n_valid)
+
+    return dict(
+        cos_mean=cos_mean,
+        cos_sem=cos_sem,
+        n_trials=len(cos_curves),
+        n_units=n_units,
+        mean_t_peak=t_peak,
+    )
+
+
+def result_to_row(res, sep, region, stimulus, state, arousal=0):
+    subject, experiment, probe = sep.rsplit("_", 2)
+    row = {
+        "subject": subject,
+        "experiment": experiment,
+        "probe": probe,
+        "subject_expt_probe": sep,
+        "region": region,
+        "stimulus": stimulus,
+        "state": state,
+        "arousal": int(arousal),
+        "n_units": res["n_units"],
+        "n_trials": res["n_trials"],
+        "mean_t_peak": res["mean_t_peak"],
+    }
+    for i, val in enumerate(res["cos_mean"]):
+        row[f"cos_{i}"] = val
+    for i, val in enumerate(res["cos_sem"]):
+        row[f"sem_{i}"] = val
+    return row
+
+
+# ──────────── MAIN ────────────
+if __name__ == "__main__":
+    print("=" * 70)
+    print("HYBRID COSINE RETENTION — new pipeline")
+    print(f"  Template source: {CORTEX_CACHE}")
+    print(f"  Trial source: {KR_GLOB}")
+    print(f"  Output: {OUT_DIR}")
+    print("=" * 70)
+
+    # Save time grid
+    pd.DataFrame({"time_bin_idx": range(len(T_REF)), "time_s": T_REF}).to_csv(
+        TIME_CSV, index=False
+    )
+
+    # Find KR files
+    all_files = sorted(glob.glob(KR_GLOB))
+    print(f"Found {len(all_files)} KR files")
+
+    completed = load_completed()
+    remaining = [f for f in all_files if Path(f).name not in completed]
+    print(f"Already completed: {len(completed)}")
+    print(f"Remaining: {len(remaining)}")
+
+    # Column defs
+    n_t = len(T_REF)
+    meta_cols = ["subject", "experiment", "probe", "subject_expt_probe",
+                 "region", "stimulus", "state", "arousal", "n_units", "n_trials", "mean_t_peak"]
+    cos_cols = [f"cos_{i}" for i in range(n_t)]
+    sem_cols = [f"sem_{i}" for i in range(n_t)]
+    all_cols = meta_cols + cos_cols + sem_cols
+
+    if not CURVES_CSV.exists():
+        pd.DataFrame(columns=all_cols).to_csv(CURVES_CSV, index=False)
+
+    total_curves = 0
+
+    for fi, fpath in enumerate(remaining):
+        fname = Path(fpath).name
+        sep = fname.replace("_perCL_kr.csv", "")
+
+        print(f"\n[{fi+1}/{len(remaining)}] {fname}")
+
+        try:
+            # Load trial-averaged data from cortex cache for this probe
+            avg_df = load_cortex_cache_for_sep(sep)
+            if avg_df is None or avg_df.empty:
+                print(f"  No cortex cache data for {sep}, skip")
+                mark_completed(fname)
+                continue
+
+            avg_df["state"]    = avg_df["state"].astype(str).str.strip()
+            avg_df["stimulus"] = avg_df["stimulus"].astype(str).str.strip().str.lower()
+            avg_df = avg_df[avg_df["state"].isin(STATES)]
+            avg_df = avg_df[~avg_df["stimulus"].isin(EXCLUDE_STIMS)]
+
+            print(f"  Cache: {avg_df['cluster_ids'].nunique()} units, "
+                  f"regions: {sorted(avg_df['_region_group'].unique())}")
+
+            # Load single-trial KR data
+            df = pd.read_csv(fpath, usecols=KR_USECOLS)
+            df = df[(df["bin_time"] >= LOAD_T_MIN) & (df["bin_time"] <= LOAD_T_MAX)]
+            df["stimulus"] = df["stimulus"].astype(str).str.strip().str.lower()
+            df = df[~df["stimulus"].isin(EXCLUDE_STIMS)]
+            df["state"] = df["state"].astype(str).str.strip()
+            # SUPERSET: keep arousal single-trials, remap to base state + `arousal` flag
+            # (template stays base-state; arousal trials scored vs their base-state template).
+            df["arousal"] = df["state"].str.startswith("Arousal").astype(int)
+            df["state"]   = df["state"].str.replace(r"^Arousal from\s+", "", regex=True)
+            df = df[df["state"].isin(STATES)]
+            df["region_base"] = df["region_base"].astype(str).str.strip()
+            df = df[df["region_base"].isin(set(CORTEX_BASES) - EXCLUDE_REGIONS)]
+
+            if df.empty:
+                print("  No cortical trial data, skip")
+                mark_completed(fname)
+                continue
+
+            bin_times = np.sort(df["bin_time"].unique())
+            regions = sorted(set(df["region_base"].unique()) & set(avg_df["_region_group"].unique()))
+            stimuli = sorted(set(df["stimulus"].unique()) & set(avg_df["stimulus"].unique()))
+
+            results_all = {}
+            for region in regions:
+                for stimulus in stimuli:
+                    for state in STATES:
+                        tmpl_info = build_template(avg_df, region, state, stimulus)
+                        if tmpl_info is None:
+                            continue
+                        for ar in (0, 1):   # separate curves: non-arousal / arousal trials
+                            mask = ((df["region_base"] == region) &
+                                    (df["stimulus"] == stimulus) &
+                                    (df["state"] == state) &
+                                    (df["arousal"] == ar))
+                            trial_df = df[mask]
+                            if trial_df.empty:
+                                continue
+                            result = compute_hybrid_cosine(trial_df, bin_times, tmpl_info)
+                            if result is not None:
+                                results_all[(region, stimulus, state, ar)] = result
+
+            if results_all:
+                rows = [result_to_row(res, sep, reg, stim, st, ar)
+                        for (reg, stim, st, ar), res in results_all.items()]
+                df_out = pd.DataFrame(rows, columns=all_cols)
+                df_out.to_csv(CURVES_CSV, mode="a", header=False, index=False)
+                total_curves += len(rows)
+                regions_done = set(r["region"] for r in rows)
+                print(f"  → {len(rows)} curves | Regions: {sorted(regions_done)}")
+            else:
+                print("  → No results")
+
+            mark_completed(fname)
+            del avg_df, df
+            gc.collect()
+
+        except Exception as e:
+            print(f"  ERROR: {e}")
+            import traceback; traceback.print_exc()
+            continue
+
+    print(f"\nDONE. Total curves: {total_curves}")
+    print(f"Output: {CURVES_CSV}")
