@@ -42,7 +42,8 @@ if (length(script_arg) > 0) {
 } else {
   REPO_ROOT <- normalizePath(file.path(dirname(sys.frame(1)$ofile), "..", ".."))
 }
-BASE <- file.path(REPO_ROOT, "data", "r_stats", "cosine")
+source(file.path(REPO_ROOT, "code", "config.R")); .dp <- disco_paths(REPO_ROOT)  # variant-aware paths
+BASE <- file.path(.dp$R_STATS, "cosine")
 dir.create(BASE, showWarnings = FALSE, recursive = TRUE)
 
 # Suffix applied to every output filename. "" makes the patched BH + sep:region

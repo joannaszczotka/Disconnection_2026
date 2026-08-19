@@ -47,7 +47,8 @@ if (is.na(script_path) || length(script_path) == 0) {
   REPO_ROOT <- normalizePath(file.path(dirname(script_path), "..", ".."))
 }
 
-INPUT_DIR  <- file.path(REPO_ROOT, "data", "r_stats", "baseline")
+source(file.path(REPO_ROOT, "code", "config.R")); .dp <- disco_paths(REPO_ROOT)  # variant-aware paths
+INPUT_DIR  <- file.path(.dp$R_STATS, "baseline")
 OUTPUT_DIR <- INPUT_DIR
 dir.create(OUTPUT_DIR, recursive = TRUE, showWarnings = FALSE)
 

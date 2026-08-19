@@ -38,7 +38,8 @@ get_script_dir <- function() {
   if (length(m)) dirname(normalizePath(sub("^--file=", "", m[1]))) else getwd()
 }
 REPO_ROOT   <- normalizePath(file.path(get_script_dir(), "..", ".."))
-R_STATS_DIR <- file.path(REPO_ROOT, "data", "r_stats")
+source(file.path(REPO_ROOT, "code", "config.R")); .dp <- disco_paths(REPO_ROOT)  # variant-aware paths
+R_STATS_DIR <- file.path(.dp$R_STATS)
 INFILE      <- file.path(R_STATS_DIR, "baseline_fr.csv")
 if (!file.exists(INFILE)) stop(sprintf("Not found: %s\n  Run export_baseline_fr.py first.", INFILE))
 

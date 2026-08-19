@@ -3,8 +3,9 @@
 
 suppressPackageStartupMessages({ library(dplyr); library(lme4); library(lmerTest); library(emmeans); library(here) })
 
-IN_CSV  <- here::here("data", "r_stats", "latency_cortex", "cells_latency.csv")
-OUT_CSV <- here::here("data", "r_stats", "latency_cortex", "latency_contrasts.csv")
+source(here::here("code", "config.R")); .dp <- disco_paths(here::here())  # variant-aware paths
+IN_CSV  <- file.path(.dp$R_STATS, "latency_cortex", "cells_latency.csv")
+OUT_CSV <- file.path(.dp$R_STATS, "latency_cortex", "latency_contrasts.csv")
 
 STATES <- c("W","N","R")
 cells <- read.csv(IN_CSV, stringsAsFactors = FALSE) %>%

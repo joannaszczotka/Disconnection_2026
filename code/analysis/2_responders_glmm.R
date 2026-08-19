@@ -36,7 +36,8 @@ get_script_dir <- function() {
 }
 SCRIPT_DIR  <- get_script_dir()
 REPO_ROOT   <- normalizePath(file.path(SCRIPT_DIR, "..", ".."))
-R_STATS_DIR <- file.path(REPO_ROOT, "data", "r_stats")
+source(file.path(REPO_ROOT, "code", "config.R")); .dp <- disco_paths(REPO_ROOT)  # variant-aware paths
+R_STATS_DIR <- file.path(.dp$R_STATS)
 if (!dir.exists(R_STATS_DIR)) stop(sprintf("Not found: %s", R_STATS_DIR))
 
 # --- Parameters -------------------------------------------------------------

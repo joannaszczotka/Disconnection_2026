@@ -33,7 +33,8 @@ suppressMessages({ library(arrow); library(lme4); library(emmeans); library(blme
 # one-time, if needed:  install.packages("blme", repos="https://cloud.r-project.org")
 
 # ---- load + recode ----------------------------------------------------------
-df <- read_parquet(here::here("data", "processed", "df_trials.parquet"))
+source(here::here("code", "config.R")); .dp <- disco_paths(here::here())  # variant-aware paths
+df <- read_parquet(file.path(.dp$PROCESSED, "df_trials.parquet"))
 STIMULI <- c("flash", "click", "puff")    # excludes movie / USV, per Methods
 df <- subset(df, state %in% c("N", "R") & stimulus %in% STIMULI)
 d <- data.frame(

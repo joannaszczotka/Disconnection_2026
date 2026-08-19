@@ -91,7 +91,8 @@ get_script_dir <- function() {
 SCRIPT_DIR <- get_script_dir()
 REPO_ROOT  <- normalizePath(file.path(SCRIPT_DIR, "..", ".."))
 
-POPCLASS_DIR <- file.path(REPO_ROOT, "data", "r_stats", "popclass")
+source(file.path(REPO_ROOT, "code", "config.R")); .dp <- disco_paths(REPO_ROOT)  # variant-aware paths
+POPCLASS_DIR <- file.path(.dp$R_STATS, "popclass")
 INPUT_PATH   <- file.path(POPCLASS_DIR, "popclass_neuron_data.csv")
 OUTPUT_DIR   <- POPCLASS_DIR
 dir.create(OUTPUT_DIR, recursive = TRUE, showWarnings = FALSE)

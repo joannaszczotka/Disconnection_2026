@@ -41,8 +41,9 @@ if (length(script_arg) > 0) {
 } else {
   REPO_ROOT <- normalizePath(file.path(dirname(sys.frame(1)$ofile), "..", ".."))
 }
-PSTH_DIR <- file.path(REPO_ROOT, "data", "processed", "cosine_curves")
-OUT_DIR  <- file.path(REPO_ROOT, "data", "r_stats", "cosine")
+source(file.path(REPO_ROOT, "code", "config.R")); .dp <- disco_paths(REPO_ROOT)  # variant-aware paths
+PSTH_DIR <- file.path(.dp$PROCESSED, "cosine_curves")
+OUT_DIR  <- file.path(.dp$R_STATS, "cosine")
 dir.create(OUT_DIR, showWarnings = FALSE, recursive = TRUE)
 
 WS_CURVES <- file.path(PSTH_DIR, "cosine_hybrid_subcort", "cosine_curves.csv")

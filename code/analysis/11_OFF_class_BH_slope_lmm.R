@@ -68,7 +68,8 @@ if (is.na(script_path) || length(script_path) == 0) {
 # Per-trial CSVs are read from inside the repo. Drop the four prepared files
 # into data/r_stats/off_lmm/inputs/, preserving the subfolders below
 # (see that folder's README.md for the expected columns).
-IN_DIR    <- file.path(REPO_ROOT, "data", "r_stats", "off_lmm", "inputs")
+source(file.path(REPO_ROOT, "code", "config.R")); .dp <- disco_paths(REPO_ROOT)  # variant-aware paths
+IN_DIR    <- file.path(.dp$R_STATS, "off_lmm", "inputs")
 PC_PATH   <- file.path(IN_DIR, "population_classes_v14_200ms_per_trial",
                        "per_trial.csv")
 OFF_PATH  <- file.path(IN_DIR, "off_truncation_aligned", "per_trial.csv")
@@ -82,7 +83,7 @@ for (p in c(PC_PATH, OFF_PATH, COS_PATH, TIME_PATH)) {
                  p, IN_DIR))
 }
 
-OUT_DIR <- file.path(REPO_ROOT, "data", "r_stats", "off_lmm")
+OUT_DIR <- file.path(.dp$R_STATS, "off_lmm")
 dir.create(OUT_DIR, recursive = TRUE, showWarnings = FALSE)
 
 # Suffix on output so neither the original Holm CSV nor the _bh CSV is overwritten
