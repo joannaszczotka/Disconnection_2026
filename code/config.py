@@ -53,6 +53,36 @@ TRIAL_FILTER = VARIANT
 # output dirs (they already call FIG_DIR.mkdir(parents=True, exist_ok=True)).
 
 
+def select_trials(df, state_col="state", session_col="subject_expt_probe"):
+    """Apply this variant's trial selection to a dataframe and add an integer
+    `arousal` column (1 = stimulus-evoked arousal trial, 0 = non-arousal).
+
+    Expects `state_col` with values among W / N / R / "Arousal from N" /
+    "Arousal from R", and `session_col` = subject_expt_probe (day encoded in it).
+
+    Policy per DISCO_VARIANT:
+      main         exclude arousal-state rows (published behaviour); arousal=0; both days.
+      day1 / day2  same as main, plus restrict to that session's rows.
+      arousal      KEEP arousal-state rows, remap their state to the BASE state
+                   (N / R) and set arousal=1; non-arousal rows keep their state, arousal=0.
+                   -> all trials present under W/N/R with an arousal flag, so downstream
+                      models can fit `y ~ ... + arousal + (1|neuron)` (Reviewer 5).
+    """
+    d = df.copy()
+    s = d[state_col].astype(str)
+    is_ar = s.str.startswith("Arousal")
+    if VARIANT == "arousal":
+        d[state_col] = s.str.replace(r"^Arousal from\s+", "", regex=True)  # 'Arousal from N' -> 'N'
+        d["arousal"] = is_ar.astype(int)
+        d = d[d[state_col].isin(["W", "N", "R"])].copy()
+    else:
+        d = d[~is_ar].copy()
+        d["arousal"] = 0
+        if VARIANT in ("day1", "day2"):
+            d = d[d[session_col].astype(str).str.contains(VARIANT)].copy()
+    return d
+
+
 def describe():
     return (f"DISCO_VARIANT={VARIANT}\n"
             f"  PROCESSED  = {PROCESSED}\n"
