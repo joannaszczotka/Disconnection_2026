@@ -1,0 +1,382 @@
+# %% Population classes v14 — per-trial output
+#
+# Same logic as v13 but saves per-trial values for OFF trial-split analysis.
+# PATCHED (revision): produces the arousal-inclusive SUPERSET (remap 'Arousal from N/R'
+# -> base N/R + per-trial `arousal` flag). Variant-agnostic; downstream filters per variant.
+# Outputs to a NEW folder, does NOT touch v13 results.
+#
+#   - Only bs1sd + p95 thresholds
+#   - Only 200ms window  (matches v13_200ms)
+#   - No shuffle
+#   - Multiprocessing: 10 probes in parallel
+#   - NREM upstate-aware, cortex only
+#   - Per-trial denominator, conditional fractions
+#   - Saves BOTH aggregate (same format as v13) AND per-trial rows
+#     to a parallel directory so v13 outputs are untouched.
+
+import re, glob, os, gc, time
+import numpy as np
+import pandas as pd
+from multiprocessing import Pool
+
+# ── New output dir, parallel to v13's ─────────────────────────────────────
+OUT_DIR = "/Volumes/npx_nfs/shared_s3/disco-per-cl/psths/population_classes_v14_200ms_per_trial/"
+os.makedirs(OUT_DIR, exist_ok=True)
+
+DATA_DIR = "/Volumes/npx_nfs/shared_s3/disco-per-cl/psths/"
+
+OUT_AGG_PATH    = os.path.join(OUT_DIR, "aggregate.csv")
+OUT_PT_PATH     = os.path.join(OUT_DIR, "per_trial.csv")
+PARTIAL_AGG     = os.path.join(OUT_DIR, "aggregate_partial.csv")
+PARTIAL_PT      = os.path.join(OUT_DIR, "per_trial_partial.csv")
+
+# ── Config (same as v13_200ms) ────────────────────────────────────────────
+BASE_WIN   = (-1.0, 0.0)
+EARLY_END  = 0.100
+RESP_END   = 0.200
+
+ONGOER_BASE_WIN   = (-1.0, -0.2)
+ONGOER_RUN_WIN    = (-0.2,  0.1)
+ONGOER_EARLY_END  = 0.0
+ONGOER_LATE_START = 0.0
+
+LOAD_T_MIN = -1.100
+LOAD_T_MAX =  0.500
+
+BRIDGE_MS  = 4
+SD_FLOOR   = 0.1
+
+MIN_UNITS  = 5
+MIN_TRIALS = 5
+MIN_ACTIVE = 3
+
+N_WORKERS  = 10
+
+CORTEX_BASES = {"VISp","VISpm","VISa","VISam","VISl",
+                "SSp","SSs","MOp","MOs","AUD","ACA","RSP"}
+EXCLUDE_REGIONS = {"VISl"}
+EXCLUDE_STIMS = {"movie", "usv"}
+STATES = ["W", "N", "R"]
+
+USECOLS = ["trial_time", "cluster_ids", "bin_time",
+           "state", "stimulus", "fr_hz", "region_base",
+           "subject_expt_probe"]
+
+
+# ── Thresholds ────────────────────────────────────────────────────────────
+def _upstate_bins(bv_1d):
+    med = np.median(bv_1d)
+    up = bv_1d[bv_1d > med]
+    return up if len(up) >= 5 else bv_1d
+
+def thr_sd_naive(bv):
+    return bv.mean(axis=1) + 1.0 * np.maximum(bv.std(axis=1, ddof=1), SD_FLOOR)
+
+def thr_sd_up(bv):
+    thr = np.zeros(bv.shape[0])
+    for ui in range(bv.shape[0]):
+        up = _upstate_bins(bv[ui])
+        thr[ui] = up.mean() + 1.0 * max(up.std(ddof=1), SD_FLOOR)
+    return thr
+
+def thr_p95_naive(bv):
+    return np.percentile(bv, 95, axis=1)
+
+def thr_p95_up(bv):
+    thr = np.zeros(bv.shape[0])
+    for ui in range(bv.shape[0]):
+        thr[ui] = np.percentile(_upstate_bins(bv[ui]), 95)
+    return thr
+
+THR_SPECS = {
+    "bs1sd": (thr_sd_naive, thr_sd_up),
+    "p95":   (thr_p95_naive, thr_p95_up),
+}
+THR_NAMES = list(THR_SPECS.keys())
+
+
+# ── Classification ────────────────────────────────────────────────────────
+def bridge_array(mask, bridge_bins):
+    a = mask.astype(np.uint8).copy()
+    i = 0; n = len(a)
+    while i < n:
+        while i < n and a[i] == 1: i += 1
+        j = i
+        while j < n and a[j] == 0: j += 1
+        if 0 < (j - i) <= bridge_bins: a[i:j] = 1
+        i = j
+    return a.astype(bool)
+
+def classify(above, early_end, late_start, bridge_bins):
+    if not np.any(above[:early_end]) and np.any(above[late_start:]):
+        return 1  # newcomer
+    if not np.any(above[:early_end]):
+        return 0  # none
+    a = bridge_array(above, bridge_bins)
+    i = 0; n = len(a)
+    while i < n:
+        if not a[i]: i += 1; continue
+        j = i
+        while j < n and a[j]: j += 1
+        if i < early_end and j > late_start: return 3  # persister
+        i = j
+    return 2  # early_only
+
+def is_ongoer(above_run, early_end_idx, late_start_idx, bridge_bins):
+    a = bridge_array(above_run, bridge_bins)
+    i = 0; n = len(a)
+    while i < n:
+        if not a[i]: i += 1; continue
+        j = i
+        while j < n and a[j]: j += 1
+        if i < early_end_idx and j > late_start_idx: return True
+        i = j
+    return False
+
+def extract_region_base(region):
+    if not isinstance(region, str): return None
+    region = region.split(",")[0].strip().split("-")[0].strip()
+    region = re.sub(r'_(infra|supra)$', '', region)
+    region = re.sub(r'\d+[/\da-z]*$', '', region)
+    if region in CORTEX_BASES: return region
+    for base in sorted(CORTEX_BASES, key=len, reverse=True):
+        if region.startswith(base): return base
+    return None
+
+
+def process_probe(csv_path):
+    """Process one probe. Returns (probe, agg_rows, per_trial_rows)."""
+    probe = os.path.basename(csv_path).replace("_perCL_kr.csv", "")
+    agg_rows = []
+    pt_rows  = []
+
+    try:
+        df = pd.read_csv(csv_path, usecols=USECOLS)
+    except Exception as e:
+        print(f"  SKIP {probe}: {e}")
+        return probe, agg_rows, pt_rows
+
+    df = df[(df["bin_time"] >= LOAD_T_MIN) & (df["bin_time"] <= LOAD_T_MAX)]
+    df["stimulus"] = df["stimulus"].astype(str).str.strip().str.lower()
+    df = df[~df["stimulus"].isin(EXCLUDE_STIMS)]
+    df["state"] = df["state"].astype(str).str.strip()
+    # SUPERSET (revision): keep arousal trials, remap 'Arousal from N/R' -> base state,
+    # add an `arousal` flag. Variant-agnostic; downstream build_popclass_for_R +
+    # config.select_trials filter per DISCO_VARIANT.
+    df["arousal"] = df["state"].str.startswith("Arousal").astype(int)
+    df["state"]   = df["state"].str.replace(r"^Arousal from\s+", "", regex=True)
+    df = df[df["state"].isin(STATES)]
+
+    if 'region_base' not in df.columns or df['region_base'].isna().all():
+        if 'histology' in df.columns:
+            df['region_base'] = df['histology'].apply(extract_region_base)
+        else:
+            return probe, agg_rows, pt_rows
+    df["region_base"] = df["region_base"].astype(str).str.strip()
+    df = df[df["region_base"].isin(CORTEX_BASES - EXCLUDE_REGIONS)]
+    if df.empty:
+        return probe, agg_rows, pt_rows
+
+    bt = np.sort(df["bin_time"].unique())
+    t2i = {round(float(tv), 6): i for i, tv in enumerate(bt)}
+    dt = float(np.median(np.diff(bt)))
+    idx_base     = np.where((bt >= BASE_WIN[0]) & (bt < BASE_WIN[1]))[0]
+    idx_resp     = np.where((bt >= 0.0) & (bt <= RESP_END))[0]
+    idx_ong_base = np.where((bt >= ONGOER_BASE_WIN[0]) & (bt < ONGOER_BASE_WIN[1]))[0]
+    idx_ong_run  = np.where((bt >= ONGOER_RUN_WIN[0]) & (bt <= ONGOER_RUN_WIN[1]))[0]
+    bridge_bins  = int(round(BRIDGE_MS / (1000 * dt)))
+
+    if len(idx_base) < 10 or len(idx_resp) < 5 or len(idx_ong_base) < 5 or len(idx_ong_run) < 5:
+        return probe, agg_rows, pt_rows
+
+    resp_times = bt[idx_resp]
+    ee = np.searchsorted(resp_times, EARLY_END, side='left')
+    ls = ee
+
+    ong_run_times = bt[idx_ong_run]
+    ong_ee = np.searchsorted(ong_run_times, ONGOER_EARLY_END, side='left')
+    ong_ls = np.searchsorted(ong_run_times, ONGOER_LATE_START, side='left')
+
+    rng = np.random.default_rng(hash(probe) & 0xFFFFFFFF)
+
+    for region in df["region_base"].unique():
+        for stimulus in df["stimulus"].unique():
+            units_per_state = {}
+            for state in STATES:
+                mask = ((df["region_base"] == region) & (df["stimulus"] == stimulus) & (df["state"] == state))
+                gdf = df[mask]
+                if gdf.empty: continue
+                units_per_state[state] = set(gdf["cluster_ids"].unique())
+
+            if len(units_per_state) < 2: continue
+            common_units = sorted(set.intersection(*units_per_state.values()))
+            if len(common_units) < MIN_UNITS: continue
+            unit2i = {u: i for i, u in enumerate(common_units)}
+            n_all = len(common_units)
+
+            for state in STATES:
+                if state not in units_per_state: continue
+                mask = ((df["region_base"] == region) & (df["stimulus"] == stimulus) & (df["state"] == state))
+                gdf = df[mask]
+                if gdf.empty: continue
+                gdf = gdf[gdf["cluster_ids"].isin(common_units)]
+                trials = sorted(gdf["trial_time"].unique())
+                tr_ar = gdf.groupby("trial_time")["arousal"].first().to_dict()  # arousal flag/trial
+                if len(trials) < MIN_TRIALS: continue
+
+                trial2i = {tr: i for i, tr in enumerate(trials)}
+                tensor = np.full((n_all, len(trials), len(bt)), np.nan, dtype=np.float32)
+                for row in gdf.itertuples(index=False):
+                    ui = unit2i.get(row.cluster_ids)
+                    ti = trial2i.get(row.trial_time)
+                    bi = t2i.get(round(float(row.bin_time), 6))
+                    if ui is not None and ti is not None and bi is not None:
+                        tensor[ui, ti, bi] = float(row.fr_hz)
+                nan_frac = np.isnan(tensor).mean(axis=(1, 2))
+                if (nan_frac < 0.20).sum() < MIN_UNITS: continue
+                tensor = np.nan_to_num(tensor, nan=0.0)
+
+                use_upstate = (state == "N")
+
+                accum = {tn: dict(pers=[], new=[], early=[], ong=[],
+                                  pers_ong=[], new_ong=[], n_act=[], frac=[])
+                         for tn in THR_NAMES}
+
+                for tr in range(len(trials)):
+                    trace = tensor[:, tr, :]
+                    bv = trace[:, idx_base]
+
+                    for thr_name, (naive_fn, upstate_fn) in THR_SPECS.items():
+                        thr = upstate_fn(bv) if use_upstate else naive_fn(bv)
+
+                        above_ong = trace[:, idx_ong_run] > thr[:, None]
+                        above = trace[:, idx_resp] > thr[:, None]
+                        active = np.any(above, axis=1)
+                        n_active = active.sum()
+                        if n_active < MIN_ACTIVE: continue
+
+                        n_p=0; n_n=0; n_e=0; n_o=0; n_po=0; n_no=0
+                        for ui in np.where(active)[0]:
+                            cat = classify(above[ui], ee, ls, bridge_bins)
+                            ong = is_ongoer(above_ong[ui], ong_ee, ong_ls, bridge_bins)
+                            if cat == 3: n_p += 1; n_po += int(ong)
+                            elif cat == 1: n_n += 1; n_no += int(ong)
+                            elif cat == 2: n_e += 1
+                            if ong: n_o += 1
+
+                        a = accum[thr_name]
+                        a["pers"].append(n_p/n_active); a["new"].append(n_n/n_active)
+                        a["early"].append(n_e/n_active); a["ong"].append(n_o/n_active)
+                        a["pers_ong"].append(n_po/n_active); a["new_ong"].append(n_no/n_active)
+                        a["n_act"].append(n_active); a["frac"].append(n_active/n_all)
+
+                        # ── per-trial row ──
+                        pt_rows.append(dict(
+                            probe=probe, subject_expt_probe=probe,
+                            region=region, stimulus=stimulus, state=state,
+                            arousal=int(tr_ar.get(trials[tr], 0)),
+                            threshold=thr_name,
+                            trial_idx=int(tr), trial_time=float(trials[tr]),
+                            n_all=int(n_all), n_active=int(n_active),
+                            frac_active=float(n_active/n_all),
+                            persister=float(n_p/n_active),
+                            newcomer=float(n_n/n_active),
+                            early_only=float(n_e/n_active),
+                            ongoer=float(n_o/n_active),
+                            persister_also_ong=float(n_po/n_active),
+                            newcomer_also_ong=float(n_no/n_active),
+                        ))
+
+                for thr_name in THR_NAMES:
+                    a = accum[thr_name]
+                    if not a["pers"]: continue
+                    for metric_name, arr_key in [
+                        ("persister","pers"), ("newcomer","new"),
+                        ("early_only","early"), ("ongoer","ong"),
+                        ("persister_also_ong","pers_ong"),
+                        ("newcomer_also_ong","new_ong"),
+                        ("n_active","n_act"), ("frac_active","frac"),
+                    ]:
+                        arr = np.array(a[arr_key])
+                        agg_rows.append(dict(
+                            probe=probe, region=region, stimulus=stimulus, state=state,
+                            metric=f"{metric_name}_{thr_name}",
+                            n_all=n_all, n_trials=len(arr),
+                            value_mean=float(arr.mean()),
+                            value_sem=float(arr.std(ddof=1)/np.sqrt(len(arr))) if len(arr)>1 else np.nan,
+                        ))
+
+    return probe, agg_rows, pt_rows
+
+
+# ── Main ──────────────────────────────────────────────────────────────────
+if __name__ == "__main__":
+    csv_files = sorted(glob.glob(f"{DATA_DIR}*_perCL_kr.csv"))
+    print(f"Found {len(csv_files)} KR files")
+    print(f"Window: {int(RESP_END*1000)}ms, Early: {int(EARLY_END*1000)}ms")
+    print(f"Thresholds: {THR_NAMES}")
+    print(f"Workers: {N_WORKERS}")
+    print(f"Output dir: {OUT_DIR}")
+
+    # Resume — agg
+    done_probes_agg = set()
+    existing_agg = []
+    if os.path.exists(PARTIAL_AGG):
+        d = pd.read_csv(PARTIAL_AGG)
+        done_probes_agg = set(d["probe"].unique())
+        existing_agg = d.to_dict("records")
+        print(f"Resuming agg: {len(done_probes_agg)} probes, {len(existing_agg)} rows")
+
+    # Resume — per-trial
+    done_probes_pt = set()
+    existing_pt = []
+    if os.path.exists(PARTIAL_PT):
+        d = pd.read_csv(PARTIAL_PT)
+        done_probes_pt = set(d["probe"].unique())
+        existing_pt = d.to_dict("records")
+        print(f"Resuming per-trial: {len(done_probes_pt)} probes, {len(existing_pt)} rows")
+
+    done_probes = done_probes_agg & done_probes_pt
+    todo = [f for f in csv_files
+            if os.path.basename(f).replace("_perCL_kr.csv","") not in done_probes]
+    print(f"To process: {len(todo)} probes")
+
+    t0 = time.time()
+    all_agg = list(existing_agg)
+    all_pt  = list(existing_pt)
+    n_done  = len(done_probes)
+
+    for batch_start in range(0, len(todo), N_WORKERS):
+        batch = todo[batch_start:batch_start + N_WORKERS]
+
+        with Pool(min(N_WORKERS, len(batch))) as pool:
+            batch_results = pool.map(process_probe, batch)
+
+        for probe, agg, pt in batch_results:
+            if agg: all_agg.extend(agg)
+            if pt:  all_pt.extend(pt)
+            print(f"  {probe}: {len(agg)} agg rows, {len(pt)} per-trial rows")
+            n_done += 1
+
+        pd.DataFrame(all_agg).to_csv(PARTIAL_AGG, index=False)
+        pd.DataFrame(all_pt).to_csv(PARTIAL_PT, index=False)
+        elapsed = time.time() - t0
+        rate = n_done / elapsed * 60 if elapsed > 0 else 0
+        remaining = (len(csv_files) - n_done) / rate if rate > 0 else 0
+        print(f"  ✓ batch done: {n_done}/{len(csv_files)} probes, "
+              f"{len(all_agg)} agg, {len(all_pt)} pt rows, "
+              f"{elapsed/60:.1f}min elapsed, ~{remaining:.0f}min remaining")
+
+    total_time = (time.time() - t0) / 60
+    print(f"\nDone: {len(all_agg)} agg rows, {len(all_pt)} per-trial rows, "
+          f"{n_done} probes, {total_time:.1f} min")
+
+    pd.DataFrame(all_agg).to_csv(OUT_AGG_PATH, index=False)
+    pd.DataFrame(all_pt).to_csv(OUT_PT_PATH, index=False)
+    print(f"Saved aggregate  → {OUT_AGG_PATH}")
+    print(f"Saved per-trial → {OUT_PT_PATH}")
+
+    for p in [PARTIAL_AGG, PARTIAL_PT]:
+        if os.path.exists(p):
+            os.remove(p)
+    print("Removed partial checkpoints")
