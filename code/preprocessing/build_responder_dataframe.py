@@ -99,7 +99,10 @@ def load_responders():
     df = pd.read_csv(RESPONDERS_CSV)
     df["state"] = df["state"].astype(str).str.strip()
     df["stimulus"] = df["stimulus"].astype(str).str.strip().str.lower()
-    df = df[df["state"].isin(KEEP_STATES)].copy()
+    # SUPERSET: KEEP native arousal states ('Arousal from N/R') alongside W/N/R — do NOT
+    # remap here. config.select_trials does the per-variant transform at read (main/day
+    # drop them; arousal remaps to base state + adds the `arousal` flag).
+    df = df[df["state"].isin(KEEP_STATES + ["Arousal from N", "Arousal from R"])].copy()
     df = df[df["stimulus"].isin(STIMULI)].copy()
 
     for col in ["is_excitatory", "is_inhibitory"]:

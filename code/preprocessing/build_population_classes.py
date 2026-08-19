@@ -1,8 +1,9 @@
 # %% Population classes v14 — per-trial output
 #
 # Same logic as v13 but saves per-trial values for OFF trial-split analysis.
-# PATCHED (revision): produces the arousal-inclusive SUPERSET (remap 'Arousal from N/R'
-# -> base N/R + per-trial `arousal` flag). Variant-agnostic; downstream filters per variant.
+# PATCHED (revision): arousal-inclusive SUPERSET — keeps NATIVE 'Arousal from N/R' states
+# (no remap here). common_units intersection stays over BASE states; arousal states join
+# the classification loop. Downstream config.select_trials does the per-variant transform.
 # Outputs to a NEW folder, does NOT touch v13 results.
 #
 #   - Only bs1sd + p95 thresholds
@@ -57,6 +58,7 @@ CORTEX_BASES = {"VISp","VISpm","VISa","VISam","VISl",
 EXCLUDE_REGIONS = {"VISl"}
 EXCLUDE_STIMS = {"movie", "usv"}
 STATES = ["W", "N", "R"]
+AROUSAL_STATES = ["Arousal from N", "Arousal from R"]
 
 USECOLS = ["trial_time", "cluster_ids", "bin_time",
            "state", "stimulus", "fr_hz", "region_base",
@@ -160,12 +162,7 @@ def process_probe(csv_path):
     df["stimulus"] = df["stimulus"].astype(str).str.strip().str.lower()
     df = df[~df["stimulus"].isin(EXCLUDE_STIMS)]
     df["state"] = df["state"].astype(str).str.strip()
-    # SUPERSET (revision): keep arousal trials, remap 'Arousal from N/R' -> base state,
-    # add an `arousal` flag. Variant-agnostic; downstream build_popclass_for_R +
-    # config.select_trials filter per DISCO_VARIANT.
-    df["arousal"] = df["state"].str.startswith("Arousal").astype(int)
-    df["state"]   = df["state"].str.replace(r"^Arousal from\s+", "", regex=True)
-    df = df[df["state"].isin(STATES)]
+    df = df[df["state"].isin(STATES + AROUSAL_STATES)]   # keep native arousal states
 
     if 'region_base' not in df.columns or df['region_base'].isna().all():
         if 'histology' in df.columns:
@@ -214,14 +211,13 @@ def process_probe(csv_path):
             unit2i = {u: i for i, u in enumerate(common_units)}
             n_all = len(common_units)
 
-            for state in STATES:
-                if state not in units_per_state: continue
+            for state in STATES + AROUSAL_STATES:   # arousal states use base common_units
+                if state in STATES and state not in units_per_state: continue
                 mask = ((df["region_base"] == region) & (df["stimulus"] == stimulus) & (df["state"] == state))
                 gdf = df[mask]
                 if gdf.empty: continue
                 gdf = gdf[gdf["cluster_ids"].isin(common_units)]
                 trials = sorted(gdf["trial_time"].unique())
-                tr_ar = gdf.groupby("trial_time")["arousal"].first().to_dict()  # arousal flag/trial
                 if len(trials) < MIN_TRIALS: continue
 
                 trial2i = {tr: i for i, tr in enumerate(trials)}
@@ -236,7 +232,7 @@ def process_probe(csv_path):
                 if (nan_frac < 0.20).sum() < MIN_UNITS: continue
                 tensor = np.nan_to_num(tensor, nan=0.0)
 
-                use_upstate = (state == "N")
+                use_upstate = state in ("N", "Arousal from N")
 
                 accum = {tn: dict(pers=[], new=[], early=[], ong=[],
                                   pers_ong=[], new_ong=[], n_act=[], frac=[])
@@ -274,7 +270,6 @@ def process_probe(csv_path):
                         pt_rows.append(dict(
                             probe=probe, subject_expt_probe=probe,
                             region=region, stimulus=stimulus, state=state,
-                            arousal=int(tr_ar.get(trials[tr], 0)),
                             threshold=thr_name,
                             trial_idx=int(tr), trial_time=float(trials[tr]),
                             n_all=int(n_all), n_active=int(n_active),

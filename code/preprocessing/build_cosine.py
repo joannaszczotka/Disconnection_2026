@@ -1,6 +1,7 @@
 # %% HYBRID cosine retention — updated for new pipeline
-# PATCHED (revision): arousal-inclusive superset — separate curves per (state,arousal),
-# arousal trials remapped to base state + scored vs base-state template. Downstream filters per variant.
+# PATCHED (revision): arousal-inclusive SUPERSET — keeps NATIVE 'Arousal from N/R' states;
+# arousal trials scored vs their BASE-state template (Arousal from N -> N template).
+# Downstream config.select_trials does the per-variant transform.
 #
 # APPROACH:
 #   1. Template = pop vector at peak of trial-averaged response (0–100ms)
@@ -48,6 +49,7 @@ EXCLUDE_REGIONS = {"VISl"}
 EXCLUDE_STIMS   = {"movie", "usv"}
 
 STATES = ["W", "N", "R"]
+AROUSAL_STATES = ["Arousal from N", "Arousal from R"]
 
 # Column names — new pipeline
 YVAR_AVG = "fr_bs"     # baseline-subtracted in trial-averaged cache
@@ -264,7 +266,7 @@ def compute_hybrid_cosine(trial_df, bin_times, tmpl_info):
     )
 
 
-def result_to_row(res, sep, region, stimulus, state, arousal=0):
+def result_to_row(res, sep, region, stimulus, state):
     subject, experiment, probe = sep.rsplit("_", 2)
     row = {
         "subject": subject,
@@ -274,7 +276,6 @@ def result_to_row(res, sep, region, stimulus, state, arousal=0):
         "region": region,
         "stimulus": stimulus,
         "state": state,
-        "arousal": int(arousal),
         "n_units": res["n_units"],
         "n_trials": res["n_trials"],
         "mean_t_peak": res["mean_t_peak"],
@@ -312,7 +313,7 @@ if __name__ == "__main__":
     # Column defs
     n_t = len(T_REF)
     meta_cols = ["subject", "experiment", "probe", "subject_expt_probe",
-                 "region", "stimulus", "state", "arousal", "n_units", "n_trials", "mean_t_peak"]
+                 "region", "stimulus", "state", "n_units", "n_trials", "mean_t_peak"]
     cos_cols = [f"cos_{i}" for i in range(n_t)]
     sem_cols = [f"sem_{i}" for i in range(n_t)]
     all_cols = meta_cols + cos_cols + sem_cols
@@ -350,11 +351,7 @@ if __name__ == "__main__":
             df["stimulus"] = df["stimulus"].astype(str).str.strip().str.lower()
             df = df[~df["stimulus"].isin(EXCLUDE_STIMS)]
             df["state"] = df["state"].astype(str).str.strip()
-            # SUPERSET: keep arousal single-trials, remap to base state + `arousal` flag
-            # (template stays base-state; arousal trials scored vs their base-state template).
-            df["arousal"] = df["state"].str.startswith("Arousal").astype(int)
-            df["state"]   = df["state"].str.replace(r"^Arousal from\s+", "", regex=True)
-            df = df[df["state"].isin(STATES)]
+            df = df[df["state"].isin(STATES + AROUSAL_STATES)]   # keep native arousal single-trials
             df["region_base"] = df["region_base"].astype(str).str.strip()
             df = df[df["region_base"].isin(set(CORTEX_BASES) - EXCLUDE_REGIONS)]
 
@@ -370,25 +367,26 @@ if __name__ == "__main__":
             results_all = {}
             for region in regions:
                 for stimulus in stimuli:
-                    for state in STATES:
-                        tmpl_info = build_template(avg_df, region, state, stimulus)
+                    for state in STATES + AROUSAL_STATES:
+                        tmpl_state = state.split("Arousal from ")[-1]   # 'Arousal from N' -> 'N' template
+                        tmpl_info = build_template(avg_df, region, tmpl_state, stimulus)
                         if tmpl_info is None:
                             continue
-                        for ar in (0, 1):   # separate curves: non-arousal / arousal trials
-                            mask = ((df["region_base"] == region) &
-                                    (df["stimulus"] == stimulus) &
-                                    (df["state"] == state) &
-                                    (df["arousal"] == ar))
-                            trial_df = df[mask]
-                            if trial_df.empty:
-                                continue
-                            result = compute_hybrid_cosine(trial_df, bin_times, tmpl_info)
-                            if result is not None:
-                                results_all[(region, stimulus, state, ar)] = result
+
+                        mask = ((df["region_base"] == region) &
+                                (df["stimulus"] == stimulus) &
+                                (df["state"] == state))
+                        trial_df = df[mask]
+                        if trial_df.empty:
+                            continue
+
+                        result = compute_hybrid_cosine(trial_df, bin_times, tmpl_info)
+                        if result is not None:
+                            results_all[(region, stimulus, state)] = result
 
             if results_all:
-                rows = [result_to_row(res, sep, reg, stim, st, ar)
-                        for (reg, stim, st, ar), res in results_all.items()]
+                rows = [result_to_row(res, sep, reg, stim, st)
+                        for (reg, stim, st), res in results_all.items()]
                 df_out = pd.DataFrame(rows, columns=all_cols)
                 df_out.to_csv(CURVES_CSV, mode="a", header=False, index=False)
                 total_curves += len(rows)
