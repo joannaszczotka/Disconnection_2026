@@ -29,21 +29,23 @@ if VARIANT not in _VALID:
 
 REPO = Path(__file__).resolve().parents[1]                 # code/ -> repo root
 
-# psth_cache: always the shared copy (all states + both days already present)
+# ONE shared superset for ALL variants: data/processed holds every row (all states incl.
+# arousal + both days), with an `arousal` flag. A variant is a FILTERED VIEW at read time
+# (config.select_trials) — never a copy. So PROCESSED / PSTH_CACHE are always shared.
 SHARED_PROCESSED = REPO / "data" / "processed"
+PROCESSED  = SHARED_PROCESSED
 PSTH_CACHE = SHARED_PROCESSED / "psth_cache"
 
+# Only OUTPUTS are genuinely per-variant (model fits, figures, tables) -> a <variant>
+# subfolder under each existing output dir. No parallel data/variants/ tree.
 if VARIANT == "main":
-    PROCESSED = SHARED_PROCESSED
-    R_STATS   = REPO / "data" / "r_stats"
-    FIG_DIR   = REPO / "figures"
-    TAB_DIR   = REPO / "tables"
+    R_STATS = REPO / "data" / "r_stats"
+    FIG_DIR = REPO / "figures"
+    TAB_DIR = REPO / "tables"
 else:
-    _V = REPO / "data" / "variants" / VARIANT
-    PROCESSED = _V / "processed"
-    R_STATS   = _V / "r_stats"
-    FIG_DIR   = REPO / "figures" / VARIANT
-    TAB_DIR   = REPO / "tables" / VARIANT
+    R_STATS = REPO / "data" / "r_stats" / VARIANT
+    FIG_DIR = REPO / "figures" / VARIANT
+    TAB_DIR = REPO / "tables" / VARIANT
 
 # Which trials enter the derived inputs. Consumed ONLY by preprocessing scripts;
 # figures/tables just read whatever was built. "main" = current published selection.

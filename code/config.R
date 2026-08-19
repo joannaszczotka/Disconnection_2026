@@ -16,19 +16,11 @@
 disco_paths <- function(repo_root) {
   variant <- Sys.getenv("DISCO_VARIANT", "main")
   stopifnot(variant %in% c("main", "arousal", "day1", "day2"))
-  shared <- file.path(repo_root, "data", "processed")
-  if (variant == "main") {
-    list(VARIANT = variant,
-         PROCESSED = shared,
-         R_STATS   = file.path(repo_root, "data", "r_stats"),
-         PSTH_CACHE = file.path(shared, "psth_cache"),
-         SHARED_PROCESSED = shared)
-  } else {
-    v <- file.path(repo_root, "data", "variants", variant)
-    list(VARIANT = variant,
-         PROCESSED = file.path(v, "processed"),
-         R_STATS   = file.path(v, "r_stats"),
-         PSTH_CACHE = file.path(shared, "psth_cache"),
-         SHARED_PROCESSED = shared)
-  }
+  shared <- file.path(repo_root, "data", "processed")   # ONE shared superset; filter at read
+  rstats <- file.path(repo_root, "data", "r_stats")
+  list(VARIANT = variant,
+       PROCESSED = shared,                              # always shared for every variant
+       R_STATS   = if (variant == "main") rstats else file.path(rstats, variant),
+       PSTH_CACHE = file.path(shared, "psth_cache"),
+       SHARED_PROCESSED = shared)
 }
