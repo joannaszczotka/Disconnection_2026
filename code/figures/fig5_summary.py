@@ -31,13 +31,14 @@ from scipy.ndimage import gaussian_filter1d
 
 # ─── Paths ──────────────────────────────────────────────────────────────────
 REPO_ROOT = Path(__file__).resolve().parents[2]
-PROCESSED_DIR = REPO_ROOT / "data" / "processed"
+import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code")); import config as _cfg  # variant-aware paths
+PROCESSED_DIR = _cfg.PROCESSED
 PSTH_CACHE_DIRS = [
-    PROCESSED_DIR / "psth_cache" / "cortex",
-    PROCESSED_DIR / "psth_cache" / "subcort",
+    _cfg.PSTH_CACHE / "cortex",
+    _cfg.PSTH_CACHE / "subcort",
 ]
 RESPONDERS_PATH = PROCESSED_DIR / "df_responders.parquet"
-FIG_DIR = REPO_ROOT / "figures"
+FIG_DIR = _cfg.FIG_DIR
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 
 # ─── Style ──────────────────────────────────────────────────────────────────

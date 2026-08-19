@@ -27,8 +27,9 @@ import pandas as pd
 
 # ─── Paths ────────────────────────────────────────────────────────────────
 REPO_ROOT = Path(__file__).resolve().parents[2]
-R_STATS_DIR = REPO_ROOT / "data" / "r_stats"
-TAB_DIR = REPO_ROOT / "tables"
+import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code")); import config as _cfg  # variant-aware paths
+R_STATS_DIR = _cfg.R_STATS
+TAB_DIR = _cfg.TAB_DIR
 
 TABLE_NUM = "S4"
 

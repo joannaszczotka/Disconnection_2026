@@ -28,9 +28,10 @@ from mpl_toolkits.axes_grid1.inset_locator import inset_axes
 
 # ─── Paths ──────────────────────────────────────────────────────────────────
 REPO_ROOT = Path(__file__).resolve().parents[2]
-CURVES_DIR = REPO_ROOT / "data" / "processed" / "cosine_curves"
-R_DIR = REPO_ROOT / "data" / "r_stats" / "cosine"
-FIG_DIR = REPO_ROOT / "figures"
+import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code")); import config as _cfg  # variant-aware paths
+CURVES_DIR = _cfg.PROCESSED / "cosine_curves"
+R_DIR = _cfg.R_STATS / "cosine"
+FIG_DIR = _cfg.FIG_DIR
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 
 # ─── Style ──────────────────────────────────────────────────────────────────

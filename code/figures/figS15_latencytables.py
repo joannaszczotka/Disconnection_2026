@@ -41,8 +41,9 @@ except ImportError:
 
 # ─── Paths ──────────────────────────────────────────────────────────────────
 REPO_ROOT = Path(__file__).resolve().parents[2]
-RESP_PATH = REPO_ROOT / "data" / "processed" / "df_responders.parquet"
-FIG_DIR = REPO_ROOT / "figures"
+import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code"))
+from config import PROCESSED, FIG_DIR   # variant-aware paths
+RESP_PATH = PROCESSED / "df_responders.parquet"
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 
 

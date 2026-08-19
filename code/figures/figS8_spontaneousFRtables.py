@@ -41,9 +41,9 @@ from matplotlib.patches import FancyBboxPatch
 
 # ─── Paths ──────────────────────────────────────────────────────────────────
 REPO_ROOT = Path(__file__).resolve().parents[2]
-PSTH_CACHE = REPO_ROOT / "data" / "processed" / "psth_cache"
-FSI_PATH = REPO_ROOT / "data" / "processed" / "fsi_clusters.json"
-FIG_DIR = REPO_ROOT / "figures"
+import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code"))
+from config import PSTH_CACHE, SHARED_PROCESSED, FIG_DIR, TRIAL_FILTER   # variant-aware paths
+FSI_PATH = SHARED_PROCESSED / "fsi_clusters.json"   # waveform-based classification: trial-invariant -> shared
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 
 

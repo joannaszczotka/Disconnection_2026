@@ -30,9 +30,9 @@ import pandas as pd
 
 # ─── Paths ────────────────────────────────────────────────────────────────
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DATA_PATH = REPO_ROOT / "data" / "processed" / "df_responders.parquet"
-R_STATS_DIR = REPO_ROOT / "data" / "r_stats"
-FIG_DIR = REPO_ROOT / "figures"
+import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code"))
+from config import PROCESSED, R_STATS as R_STATS_DIR, FIG_DIR   # variant-aware paths
+DATA_PATH = PROCESSED / "df_responders.parquet"
 
 # ─── Constants ────────────────────────────────────────────────────────────
 KEEP_STATES = ["W", "N", "R"]

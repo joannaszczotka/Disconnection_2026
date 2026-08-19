@@ -34,11 +34,12 @@ from matplotlib.lines import Line2D
 
 # ─── Paths ──────────────────────────────────────────────────────────────────
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DATA_DIR = REPO_ROOT / "data" / "processed"
-PSTH_CACHE = DATA_DIR / "psth_cache"
+import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code")); import config as _cfg  # variant-aware paths
+DATA_DIR = _cfg.PROCESSED
+PSTH_CACHE = _cfg.PSTH_CACHE
 LFP_PATH = DATA_DIR / "evoked_lfps.parquet"
 RESPONDERS_PATH = DATA_DIR / "df_responders.parquet"
-FIG_DIR = REPO_ROOT / "figures"
+FIG_DIR = _cfg.FIG_DIR
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 
 

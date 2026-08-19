@@ -27,10 +27,11 @@ from matplotlib.patches import Patch
 
 # ─── Paths ──────────────────────────────────────────────────────────────────
 REPO_ROOT = Path(__file__).resolve().parents[2]
-PROCESSED_DIR = REPO_ROOT / "data" / "processed"
-CORTEX_CACHE = PROCESSED_DIR / "psth_cache" / "cortex"
+import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code")); import config as _cfg  # variant-aware paths
+PROCESSED_DIR = _cfg.PROCESSED
+CORTEX_CACHE = _cfg.PSTH_CACHE / "cortex"
 RESPONDERS_PATH = PROCESSED_DIR / "df_responders.parquet"
-FIG_DIR = REPO_ROOT / "figures"
+FIG_DIR = _cfg.FIG_DIR
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 
 # ─── Style ──────────────────────────────────────────────────────────────────

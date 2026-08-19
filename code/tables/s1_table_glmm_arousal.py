@@ -17,7 +17,8 @@ import pandas as pd
 
 # ── Paths ───────────────────────────────────────────────────────────────────
 REPO_ROOT = Path(__file__).resolve().parents[2]
-TAB_DIR = REPO_ROOT / "tables"
+import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code")); import config as _cfg  # variant-aware paths
+TAB_DIR = _cfg.TAB_DIR
 IN_CSV = TAB_DIR / "table_s1_arousal_glmm.csv"
 OUT_DOCX = TAB_DIR / "table_s1_arousal_glmm.docx"
 

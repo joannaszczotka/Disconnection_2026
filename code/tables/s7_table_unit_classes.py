@@ -50,8 +50,9 @@ import pandas as pd
 
 # --- Paths ----------------------------------------------------------------
 REPO_ROOT = Path(__file__).resolve().parents[2]
-R_DIR = REPO_ROOT / "data" / "r_stats" / "popclass"
-TABLES_DIR = REPO_ROOT / "tables"
+import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code")); import config as _cfg  # variant-aware paths
+R_DIR = _cfg.R_STATS / "popclass"
+TABLES_DIR = _cfg.TAB_DIR
 TABLES_DIR.mkdir(parents=True, exist_ok=True)
 
 IN_SUFFIX = "_slope"     # matches OUT_SUFFIX in 8_unit_classes_glmm.R

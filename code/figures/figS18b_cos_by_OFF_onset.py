@@ -41,10 +41,11 @@ warnings.filterwarnings("ignore")
 
 # ── Paths ─────────────────────────────────────────────────────────────────
 REPO_ROOT = Path(__file__).resolve().parents[2]
-FIG_DIR   = REPO_ROOT / "figures"
+import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code")); import config as _cfg  # variant-aware paths
+FIG_DIR   = _cfg.FIG_DIR
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 
-PSTH_DIR     = REPO_ROOT / "data" / "r_stats" / "off_lmm" / "inputs"
+PSTH_DIR     = _cfg.R_STATS / "off_lmm" / "inputs"
 PATH_ALIGNED = PSTH_DIR / "off_truncation_aligned" / "per_trial.csv"
 COS_DIR      = PSTH_DIR / "cosine_hybrid_per_trial"
 COS_CURVES   = COS_DIR / "per_trial_cosine.csv"

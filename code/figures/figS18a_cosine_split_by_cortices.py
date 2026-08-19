@@ -21,8 +21,9 @@ from matplotlib.lines import Line2D
 
 # ─── Paths ──────────────────────────────────────────────────────────────────
 REPO_ROOT = Path(__file__).resolve().parents[2]
-WT_DIR = REPO_ROOT / "data" / "processed" / "cosine_curves" / "cosine_wake_template_crossstate"
-FIG_DIR = REPO_ROOT / "figures"
+import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code")); import config as _cfg  # variant-aware paths
+WT_DIR = _cfg.PROCESSED / "cosine_curves" / "cosine_wake_template_crossstate"
+FIG_DIR = _cfg.FIG_DIR
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 
 # ─── Style ──────────────────────────────────────────────────────────────────

@@ -42,9 +42,10 @@ import pandas as pd
 
 # ─── Paths ────────────────────────────────────────────────────────────────
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DATA_PATH = REPO_ROOT / "data" / "processed" / "df_trials.parquet"
-STATS_PATH = REPO_ROOT / "tables" / "table_s1_arousal_glmm.csv"
-FIG_DIR = REPO_ROOT / "figures"
+import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code")); import config as _cfg  # variant-aware paths
+DATA_PATH = _cfg.PROCESSED / "df_trials.parquet"
+STATS_PATH = _cfg.TAB_DIR / "table_s1_arousal_glmm.csv"
+FIG_DIR = _cfg.FIG_DIR
 
 # ─── Constants ────────────────────────────────────────────────────────────
 # Restrict analyses to these three stimulus modalities; movie and USV

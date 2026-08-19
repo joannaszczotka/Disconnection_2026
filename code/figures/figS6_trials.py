@@ -37,9 +37,10 @@ import matplotlib as mpl
 
 # ─── Paths ──────────────────────────────────────────────────────────────────
 REPO_ROOT = Path(__file__).resolve().parents[2]
-RESP_PATH = REPO_ROOT / "data" / "processed" / "df_responders.parquet"
-R_STATS_DIR = REPO_ROOT / "data" / "r_stats"
-FIG_DIR = REPO_ROOT / "figures"
+import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code")); import config as _cfg  # variant-aware paths
+RESP_PATH = _cfg.PROCESSED / "df_responders.parquet"
+R_STATS_DIR = _cfg.R_STATS
+FIG_DIR = _cfg.FIG_DIR
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 
 

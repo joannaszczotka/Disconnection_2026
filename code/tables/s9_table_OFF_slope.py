@@ -26,7 +26,7 @@ import numpy as np
 import pandas as pd
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-
+import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code")); import config as _cfg  # variant-aware paths
 INPUT_SUFFIX = "_bh_slope"
 OUTPUT_SUFFIX = "_bh_slope"
 
@@ -40,10 +40,10 @@ SHOW_BASELINE_PANEL = True
 # timestamp instead of overwriting.
 OVERWRITE_OUTPUT = True
 
-IN_PATH = (REPO_ROOT / "data" / "r_stats" / "off_lmm"
+IN_PATH = (_cfg.R_STATS / "off_lmm"
            / f"off_lmm_combined{INPUT_SUFFIX}.csv")
 
-TABLES_DIR = REPO_ROOT / "tables"
+TABLES_DIR = _cfg.TAB_DIR
 TABLES_DIR.mkdir(parents=True, exist_ok=True)
 CSV_OUT  = TABLES_DIR / f"table_off_class{OUTPUT_SUFFIX}.csv"
 DOCX_OUT = TABLES_DIR / f"table_off_class{OUTPUT_SUFFIX}.docx"

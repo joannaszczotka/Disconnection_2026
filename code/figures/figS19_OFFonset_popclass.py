@@ -36,10 +36,11 @@ warnings.filterwarnings("ignore")
 
 # -- Paths ----------------------------------------------------------------
 REPO_ROOT = Path(__file__).resolve().parents[2]
-FIG_DIR   = REPO_ROOT / "figures"
+import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code")); import config as _cfg  # variant-aware paths
+FIG_DIR   = _cfg.FIG_DIR
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 
-IN_DIR       = REPO_ROOT / "data" / "r_stats" / "off_lmm" / "inputs"
+IN_DIR       = _cfg.R_STATS / "off_lmm" / "inputs"
 PATH_ALIGNED = IN_DIR / "off_truncation_aligned" / "per_trial.csv"
 PC_DIR       = IN_DIR / "population_classes_v14_200ms_per_trial"
 PC_PATH      = PC_DIR / "per_trial.csv"

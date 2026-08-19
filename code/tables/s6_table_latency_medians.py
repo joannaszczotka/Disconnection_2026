@@ -10,8 +10,9 @@ from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-CSV_PATH  = REPO_ROOT / "data" / "r_stats" / "latency_cortex" / "latency_contrasts.csv"
-DOCX_PATH = REPO_ROOT / "tables" / "table_s6_latency.docx"
+import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code")); import config as _cfg  # variant-aware paths
+CSV_PATH  = _cfg.R_STATS / "latency_cortex" / "latency_contrasts.csv"
+DOCX_PATH = _cfg.TAB_DIR / "table_s6_latency.docx"
 DOCX_PATH.parent.mkdir(parents=True, exist_ok=True)
 MIN_N = 5
 
