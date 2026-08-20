@@ -21,7 +21,7 @@ import pandas as pd
 from multiprocessing import Pool
 
 # ── New output dir, parallel to v13's ─────────────────────────────────────
-OUT_DIR = "/Volumes/npx_nfs/shared_s3/disco-per-cl/psths/population_classes_v14_200ms_per_trial/"
+OUT_DIR = os.environ.get("OUT_DIR", "/Volumes/npx_nfs/shared_s3/disco-per-cl/psths/population_classes_v14_200ms_per_trial/")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 DATA_DIR = "/Volumes/npx_nfs/shared_s3/disco-per-cl/psths/"
@@ -307,6 +307,8 @@ def process_probe(csv_path):
 # ── Main ──────────────────────────────────────────────────────────────────
 if __name__ == "__main__":
     csv_files = sorted(glob.glob(f"{DATA_DIR}*_perCL_kr.csv"))
+    _mx=int(os.environ.get("MAX_PROBES","0"))
+    if _mx: csv_files=csv_files[:_mx]
     print(f"Found {len(csv_files)} KR files")
     print(f"Window: {int(RESP_END*1000)}ms, Early: {int(EARLY_END*1000)}ms")
     print(f"Thresholds: {THR_NAMES}")

@@ -22,7 +22,7 @@ PSTH_DIR = Path("/Volumes/npx_nfs/shared_s3/disco-per-cl/psths")
 CORTEX_CACHE = PSTH_DIR / "_cache_cortex"
 KR_GLOB = str(PSTH_DIR / "*_perCL_kr.csv")
 
-OUT_DIR = PSTH_DIR / "cosine_hybrid"
+OUT_DIR = Path(os.environ.get("OUT_DIR", str(PSTH_DIR / "cosine_hybrid")))
 OUT_DIR.mkdir(exist_ok=True)
 
 CURVES_CSV    = OUT_DIR / "cosine_curves.csv"
@@ -303,6 +303,8 @@ if __name__ == "__main__":
 
     # Find KR files
     all_files = sorted(glob.glob(KR_GLOB))
+    _mx=int(os.environ.get("MAX_PROBES","0"))
+    if _mx: all_files=all_files[:_mx]
     print(f"Found {len(all_files)} KR files")
 
     completed = load_completed()
