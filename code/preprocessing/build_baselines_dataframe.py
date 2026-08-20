@@ -53,7 +53,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 OUTPUT_DIR = REPO_ROOT / "data" / "r_stats" / "baseline"
 
 # ─── Constants ──────────────────────────────────────────────────────────────
-STATES = ["W", "N", "R"]
+STATES = ["W", "N", "R", "Arousal from N", "Arousal from R"]   # SUPERSET: keep native arousal states
 STIMS = ["flash", "click", "puff"]
 
 # 1-s pre-stimulus window for baseline FR
@@ -229,7 +229,7 @@ def merge_and_export(bl_all, resp_subset, state, stim):
     out["state"] = state
     out["stimulus"] = stim
 
-    fname = f"baseline_fr_{state}_{stim}.csv"
+    fname = f"baseline_fr_{state.replace(chr(32), chr(95))}_{stim}.csv"   # spaces->_ (no-op for W/N/R)
     out_path = OUTPUT_DIR / fname
     out.to_csv(out_path, index=False)
     print(f"  {state} {stim}: {len(out):>7,} rows -> {fname}")
