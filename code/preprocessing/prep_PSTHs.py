@@ -54,6 +54,11 @@ OUTPUT_DIR = os.environ.get('DISCOFLOW_PSTH_OUT',
 #   DISCO_MAX_PROBES=2 python prep_PSTHs.py
 MAX_PROBES = int(os.environ.get('DISCO_MAX_PROBES', '0')) or None
 
+# Curation labels rebuilt from the published output for probes whose cluster_group.tsv was
+# lost (ANPIX27-Julius, all 6 probes). Applied to the sorting IN MEMORY — the raw data tree
+# is never written to. See code/qc/reconstruct_julius_curation.py for provenance.
+RECON_CURATION = Path(__file__).resolve().parents[1] / "reconstructed_curation"
+
 from cohort import SUBJECTS, EXPERIMENTS, PROBES, ALLOWED_STATES   # noqa: E402
 
 # Narrow a run without editing this file (comma-separated):
@@ -80,6 +85,50 @@ KR_SIG = 0.025      # σ = 25 ms
 BASE_WIN    = (-0.200, 0.000)   # 200 ms pre-stimulus
 BASE_OFFSET = 0.5              # +0.5 Hz floor for normalization
 # ==================================================
+
+
+# ── Cluster curation ──
+
+def restore_quality_if_missing(si_obj, subject, experiment, probe):
+    """Repair an all-NaN `quality` property from the reconstructed labels, then verify.
+
+    `refine_clusters(..., include_nans=True)` filters a property only where it has a valid
+    value, so an all-NaN `quality` column turns {"quality": {"good"}} into "keep every
+    cluster" — silently. That is how a rerun produced 342 clusters for Julius imec0 against
+    the published 54, with nothing but a numpy FutureWarning to show for it.
+
+    So: if a reconstructed label file exists for this probe, apply it; then refuse to
+    continue if `quality` is still entirely NaN. Better to stop than to quietly analyse
+    six times too many neurons.
+    """
+    q = si_obj.get_property("quality") if "quality" in si_obj.get_property_keys() else None
+    if q is None:
+        raise RuntimeError(f"{subject}/{experiment}/{probe}: no `quality` property at all")
+
+    if pd.isna(q).all():
+        f = RECON_CURATION / f"{subject}_{experiment}_{probe}_cluster_group.tsv"
+        if f.exists():
+            labels = pd.read_csv(f, sep="\t").set_index("cluster_id")["group"]
+            ids = si_obj.get_unit_ids()
+            missing = set(ids) - set(labels.index)
+            if missing:
+                raise RuntimeError(f"{subject}/{experiment}/{probe}: reconstructed curation "
+                                   f"is missing {len(missing)} of {len(ids)} clusters; the "
+                                   f"absent ones would come back as NaN and be kept")
+            si_obj.set_property("quality", labels.reindex(ids).to_numpy())
+            n_good = int((labels.reindex(ids) == "good").sum())
+            print(f"[curation] {subject}/{experiment}/{probe}: quality was all-NaN, "
+                  f"restored {len(ids)} labels from reconstructed file ({n_good} good)")
+            q = si_obj.get_property("quality")
+        else:
+            raise RuntimeError(
+                f"{subject}/{experiment}/{probe}: `quality` is 100% NaN and no reconstructed "
+                f"curation exists. include_nans=True would keep EVERY cluster. Refusing — "
+                f"restore cluster_group.tsv or add a reconstruction.")
+
+    if pd.isna(q).all():
+        raise RuntimeError(f"{subject}/{experiment}/{probe}: `quality` still all-NaN")
+    return si_obj
 
 
 # ── Output dtypes ──
@@ -253,6 +302,7 @@ if __name__ == "__main__":
                         alias="full", sorting="sorting", postprocessing="postpro",
                         wneAnatomyProject=s3, allow_no_sync_file=True,
                     )
+                    restore_quality_if_missing(siksa.si_obj, subject, experiment, probe)
                     siksa = siksa.refine_clusters(
                         {"quality": {"good"}, "firing_rate": (0.05, float("inf"))},
                         include_nans=True,
