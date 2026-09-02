@@ -6,7 +6,7 @@
 # APPROACH:
 #   1. Template = pop vector at peak of trial-averaged response (0–100ms)
 #      from cortex parquet cache (per region, stim, state, probe)
-#   2. Single-trial data from *_perCL_kr.csv
+#   2. Single-trial data from *_perCL_trials.parquet
 #   3. Cosine(template, single_trial_pop_vector) per trial per time bin
 #   4. Average cosine curves across trials
 #
@@ -19,8 +19,10 @@ from pathlib import Path
 
 # ──────────── PATHS ────────────
 PSTH_DIR = Path("/Volumes/npx_nfs/shared_s3/disco-per-cl/psths")
+# Region cache on the lab mount, mirrored from data/processed/psth_cache/cortex by
+# build_psth_cache. If it is stale relative to the repo copy the templates will be too.
 CORTEX_CACHE = PSTH_DIR / "_cache_cortex"
-KR_GLOB = str(PSTH_DIR / "*_perCL_kr.csv")
+KR_GLOB = str(PSTH_DIR / "*_perCL_trials.parquet")
 
 OUT_DIR = Path(os.environ.get("OUT_DIR", str(PSTH_DIR / "cosine_hybrid")))
 OUT_DIR.mkdir(exist_ok=True)
@@ -53,7 +55,7 @@ AROUSAL_STATES = ["Arousal from N", "Arousal from R"]
 
 # Column names — new pipeline
 YVAR_AVG = "fr_bs"     # baseline-subtracted in trial-averaged cache
-YVAR_KR  = "fr_hz"     # raw Hz in single-trial KR files
+YVAR_KR  = "fr_hz"     # SMOOTHED Hz in the per-trial files (spike_count holds raw counts)
 
 DT = 0.005
 T_REF = np.arange(PLOT_WIN[0], PLOT_WIN[1] + 1e-6, DT)
@@ -327,7 +329,7 @@ if __name__ == "__main__":
 
     for fi, fpath in enumerate(remaining):
         fname = Path(fpath).name
-        sep = fname.replace("_perCL_kr.csv", "")
+        sep = fname.replace("_perCL_trials.parquet", "")
 
         print(f"\n[{fi+1}/{len(remaining)}] {fname}")
 
@@ -348,7 +350,7 @@ if __name__ == "__main__":
                   f"regions: {sorted(avg_df['_region_group'].unique())}")
 
             # Load single-trial KR data
-            df = pd.read_csv(fpath, usecols=KR_USECOLS)
+            df = pd.read_parquet(fpath, columns=KR_USECOLS)
             df = df[(df["bin_time"] >= LOAD_T_MIN) & (df["bin_time"] <= LOAD_T_MAX)]
             df["stimulus"] = df["stimulus"].astype(str).str.strip().str.lower()
             df = df[~df["stimulus"].isin(EXCLUDE_STIMS)]

@@ -148,12 +148,12 @@ def extract_region_base(region):
 
 def process_probe(csv_path):
     """Process one probe. Returns (probe, agg_rows, per_trial_rows)."""
-    probe = os.path.basename(csv_path).replace("_perCL_kr.csv", "")
+    probe = os.path.basename(csv_path).replace("_perCL_trials.parquet", "")
     agg_rows = []
     pt_rows  = []
 
     try:
-        df = pd.read_csv(csv_path, usecols=USECOLS)
+        df = pd.read_parquet(csv_path, columns=USECOLS)
     except Exception as e:
         print(f"  SKIP {probe}: {e}")
         return probe, agg_rows, pt_rows
@@ -306,7 +306,7 @@ def process_probe(csv_path):
 
 # ── Main ──────────────────────────────────────────────────────────────────
 if __name__ == "__main__":
-    csv_files = sorted(glob.glob(f"{DATA_DIR}*_perCL_kr.csv"))
+    csv_files = sorted(glob.glob(f"{DATA_DIR}*_perCL_trials.parquet"))
     _mx=int(os.environ.get("MAX_PROBES","0"))
     if _mx: csv_files=csv_files[:_mx]
     print(f"Found {len(csv_files)} KR files")
@@ -335,7 +335,7 @@ if __name__ == "__main__":
 
     done_probes = done_probes_agg & done_probes_pt
     todo = [f for f in csv_files
-            if os.path.basename(f).replace("_perCL_kr.csv","") not in done_probes]
+            if os.path.basename(f).replace("_perCL_trials.parquet","") not in done_probes]
     print(f"To process: {len(todo)} probes")
 
     t0 = time.time()
