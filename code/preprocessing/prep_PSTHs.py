@@ -8,12 +8,27 @@ No edge normalization (1s pre-stimulus buffer is >>3σ warm-up).
 Histology: interval-based assignment from _boundaries.csv (lo/hi),
 falls back to _scaled.csv → auto-generated boundaries if no _boundaries.csv exists.
 
-Outputs per probe:
-  *_perCL_avg.csv   — trial-averaged: fr_hz, fr_bs, fr_norm per state×stimulus×cluster×time
-  *_perCL_kr.csv    — per-trial: smoothed Hz per trial×cluster×time
+Trials come from trial_info.csv (built by build_trial_table.py), NOT from sscoring.csv +
+ephys_stimulus_times.csv. That merge is subtle enough to have gone wrong in several
+sessions — spurious detections, streams pasted out of step, one file 24 minutes off — so
+it lives in exactly one place now and this script just consumes the result.
+
+Outputs per probe (parquet, zstd):
+  *_perCL_trials.parquet — per trial x cluster x bin: spike_count (RAW) + fr_hz (smoothed)
+  *_perCL_avg.parquet    — trial-averaged per state x stimulus x cluster x bin:
+                           fr_hz, fr_raw_hz, fr_bs, fr_norm
+
+Both raw and smoothed are kept. Smoothing is a one-way door — raw -> smoothed is a
+convolution you can redo in seconds, smoothed -> raw is impossible — so storing only the
+smoothed trace would bake the sigma=25 ms causal kernel permanently into the data and make
+any kernel-sensitivity question cost a full rerun. calculate_peths already returns the raw
+counts; they used to be discarded three lines later.
 """
 
-import os, gc, re
+import os, gc, re, sys, time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # put code/ on sys.path
 import numpy as np
 import pandas as pd
 import xarray as xr
@@ -32,28 +47,26 @@ from brainbox.singlecell import calculate_peths
 
 # ===================== CONFIG =====================
 DATA_ROOT  = '/Volumes/npx_nfs/shared_s3'
-OUTPUT_DIR = '/Volumes/npx_nfs/shared_s3/disco-per-cl/psths'
+OUTPUT_DIR = os.environ.get('DISCOFLOW_PSTH_OUT',
+                            '/Volumes/npx_nfs/shared_s3/disco-per-cl/psths')
 
-#"ANPIX28-Francis", "ANPIX29-Madoc", "ANPIX30-Krapotkin", "ANPIX33-Arvid", "ANPIX34-Joker", "ANPIX35-Lucius", 
+# Restrict a smoke test without editing the file:
+#   DISCO_MAX_PROBES=2 python prep_PSTHs.py
+MAX_PROBES = int(os.environ.get('DISCO_MAX_PROBES', '0')) or None
 
-SUBJECTS = [
-    "ANPIX36-Russell", "ANPIX37-Humphrey",
-    "ANPIX38-Marcus", "ANPIX39-Roland", "ANPIX40-Bruce",
-    "ANPIX41-Pipsqueak", "ANPIX42-Jabba", "ANPIX43-Cerebellino",
-    "ANPIX44-Bert", "ANPIX45-Ernie", "ANPIX46-Goudacris",
-    "ANPIX47-Wilson", "ANPIX48-Theo", "ANPIX49-Rambo",
-    "ANPIX50-Zizou", "ANPIX51-Cilian", "ANPIX52-Curry",
-    "ANPIX53-Ultimo",
-]
-EXPERIMENTS = ["discoflow-day1", "discoflow-day2", "discoflow-day3"]
-PROBES = ['imec0', 'imec1', 'imec2', 'imec3', 'imec4', 'imec5']
+from cohort import SUBJECTS, EXPERIMENTS, PROBES, ALLOWED_STATES   # noqa: E402
 
-ALLOWED_STATES = ['W', 'D', 'N', 'R', 'IS', 'Arousal from N', 'Arousal from R']
+# Narrow a run without editing this file (comma-separated):
+#   DISCO_SUBJECTS=ANPIX37-Humphrey DISCO_EXPERIMENTS=discoflow-day2 DISCO_MAX_PROBES=1
+if os.environ.get('DISCO_SUBJECTS'):
+    SUBJECTS = [x.strip() for x in os.environ['DISCO_SUBJECTS'].split(',') if x.strip()]
+if os.environ.get('DISCO_EXPERIMENTS'):
+    EXPERIMENTS = [x.strip() for x in os.environ['DISCO_EXPERIMENTS'].split(',') if x.strip()]
 
 # Cortex bases for region_base simplification
 # Subcortical labels pass through unchanged
 CORTEX_BASES = ["VISp", "VISpm", "VISa", "VISam", "VISl",
-                "SSp", "SSs", "MOp", "MOs", "AUD", "ACA", "RSP"]
+                "SSp", "SSs", "MOp", "MOs", "ACA", "RSP"]
 
 PETH_PRE  = 1.1     # compute 1.1s before stim (extra 100ms for causal smooth warm-up)
 PETH_POST = 1.0     # seconds after stimulus
@@ -67,6 +80,32 @@ KR_SIG = 0.025      # σ = 25 ms
 BASE_WIN    = (-0.200, 0.000)   # 200 ms pre-stimulus
 BASE_OFFSET = 0.5              # +0.5 Hz floor for normalization
 # ==================================================
+
+
+# ── Output dtypes ──
+
+def shrink(df):
+    """Cast to compact dtypes before writing parquet.
+
+    These frames are long-format: every row repeats the subject, experiment, probe and the
+    35-character subject_expt_probe as text. As CSV that made the per-trial files 1.32 TB
+    in total; as categorical parquet the same content is a couple of GB, and every
+    downstream reader stops paying to parse text.
+    """
+    df = df.copy()
+    for c in ('state', 'stimulus', 'subject', 'probe', 'experiment',
+              'histology', 'region_base', 'subject_expt_probe'):
+        if c in df:
+            df[c] = df[c].astype('category')
+    # Floats stay float64. float32 saved only ~13% after zstd (the categoricals and
+    # columnar layout do the real work, 346 MB -> 24 MB) and it makes bin_time stop
+    # landing on the nominal grid: -0.195 becomes -0.1949999928, so a downstream
+    # `bin_time == -0.195` silently matches nothing. Not worth 13%.
+    # Integer columns are exact, so those casts are free.
+    for c, t in (('cluster_ids', 'int32'), ('trial_idx', 'int32'), ('arousal', 'int8')):
+        if c in df:
+            df[c] = df[c].astype(t)
+    return df
 
 
 # ── String cleanup in case of sneaky trailing spaces ──
@@ -119,28 +158,6 @@ def load_boundaries(bounds_csv):
     return strip_df_strings(pd.read_csv(bounds_csv))
 
 
-def load_scaled_as_boundaries(scaled_csv):
-    """Fallback: convert _scaled.csv into lo/hi intervals."""
-    H = pd.read_csv(scaled_csv)
-    if not {'scaled_depth', 'labels'}.issubset(H.columns):
-        cols = list(H.columns)
-        if len(cols) >= 2:
-            H = H.rename(columns={cols[0]: 'labels', cols[1]: 'scaled_depth'})
-    H = H[['scaled_depth', 'labels']].dropna().copy()
-    H = H.sort_values('scaled_depth').reset_index(drop=True)
-
-    intervals = []
-    prev_label = None
-    for _, row in H.iterrows():
-        if row['labels'] != prev_label:
-            if intervals:
-                intervals[-1]['hi'] = row['scaled_depth']
-            intervals.append({'label': row['labels'], 'lo': row['scaled_depth']})
-            prev_label = row['labels']
-    intervals[-1]['hi'] = H['scaled_depth'].max() + 10
-    return pd.DataFrame(intervals)
-
-
 def assign_region(depth, boundaries):
     """Assign a single depth to a region via interval containment."""
     for _, iv in boundaries.iterrows():
@@ -191,43 +208,41 @@ if __name__ == "__main__":
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     s3 = wet.get_sglx_project("shared")
     KER = causal_half_gaussian_kernel(KR_SIG, BIN_SIZE)
+    t_start = time.time()
+    # Four bare `continue`s and a broad `except` used to mean this script always exited 0,
+    # so a 175-of-179 run was indistinguishable from a complete one.
+    written, skipped, errors, no_probe = [], [], [], []
 
     for subject in SUBJECTS:
         for experiment in EXPERIMENTS:
             exp_root = os.path.join(DATA_ROOT, experiment, subject)
-            scoring_path = os.path.join(exp_root, 'sscoring.csv')
-            stim_path = os.path.join(exp_root, 'ephys_stimulus_times.csv')
+            trial_info_path = os.path.join(exp_root, 'trial_info.csv')
 
-            if not (os.path.exists(scoring_path) and os.path.exists(stim_path)):
-                print(f"[skip] missing scoring/stimulus: {subject}/{experiment}")
+            if not os.path.exists(trial_info_path):
+                print(f"[skip] no trial_info.csv: {subject}/{experiment}")
+                skipped.append((subject, experiment, 'no trial_info.csv'))
                 continue
 
-            # ── Build trials table ──
-            scoring = strip_df_strings(pd.read_csv(scoring_path))
-            stimuli = strip_df_strings(pd.read_csv(stim_path))
-            trials_raw = pd.concat([stimuli, scoring], axis=1)
-
-            # Arousal split
-            ar = trials_raw[trials_raw.get('arousal', 'N') == 'Y']
-            afn = ar[ar['state'] == 'N'].copy(); afn['state'] = 'Arousal from N'
-            afr = ar[ar['state'] == 'R'].copy(); afr['state'] = 'Arousal from R'
-            base = trials_raw[trials_raw.get('arousal', 'N') != 'Y'].copy()
-            trials = pd.concat([base, afn, afr], ignore_index=True)
+            # trial_info.csv already carries corrected onsets, canonical stimulus names,
+            # the arousal relabelling, and spurious detections removed. Nothing to merge.
+            trials = strip_df_strings(pd.read_csv(trial_info_path))
             trials = trials[trials['state'].isin(ALLOWED_STATES)].reset_index(drop=True)
+            if trials.empty:
+                print(f"[skip] no usable trials: {subject}/{experiment}")
+                skipped.append((subject, experiment, 'no trials in ALLOWED_STATES'))
+                continue
 
-            for probe in PROBES:
+            for probe in (PROBES[:MAX_PROBES] if MAX_PROBES else PROBES):
                 # ── Resolve histology file ──
+                # _boundaries.csv is the only accepted histology source: it was used for
+                # 179 of the 182 published probes and the old _scaled.csv fallback fired
+                # zero times, so it has been removed rather than left as a silent path to
+                # a differently-derived region assignment.
                 bounds_csv = os.path.join(exp_root, f'{probe}_boundaries.csv')
-                scaled_csv = os.path.join(exp_root, f'{probe}_scaled.csv')
-
-                if os.path.exists(bounds_csv):
-                    boundaries = load_boundaries(bounds_csv)
-                elif os.path.exists(scaled_csv):
-                    boundaries = load_scaled_as_boundaries(scaled_csv)
-                    print(f"[warn] no _boundaries.csv, auto-generated: "
-                          f"{subject}/{experiment}/{probe}")
-                else:
+                if not os.path.exists(bounds_csv):
+                    no_probe.append((subject, experiment, probe))   # probe not implanted
                     continue
+                boundaries = load_boundaries(bounds_csv)
 
                 try:
                     # ── Load sorting ──
@@ -271,6 +286,9 @@ if __name__ == "__main__":
                     binned_hz = binned_counts / BIN_SIZE
                     bin_time = peths.tscale
                     n_trials, n_clusters, n_bins = binned_hz.shape
+                    if n_trials != len(trials):
+                        raise RuntimeError(f"PETH returned {n_trials} trials for "
+                                           f"{len(trials)} align times")
 
                     # ── Single causal smooth, σ=25ms, per trial ──
                     X_sm = causal_smooth_rows(
@@ -280,6 +298,9 @@ if __name__ == "__main__":
                     # ── Trim warm-up: discard bins before -SAVE_PRE ──
                     keep_bins = bin_time >= -SAVE_PRE
                     X_sm = X_sm[:, :, keep_bins]
+                    # RAW counts on the same grid — uint16 is ample for 5 ms bins and
+                    # compresses to almost nothing next to the smoothed floats.
+                    X_raw = binned_counts[:, :, keep_bins].astype('uint16')
                     bin_time = bin_time[keep_bins]
                     n_bins = bin_time.shape[0]
 
@@ -289,57 +310,57 @@ if __name__ == "__main__":
                     # ──────────────────────────────────────────────
                     # OUTPUT 1: Per-trial KR file (smoothed Hz)
                     # ──────────────────────────────────────────────
-                    da_kr = xr.DataArray(
-                        data=X_sm,
-                        dims=['trial_time', 'cluster_ids', 'bin_time'],
+                    # One Dataset for both variables so the two arrays cannot fall out of
+                    # register when flattened (they share dims and coords by construction).
+                    DIMS = ['trial_time', 'cluster_ids', 'bin_time']
+                    ds_tr = xr.Dataset(
+                        data_vars={'fr_hz': (DIMS, X_sm), 'spike_count': (DIMS, X_raw)},
                         coords={
                             'trial_time': trials['ephys_time'].values,
                             'cluster_ids': peths.cscale,
                             'bin_time': bin_time,
+                            'trial_idx': ('trial_time', trials['trial_idx'].values),
                             'state': ('trial_time', trials['state'].values),
                             'stimulus': ('trial_time', trials['stimulus'].values),
+                            'arousal': ('trial_time', trials['arousal'].values),
                             'subject': ('trial_time', [subject] * n_trials),
                             'probe': ('trial_time', [probe] * n_trials),
                             'experiment': ('trial_time', [experiment] * n_trials),
                         },
                     )
-                    df_kr = da_kr.to_dataframe(name='fr_hz').reset_index()
-                    df_kr['depth'] = df_kr['cluster_ids'].map(depth_series)
-                    df_kr['histology'] = df_kr['cluster_ids'].map(hist_series)
-                    df_kr['region_base'] = df_kr['cluster_ids'].map(region_base_series)
-                    df_kr['subject_expt_probe'] = f"{subject}_{experiment}_{probe}"
+                    df_tr = ds_tr.to_dataframe().reset_index()
+                    df_tr['depth'] = df_tr['cluster_ids'].map(depth_series)
+                    df_tr['histology'] = df_tr['cluster_ids'].map(hist_series)
+                    df_tr['region_base'] = df_tr['cluster_ids'].map(region_base_series)
+                    df_tr['subject_expt_probe'] = f"{subject}_{experiment}_{probe}"
+                    df_tr = shrink(df_tr)
 
-                    out_kr = os.path.join(
+                    out_tr = os.path.join(
                         OUTPUT_DIR,
-                        f"{subject}_{experiment}_{probe}_perCL_kr.csv",
+                        f"{subject}_{experiment}_{probe}_perCL_trials.parquet",
                     )
-                    df_kr.to_csv(out_kr, index=False)
-                    print(f"[kr] {out_kr}")
-
-                    del df_kr, da_kr
-                    gc.collect()
+                    df_tr.to_parquet(out_tr, compression='zstd', index=False)
+                    print(f"[trials] {out_tr}  ({len(df_tr):,} rows, "
+                          f"{os.path.getsize(out_tr)/1e6:.1f} MB)")
+                    written.append((subject, experiment, probe, len(df_tr)))
 
                     # ──────────────────────────────────────────────
                     # OUTPUT 2: Trial-averaged AVG file
                     # ──────────────────────────────────────────────
-                    da_sm = xr.DataArray(
-                        data=X_sm,
-                        dims=['trial_time', 'cluster_ids', 'bin_time'],
-                        coords={
-                            'trial_time': trials['ephys_time'].values,
-                            'cluster_ids': peths.cscale,
-                            'bin_time': bin_time,
-                            'state': ('trial_time', trials['state'].values),
-                            'stimulus': ('trial_time', trials['stimulus'].values),
-                        },
-                    )
-                    df_sm = da_sm.to_dataframe(name='fr_hz').reset_index()
+                    # Reuse df_tr rather than rebuilding the same frame a second time.
+                    # observed=True is REQUIRED: shrink() makes state/stimulus categorical,
+                    # and a categorical grouper otherwise emits the full cartesian product,
+                    # injecting empty state x stimulus rows that never occurred.
+                    df_sm = df_tr[['state', 'stimulus', 'cluster_ids', 'bin_time',
+                                   'fr_hz', 'spike_count']]
 
-                    # Average across trials: state × stimulus × cluster × time
                     avg = (df_sm
                            .groupby(['state', 'stimulus', 'cluster_ids', 'bin_time'],
-                                    as_index=False)['fr_hz']
-                           .mean())
+                                    as_index=False, observed=True)
+                           .agg(fr_hz=('fr_hz', 'mean'),
+                                spike_count=('spike_count', 'mean')))
+                    # Trial-mean UNSMOOTHED rate, alongside the smoothed one.
+                    avg['fr_raw_hz'] = avg.pop('spike_count') / BIN_SIZE
 
                     # Baseline: mean fr_hz in [-200, 0) ms per state×cluster
                     # Pooled across stimuli (pre-stim rate shouldn't depend on stim identity)
@@ -349,7 +370,7 @@ if __name__ == "__main__":
                     ]
                     baseline = (bl_df
                                 .groupby(['state', 'cluster_ids'],
-                                         as_index=False)['fr_hz']
+                                         as_index=False, observed=True)['fr_hz']
                                 .mean()
                                 .rename(columns={'fr_hz': 'baseline_hz'}))
 
@@ -372,15 +393,37 @@ if __name__ == "__main__":
 
                     out_avg = os.path.join(
                         OUTPUT_DIR,
-                        f"{subject}_{experiment}_{probe}_perCL_avg.csv",
+                        f"{subject}_{experiment}_{probe}_perCL_avg.parquet",
                     )
-                    avg.to_csv(out_avg, index=False)
-                    print(f"[avg] {out_avg}")
+                    shrink(avg).to_parquet(out_avg, compression='zstd', index=False)
+                    print(f"[avg] {out_avg}  ({len(avg):,} rows)")
 
-                    del X_sm, df_sm, da_sm, avg
+                    del X_sm, X_raw, df_tr, df_sm, ds_tr, avg
                     gc.collect()
 
                 except Exception as e:
                     print(f"[error] {subject}/{experiment}/{probe}: {e}")
                     import traceback; traceback.print_exc()
+                    errors.append((subject, experiment, probe, repr(e)))
                     continue
+
+    # ── Run manifest ──────────────────────────────────────────────────────────
+    man = pd.DataFrame(written, columns=['subject', 'experiment', 'probe', 'n_rows'])
+    man_path = os.path.join(OUTPUT_DIR, 'prep_PSTHs_manifest.csv')
+    man.to_csv(man_path, index=False)
+
+    print("\n" + "=" * 70)
+    print(f"probes written : {len(written)}")
+    print(f"probes errored : {len(errors)}")
+    print(f"sessions skipped: {len(skipped)}")
+    print(f"probes absent  : {len(no_probe)}  (not implanted — expected)")
+    print(f"elapsed        : {(time.time() - t_start) / 60:.1f} min")
+    print(f"manifest       : {man_path}")
+    for subj, exp, why in skipped:
+        print(f"  [skipped] {subj}/{exp}: {why}")
+    for subj, exp, prb, err in errors:
+        print(f"  [ERROR] {subj}/{exp}/{prb}: {err}")
+    print("=" * 70)
+
+    if errors or not written:
+        sys.exit(1)
