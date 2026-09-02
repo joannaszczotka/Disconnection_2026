@@ -1,10 +1,10 @@
 # %% Unified responder detection — excitatory + inhibitory in one pass
 # Nir-style: MWU per time bin vs pooled baseline, BH-FDR, run-length + bridging
 #
-# DISCO_FDR=bh   (default) BH-FDR across the response bins, then run-length  [published]
-# DISCO_FDR=none            raw p<=ALPHA, then run-length                     [comparison]
-#   -> writes responders_nofdr/ and unified_responder_lookup_nofdr.parquet, so both
-#      variants can exist side by side.
+# Two independent handles, each writing to its own paths so variants coexist:
+#   DISCO_FDR=bh|none         BH-FDR at q=0.05, or raw p<=ALPHA, before the run-length filter
+#   DISCO_SIGNAL=fr_hz|spike_count   smoothed trace (published), or raw 5 ms counts
+# e.g. DISCO_SIGNAL=spike_count DISCO_FDR=none -> responders_raw_nofdr/
 #
 # Tests both directions per (state × stimulus × cluster):
 #   - excitated: alternative="greater" (response > baseline)
@@ -13,7 +13,7 @@
 # A neuron can be excitated for one stimulus/state and inhibited for another.
 #
 # Adapted for KR file format:
-#   - column: fr_hz (not fr_kr_hz)
+#   - signal column selected by DISCO_SIGNAL (see below)
 #   - path: disco-per-cl/psths/*_perCL_trials.parquet
 #
 # Safety: serial processing, low-RAM (only baseline+response bins loaded),
@@ -40,8 +40,33 @@ if FDR_METHOD not in ("bh", "none"):
     raise SystemExit(f"DISCO_FDR={FDR_METHOD!r}; expected 'bh' or 'none'")
 ALPHA = 0.05          # per-bin threshold used when FDR_METHOD == "none"
 
+# Which signal the Mann-Whitney tests operate on.
+#   "fr_hz"       the smoothed trace (causal Gaussian, sigma=25 ms)          [published]
+#   "spike_count" raw integer counts per 5 ms bin                           [comparison]
+#
+# Why this matters: the kernel is 26 bins (130 ms) long, so with fr_hz a SINGLE spike
+# raises ~26 consecutive bins. Adjacent tests are therefore far from independent, which
+# makes BH-FDR hard to interpret and makes "2 consecutive significant bins" much weaker
+# evidence than it appears. Raw counts in 5 ms bins genuinely are independent, so both
+# controls mean what they claim.
+#
+# Binning is deliberately left at the native 5 ms rather than re-binned wider. Wider bins
+# would buy power (at 25 ms only ~10% of cluster-bin cells are empty, versus ~26% at
+# 5 ms) but min_len_bins and bridge_bins are derived from dt, so at 25 ms the run-length
+# filter silently collapses to 1 bin with no bridging — two things would change at once
+# and the comparison would be uninterpretable.
+#
+# Expect FEWER responders with raw counts: at 5 ms with ~100 trials the median cell holds
+# ~2 spikes, so power is genuinely lower. A drop is therefore expected and is NOT by
+# itself evidence that the smoothed result was wrong. The informative comparisons are
+# WHICH units change class, and whether onset estimates move earlier once the causal
+# kernel's lag is removed.
+SIGNAL = os.environ.get("DISCO_SIGNAL", "fr_hz")
+if SIGNAL not in ("fr_hz", "spike_count"):
+    raise SystemExit(f"DISCO_SIGNAL={SIGNAL!r}; expected 'fr_hz' or 'spike_count'")
+
 # Each variant writes to its own location so the two can coexist and be compared.
-_SUFFIX     = "" if FDR_METHOD == "bh" else "_nofdr"
+_SUFFIX = ("" if SIGNAL == "fr_hz" else "_raw") + ("" if FDR_METHOD == "bh" else "_nofdr")
 RESULTS_DIR = os.path.join(BASE_PATH, f"responders{_SUFFIX}")
 
 # The combined lookup. Three scripts require this exact filename
@@ -66,10 +91,10 @@ REM_MIN_TRIALS = 2   # minimum trials for REM
 
 # Columns to read (parquet is columnar, so only these are touched on disk)
 USECOLS = [
-    "trial_time", "cluster_ids", "bin_time", "fr_hz",
+    "trial_time", "cluster_ids", "bin_time", SIGNAL,
     "state", "stimulus", "subject_expt_probe",
 ]
-# dtypes come from the parquet schema; fr_hz is downcast after reading purely to halve
+# dtypes come from the parquet schema; the signal column is downcast purely to halve
 # RAM. Mann-Whitney is a RANK test, so float32 cannot change any result.
 # ────────────────────────────────────────
 
@@ -153,7 +178,9 @@ def longest_runs_mask(sig_mask, min_len_bins, bridge_bins):
 def process_one_file(path):
     """Process one KR CSV. Returns DataFrame with both exc and inh results per group."""
     df = pd.read_parquet(path, columns=USECOLS)
-    df["fr_hz"] = df["fr_hz"].astype("float32")
+    # Work on a single column name downstream regardless of which signal was selected.
+    df = df.rename(columns={SIGNAL: "sig"})
+    df["sig"] = df["sig"].astype("float32")
 
     bt = df["bin_time"].to_numpy()
     keep = (((bt >= BASE_WIN[0]) & (bt < BASE_WIN[1])) |
@@ -211,7 +238,7 @@ def process_one_file(path):
         for r in gg.itertuples(index=False):
             k = need_pos.get(r.t_idx, None)
             if k is not None:
-                M[t2row[r.trial_time], k] = float(r.fr_hz)
+                M[t2row[r.trial_time], k] = float(r.sig)
 
         # Keep only complete trials
         M = M[~np.isnan(M).any(axis=1)]
@@ -301,6 +328,8 @@ if __name__ == "__main__":
     log(f"Per-session output dir: {RESULTS_DIR}")
     log(f"Combined output: {OUT_PATH}")
     log(f"Resume mode: {'ON (existing results kept)' if RESUME else 'OFF (results overwritten)'}")
+    log(f"Signal: {SIGNAL}" + ("  (smoothed, sigma=25 ms)" if SIGNAL == "fr_hz"
+                               else "  (RAW counts, 5 ms bins)"))
     log(f"Multiple-comparison method: {FDR_METHOD.upper()}"
         + (f" (q={Q_BH})" if FDR_METHOD == "bh" else f" (raw p<={ALPHA}, no FDR)")
         + f"  -> {os.path.basename(RESULTS_DIR)}/")
