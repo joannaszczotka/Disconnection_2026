@@ -37,3 +37,8 @@ local/
 .venv
 venv/
 env/
+
+# Reconstructed curation labels for ANPIX27-Julius — LOCAL ONLY, not tracked.
+# Regenerate with: python code/qc/reconstruct_julius_curation.py
+# (derived from the archived pre-fix PSTH output; see that script for provenance)
+code/reconstructed_curation/

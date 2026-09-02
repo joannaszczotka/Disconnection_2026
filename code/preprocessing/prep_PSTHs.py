@@ -54,9 +54,16 @@ OUTPUT_DIR = os.environ.get('DISCOFLOW_PSTH_OUT',
 #   DISCO_MAX_PROBES=2 python prep_PSTHs.py
 MAX_PROBES = int(os.environ.get('DISCO_MAX_PROBES', '0')) or None
 
-# Curation labels rebuilt from the published output for probes whose cluster_group.tsv was
-# lost (ANPIX27-Julius, all 6 probes). Applied to the sorting IN MEMORY — the raw data tree
-# is never written to. See code/qc/reconstruct_julius_curation.py for provenance.
+# Curation labels rebuilt from the published output for probes whose curation was lost
+# (ANPIX27-Julius, all 6 probes — his cluster_info.tsv `group` column is entirely NaN).
+# Applied to the sorting IN MEMORY; the raw data tree is never written to.
+#
+# This directory is LOCAL ONLY and deliberately not tracked in git — it is derived data,
+# regenerable at any time with:
+#     python code/qc/reconstruct_julius_curation.py
+# That script carries the full provenance and the honest limitations of the reconstruction.
+# If it is missing, restore_quality_if_missing() raises rather than silently analysing
+# every cluster.
 RECON_CURATION = Path(__file__).resolve().parents[1] / "reconstructed_curation"
 
 from cohort import SUBJECTS, EXPERIMENTS, PROBES, ALLOWED_STATES   # noqa: E402
