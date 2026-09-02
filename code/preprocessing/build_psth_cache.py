@@ -1,28 +1,38 @@
 """
 Build per-region PSTH parquet caches from raw per-cluster averaged CSVs.
 
-Reads all *_perCL_avg.csv files in a single pass, applies region-grouping
+Reads all *_perCL_avg.parquet files in a single pass, applies region-grouping
 rules for both cortical and subcortical regions, and writes one parquet per
 region into separate cortex/ and subcort/ subdirectories. The figure script
-(fig3_psth_lfp.py) reads these parquets — never the raw CSVs.
+(fig3_psth_lfp.py) reads these parquets — never the raw per-probe files.
+
+Note the region grouping here is NOT the same as the `region_base` column that
+prep_PSTHs writes. `extract_region_base` was written for cortex, where it pools layers
+correctly; subcortical labels "pass through unchanged", which leaves LSc/LSr unpooled,
+SCdg..SCzo unpooled, and collapses CA1/CA2/CA3 to "CA" (its regex strips trailing
+digits). This script re-derives grouping from the `histology` column, which retains the
+full label, so it is the authoritative subcortical grouping. Do not replace it by
+filtering the per-probe files on region_base.
 
 This combines what used to be two separate cache builders (build_cortex_cache.py
 and build_subcort_cache.py) into one script that processes each input file once.
 
 Inputs:
-    DATA_ROOT/disco-per-cl/psths/*_perCL_avg.csv
+    DATA_ROOT/disco-per-cl/psths/*_perCL_avg.parquet
 
 Outputs:
     data/processed/psth_cache/cortex/group_<REGION>.parquet
     data/processed/psth_cache/subcort/group_<REGION>.parquet
     data/processed/psth_cache/meta.json
 
-Use FORCE_REBUILD=True to override the signature-based skip when rules have
-not changed. DATA_ROOT can be overridden via DISCOFLOW_DATA_ROOT.
+The signature-based skip covers both the grouping rules AND the input inventory, so new
+or changed per-probe files force a rebuild. Use FORCE_REBUILD=True to rebuild regardless.
+DATA_ROOT can be overridden via DISCOFLOW_DATA_ROOT.
 """
 
 import gc
 import glob
+import sys
 import hashlib
 import json
 import os
@@ -36,7 +46,7 @@ DATA_ROOT = Path(os.environ.get(
     "/Volumes/npx_nfs/shared_s3",
 ))
 PSTH_DIR = DATA_ROOT / "disco-per-cl" / "psths"
-AVG_GLOB = str(PSTH_DIR / "*_perCL_avg.csv")
+AVG_GLOB = str(PSTH_DIR / "*_perCL_avg.parquet")
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CACHE_DIR = REPO_ROOT / "data" / "processed" / "psth_cache"
@@ -52,7 +62,7 @@ STATE_COL = "state"
 STIM_COL = "stimulus"
 
 METRIC_COLS = ["fr_hz", "fr_bs", "fr_norm"]
-EXTRA_COLS = ["depth", "region_base", "baseline_hz"]
+EXTRA_COLS = ["depth", "region_base", "baseline_hz", "fr_raw_hz"]
 REQUIRED = [SUBJ_COL, CLUST_COL, HISTO_COL, BIN_COL, STATE_COL, STIM_COL]
 
 # ─── Region grouping rules ────────────────────────────────────────────────
@@ -124,10 +134,27 @@ def assign_region_group(histo_series, rules):
 
 
 # ─── Cache signature ──────────────────────────────────────────────────────
+def input_inventory():
+    """(name, size, mtime) for every input file — what makes the signature input-aware."""
+    return sorted(
+        (os.path.basename(f), os.path.getsize(f), int(os.path.getmtime(f)))
+        for f in glob.glob(AVG_GLOB)
+    )
+
+
 def compute_signature():
+    """Hash the grouping rules AND the input inventory.
+
+    Hashing only the rules meant the cache was considered current whenever the rules had
+    not changed — so after the per-probe files were regenerated this script printed
+    "Cache up to date" and returned, leaving a cache built from the previous run. The
+    inputs have to be part of the signature or the skip is a staleness bug.
+    """
     payload = {
         "tiers": {tier: rules for tier, rules in TIERS.items()},
         "metrics": METRIC_COLS,
+        "extras": EXTRA_COLS,
+        "inputs": input_inventory(),
     }
     return hashlib.md5(json.dumps(payload, sort_keys=True).encode()).hexdigest()
 
@@ -161,8 +188,10 @@ def main():
         raise RuntimeError(f"No avg files found at: {AVG_GLOB}")
     print(f"Found {len(avg_files)} avg files")
 
-    # Verify schema against first file
-    test_df = pd.read_csv(avg_files[0], nrows=50)
+    # Verify schema against the first file (parquet metadata only — no data read)
+    import pyarrow.parquet as pq
+    test_cols = pq.ParquetFile(avg_files[0]).schema_arrow.names
+    test_df = pd.DataFrame(columns=test_cols)
     for c in REQUIRED + METRIC_COLS:
         assert c in test_df.columns, (
             f"Missing column {c!r}. Have: {test_df.columns.tolist()}"
@@ -173,12 +202,13 @@ def main():
 
     # Buckets: tier → region → list of dataframes
     buckets = {tier: {g: [] for g in rules} for tier, rules in TIERS.items()}
+    failures = []
     n_total = 0
     n_kept = {tier: 0 for tier in TIERS}
 
     for i, path in enumerate(avg_files, 1):
         try:
-            df = pd.read_csv(path, usecols=keep_cols)
+            df = pd.read_parquet(path, columns=keep_cols)
             n_total += len(df)
             df[STATE_COL] = df[STATE_COL].astype(str).str.strip()
             df[STIM_COL] = df[STIM_COL].astype(str).str.strip().str.lower()
@@ -196,6 +226,7 @@ def main():
                     buckets[tier][g].append(sub)
         except Exception as e:
             print(f"  FAIL {os.path.basename(path)}: {e}")
+            failures.append((os.path.basename(path), repr(e)))
 
         if i % 50 == 0:
             gc.collect()
@@ -215,7 +246,7 @@ def main():
                 continue
             df_g = pd.concat(buckets[tier][g], ignore_index=True)
             outpath = out_dir / f"group_{g}.parquet"
-            df_g.to_parquet(outpath, index=False)
+            df_g.to_parquet(outpath, index=False, compression="zstd")
             written[tier][g] = str(outpath.relative_to(REPO_ROOT))
             print(f"  {tier}/{g:6s}  {df_g.shape[0]:>9,} rows  →  "
                   f"{outpath.relative_to(CACHE_DIR)}")
@@ -250,6 +281,15 @@ def main():
         },
     }
     meta_path.write_text(json.dumps(meta, indent=2))
+
+    if failures:
+        # A cache silently missing a few probes is worse than no cache: every figure
+        # built on it would be quietly short of neurons.
+        print(f"\n{len(failures)} input file(s) FAILED — cache is incomplete:")
+        for name, err in failures:
+            print(f"    {name}: {err}")
+        print("Refusing to report success. Fix the inputs and rebuild.")
+        sys.exit(1)
 
     print(f"\nDONE. Cache written to {CACHE_DIR}")
     print(f"States: {sorted(states_found)}")
