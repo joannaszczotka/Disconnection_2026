@@ -322,6 +322,14 @@ if __name__ == "__main__":
     sem_cols = [f"sem_{i}" for i in range(n_t)]
     all_cols = meta_cols + cos_cols + sem_cols
 
+    # This loop APPENDS to CURVES_CSV (mode="a") and skips inputs listed in
+    # progress.txt. After the per-trial rename those entries no longer match, so every
+    # probe is reprocessed and the rows would be appended to the PREVIOUS run's file.
+    RESUME = os.environ.get("DISCO_RESUME", "") == "1"
+    if CURVES_CSV.exists() and not RESUME:
+        raise SystemExit(
+            f"{CURVES_CSV} already exists. This script appends, so continuing would mix "
+            f"runs. Move {OUT_DIR} aside, or set DISCO_RESUME=1 to genuinely resume.")
     if not CURVES_CSV.exists():
         pd.DataFrame(columns=all_cols).to_csv(CURVES_CSV, index=False)
 
