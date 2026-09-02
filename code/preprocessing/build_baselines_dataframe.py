@@ -3,7 +3,7 @@ Build baseline-firing-rate dataframes for the LMM analysis (Fig S9, Table S3).
 
 For each (state, stimulus) combination:
     - Computes 1-s pre-stimulus baseline firing rate per cluster from the
-      *_perCL_avg.csv files
+      *_perCL_avg.parquet files
     - Maps each cluster's histology label to one of six anatomical families
       (Cortex, Thalamus, Hippocampus, Basal_Ganglia, Brainstem, Cerebellum)
     - Excludes FSI clusters from all families *except* Thalamus
@@ -14,8 +14,8 @@ Also produces a pooled "all" variant per state, where a cluster is flagged
 as a responder if it responded to *any* stimulus.
 
 Inputs:
-    DATA_ROOT/disco-per-cl/psths/*_perCL_avg.csv
-    DATA_ROOT/disco-per-cl/psths/unified_responder_lookup.csv
+    DATA_ROOT/disco-per-cl/psths/*_perCL_avg.parquet
+    DATA_ROOT/disco-per-cl/psths/unified_responder_lookup.parquet
     DATA_ROOT/disco-per-cl/psths/fsi_clusters.json
 
 Outputs:
@@ -45,8 +45,8 @@ DATA_ROOT = Path(os.environ.get(
 ))
 PSTH_DIR = DATA_ROOT / "disco-per-cl" / "psths"
 
-RESPONDERS_CSV = PSTH_DIR / "unified_responder_lookup.csv"
-AVG_GLOB = str(PSTH_DIR / "*_perCL_avg.csv")
+RESPONDERS_PQ = PSTH_DIR / "unified_responder_lookup.parquet"
+AVG_GLOB = str(PSTH_DIR / "*_perCL_avg.parquet")
 FSI_PATH = PSTH_DIR / "fsi_clusters.json"
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -145,7 +145,7 @@ def compute_baseline_fr(avg_files):
 
     for i, path in enumerate(avg_files, 1):
         try:
-            df = pd.read_csv(path, usecols=cols)
+            df = pd.read_parquet(path, columns=cols)
             df["state"] = df["state"].astype(str).str.strip()
             df["bin_time"] = pd.to_numeric(df["bin_time"], errors="coerce")
             df["fr_hz"] = pd.to_numeric(df["fr_hz"], errors="coerce")
@@ -190,7 +190,7 @@ def compute_baseline_fr(avg_files):
 # ─── Responders ─────────────────────────────────────────────────────────────
 def load_responders():
     print("Loading responders...")
-    r = pd.read_csv(RESPONDERS_CSV)
+    r = pd.read_parquet(RESPONDERS_PQ)
     r["stimulus"] = r["stimulus"].astype(str).str.strip().str.lower()
     r["state"] = r["state"].astype(str).str.strip()
     r = r[r["state"].isin(STATES) & r["stimulus"].isin(STIMS)].copy()

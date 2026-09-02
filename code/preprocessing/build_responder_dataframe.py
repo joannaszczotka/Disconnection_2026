@@ -10,15 +10,15 @@ This is the only place in the Figure 2 pipeline that touches the raw data.
 After running once, all downstream scripts read the small parquet.
 
 Inputs:
-    DATA_ROOT/disco-per-cl/psths/unified_responder_lookup.csv
-    DATA_ROOT/disco-per-cl/psths/*_perCL_avg.csv   (histology column only)
+    DATA_ROOT/disco-per-cl/psths/unified_responder_lookup.parquet
+    DATA_ROOT/disco-per-cl/psths/*_perCL_avg.parquet   (histology column only)
 
 Output:
     data/processed/df_responders.parquet
         Identifier + anatomy columns: subject, subject_expt_probe, probe,
             cluster_ids, histology, region_group, state, stimulus.
         Responder flags: is_responder, is_excitatory, is_inhibitory.
-        Plus all timing/measurement columns from unified_responder_lookup.csv:
+        Plus all timing/measurement columns from unified_responder_lookup.parquet:
             n_trials, bin_dt_s, exc_onset_s, exc_peak_s, exc_dur_s,
             inh_onset_s, inh_trough_s, inh_dur_s.
 
@@ -38,8 +38,8 @@ DATA_ROOT = Path(os.environ.get(
     "/Volumes/npx_nfs/shared_s3",
 ))
 PSTH_DIR = DATA_ROOT / "disco-per-cl" / "psths"
-RESPONDERS_CSV = PSTH_DIR / "unified_responder_lookup.csv"
-AVG_GLOB = str(PSTH_DIR / "*_perCL_avg.csv")
+RESPONDERS_PQ = PSTH_DIR / "unified_responder_lookup.parquet"
+AVG_GLOB = str(PSTH_DIR / "*_perCL_avg.parquet")
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 OUTPUT_PATH = REPO_ROOT / "data" / "processed" / "df_responders.parquet"
@@ -96,7 +96,7 @@ def coerce_to_bool(series):
 
 
 def load_responders():
-    df = pd.read_csv(RESPONDERS_CSV)
+    df = pd.read_parquet(RESPONDERS_PQ)
     df["state"] = df["state"].astype(str).str.strip()
     df["stimulus"] = df["stimulus"].astype(str).str.strip().str.lower()
     # SUPERSET: KEEP native arousal states ('Arousal from N/R') alongside W/N/R — do NOT
@@ -118,9 +118,9 @@ def load_histology():
     chunks = []
     for af in sorted(glob.glob(AVG_GLOB)):
         try:
-            tmp = pd.read_csv(
+            tmp = pd.read_parquet(
                 af,
-                usecols=["cluster_ids", "histology", "subject_expt_probe"],
+                columns=["cluster_ids", "histology", "subject_expt_probe"],
             )
             chunks.append(tmp.drop_duplicates(
                 subset=["cluster_ids", "subject_expt_probe"]

@@ -13,7 +13,7 @@ figure per subcortical family. Each region shows:
 Inputs:
     data/processed/{cortex,subcort}/group_<REGION>.parquet
     data/processed/evoked_lfps.parquet
-    unified_responder_lookup.csv
+    (df_responders.parquet — the unified lookup is consumed upstream, not here)
 
 Outputs:
     figures/fig3_cortex.png + .pdf

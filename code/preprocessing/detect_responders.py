@@ -1,6 +1,11 @@
 # %% Unified responder detection — excitatory + inhibitory in one pass
 # Nir-style: MWU per time bin vs pooled baseline, BH-FDR, run-length + bridging
 #
+# DISCO_FDR=bh   (default) BH-FDR across the response bins, then run-length  [published]
+# DISCO_FDR=none            raw p<=ALPHA, then run-length                     [comparison]
+#   -> writes responders_nofdr/ and unified_responder_lookup_nofdr.parquet, so both
+#      variants can exist side by side.
+#
 # Tests both directions per (state × stimulus × cluster):
 #   - excitated: alternative="greater" (response > baseline)
 #   - inhibited: alternative="less"    (response < baseline)
@@ -9,12 +14,12 @@
 #
 # Adapted for KR file format:
 #   - column: fr_hz (not fr_kr_hz)
-#   - path: disco-per-cl/psths/*_perCL_kr.csv
+#   - path: disco-per-cl/psths/*_perCL_trials.parquet
 #
 # Safety: serial processing, low-RAM (only baseline+response bins loaded),
 #         REM minimum trial filter, gc after each file.
 
-import os, glob, time, gc
+import os, glob, time, gc, sys
 import numpy as np
 import pandas as pd
 from scipy.stats import mannwhitneyu
@@ -22,9 +27,34 @@ import warnings
 warnings.filterwarnings('ignore', message='invalid value encountered in sqrt')
 
 # ──────────────── CONFIG ────────────────
-BASE_PATH   = "/Volumes/npx_nfs/shared_s3/disco-per-cl/psths"
-RESULTS_DIR = os.path.join(BASE_PATH, "responders")
-OUT_PATH    = os.path.join(BASE_PATH, "responders_lookup.csv")
+BASE_PATH   = os.environ.get("DISCOFLOW_PSTH_OUT",
+                             "/Volumes/npx_nfs/shared_s3/disco-per-cl/psths")
+# Multiple-comparison handling across the 50 response bins.
+#   "bh"   Benjamini-Hochberg FDR at Q_BH, then the run-length filter  (published)
+#   "none" raw p < ALPHA, then the run-length filter                   (comparison)
+# "none" is NOT uncorrected: the run-length + bridging step still requires MIN_RUN_MS of
+# consecutive significant bins, which is itself a multiple-comparison control. The
+# variants differ only in whether BH is applied before that step.
+FDR_METHOD = os.environ.get("DISCO_FDR", "bh").lower()
+if FDR_METHOD not in ("bh", "none"):
+    raise SystemExit(f"DISCO_FDR={FDR_METHOD!r}; expected 'bh' or 'none'")
+ALPHA = 0.05          # per-bin threshold used when FDR_METHOD == "none"
+
+# Each variant writes to its own location so the two can coexist and be compared.
+_SUFFIX     = "" if FDR_METHOD == "bh" else "_nofdr"
+RESULTS_DIR = os.path.join(BASE_PATH, f"responders{_SUFFIX}")
+
+# The combined lookup. Three scripts require this exact filename
+# (build_responder_dataframe, build_baselines_dataframe, figures/fig3_psth) and until now
+# NOTHING wrote it: the combine below was commented out and this constant was misnamed
+# "responders_lookup.csv", so the file on the share had no producer at all and could only
+# ever be reused from a previous run.
+OUT_PATH    = os.path.join(BASE_PATH, f"unified_responder_lookup{_SUFFIX}.parquet")
+
+# Re-running overwrites per-session results by default. Skipping sessions that already
+# have output is only safe when the INPUTS cannot have changed, which is exactly the
+# assumption that breaks during a reprocessing — set DISCO_RESUME=1 to opt in.
+RESUME = os.environ.get("DISCO_RESUME", "") == "1"
 
 BASE_WIN = (-1.000, 0.000)   # 1 second baseline
 RESP_WIN = ( 0.000, 0.250)   # 0–250 ms response window
@@ -34,20 +64,13 @@ MIN_RUN_MS = 12.0    # minimum run length for significance
 BRIDGE_MS  = 4.0     # bridge gaps up to this
 REM_MIN_TRIALS = 2   # minimum trials for REM
 
-# Columns to read from KR files (keep minimal for RAM)
+# Columns to read (parquet is columnar, so only these are touched on disk)
 USECOLS = [
     "trial_time", "cluster_ids", "bin_time", "fr_hz",
     "state", "stimulus", "subject_expt_probe",
 ]
-DTYPES = {
-    "trial_time": "float64",
-    "cluster_ids": "int64",
-    "bin_time": "float32",
-    "fr_hz": "float32",
-    "state": "category",
-    "stimulus": "category",
-    "subject_expt_probe": "string",
-}
+# dtypes come from the parquet schema; fr_hz is downcast after reading purely to halve
+# RAM. Mann-Whitney is a RANK test, so float32 cannot change any result.
 # ────────────────────────────────────────
 
 
@@ -81,6 +104,14 @@ def bh_fdr_mask(pvals, q=0.05):
     cutoff = pv_sorted[k]
     out[finite] = p[finite] <= cutoff
     return out
+
+
+def significant_bins(pvals):
+    """Per-bin significance before the run-length filter (see FDR_METHOD)."""
+    if FDR_METHOD == "bh":
+        return bh_fdr_mask(pvals, q=Q_BH)
+    p = np.asarray(pvals, dtype=float)
+    return np.isfinite(p) & (p <= ALPHA)
 
 
 # ──────────────── RUN-LENGTH FILTER ────────────────
@@ -121,7 +152,8 @@ def longest_runs_mask(sig_mask, min_len_bins, bridge_bins):
 # ──────────────── PROCESS ONE FILE ────────────────
 def process_one_file(path):
     """Process one KR CSV. Returns DataFrame with both exc and inh results per group."""
-    df = pd.read_csv(path, usecols=USECOLS, dtype=DTYPES)
+    df = pd.read_parquet(path, columns=USECOLS)
+    df["fr_hz"] = df["fr_hz"].astype("float32")
 
     bt = df["bin_time"].to_numpy()
     keep = (((bt >= BASE_WIN[0]) & (bt < BASE_WIN[1])) |
@@ -203,7 +235,7 @@ def process_one_file(path):
             except Exception:
                 p_exc[i] = np.nan
 
-        sig_exc = longest_runs_mask(bh_fdr_mask(p_exc, q=Q_BH), min_len_bins, bridge_bins)
+        sig_exc = longest_runs_mask(significant_bins(p_exc), min_len_bins, bridge_bins)
 
         if sig_exc.any():
             sig_times_exc = t_abs[sig_exc]
@@ -226,7 +258,7 @@ def process_one_file(path):
             except Exception:
                 p_inh[i] = np.nan
 
-        sig_inh = longest_runs_mask(bh_fdr_mask(p_inh, q=Q_BH), min_len_bins, bridge_bins)
+        sig_inh = longest_runs_mask(significant_bins(p_inh), min_len_bins, bridge_bins)
 
         if sig_inh.any():
             sig_times_inh = t_abs[sig_inh]
@@ -261,27 +293,43 @@ def process_one_file(path):
 
 # ──────────────── MAIN ────────────────
 if __name__ == "__main__":
-    files = sorted(glob.glob(os.path.join(BASE_PATH, "*_perCL_kr.csv")))
+    files = sorted(glob.glob(os.path.join(BASE_PATH, "*_perCL_trials.parquet")))
     if not files:
-        raise SystemExit(f"No *_perCL_kr.csv files found in {BASE_PATH}")
+        raise SystemExit(f"No *_perCL_trials.parquet files found in {BASE_PATH}")
 
-    log(f"Found {len(files)} KR files")
+    log(f"Found {len(files)} per-trial files")
     log(f"Per-session output dir: {RESULTS_DIR}")
-    # log(f"Combined output: {OUT_PATH}")
+    log(f"Combined output: {OUT_PATH}")
+    log(f"Resume mode: {'ON (existing results kept)' if RESUME else 'OFF (results overwritten)'}")
+    log(f"Multiple-comparison method: {FDR_METHOD.upper()}"
+        + (f" (q={Q_BH})" if FDR_METHOD == "bh" else f" (raw p<={ALPHA}, no FDR)")
+        + f"  -> {os.path.basename(RESULTS_DIR)}/")
     os.makedirs(RESULTS_DIR, exist_ok=True)
 
-    # wrote_header = os.path.exists(OUT_PATH) and os.path.getsize(OUT_PATH) > 0
+    # Any *_responders.csv already present that does NOT correspond to an input file is a
+    # leftover from a previous run. It would be swept into the combined lookup below, so
+    # refuse rather than silently mixing runs.
+    expected = {os.path.basename(f).replace("_perCL_trials.parquet", "") for f in files}
+    stale = sorted(os.path.basename(f).replace("_responders.parquet", "")
+                   for f in glob.glob(os.path.join(RESULTS_DIR, "*_responders.parquet"))
+                   if os.path.basename(f).replace("_responders.parquet", "") not in expected)
+    if stale:
+        raise SystemExit(
+            f"{len(stale)} responder file(s) in {RESULTS_DIR} have no matching input:\n"
+            + "\n".join(f"    {x}" for x in stale)
+            + f"\nThese are from an earlier run and would be merged into {os.path.basename(OUT_PATH)}. "
+              f"Move the directory aside first.")
+
     n_ok = 0
     n_err = 0
     n_skip = 0
 
     for i, path in enumerate(files, 1):
         fname = os.path.basename(path)
-        session_name = fname.replace("_perCL_kr.csv", "")
+        session_name = fname.replace("_perCL_trials.parquet", "")
 
-        # Skip if already done
-        out_file = os.path.join(RESULTS_DIR, f"{session_name}_responders.csv")
-        if os.path.exists(out_file):
+        out_file = os.path.join(RESULTS_DIR, f"{session_name}_responders.parquet")
+        if RESUME and os.path.exists(out_file):
             n_skip += 1
             continue
 
@@ -294,17 +342,11 @@ if __name__ == "__main__":
                 continue
 
             # Save per-session
-            result_df.to_csv(out_file, index=False)
+            result_df.to_parquet(out_file, index=False, compression="zstd")
             n_exc = result_df['is_excitatory'].sum()
             n_inh = result_df['is_inhibitory'].sum()
             n_tot = len(result_df)
             log(f"  ✓ {n_tot} rows ({n_exc} exc, {n_inh} inh) → {os.path.basename(out_file)}")
-
-            # # Append to combined — commented out, combine separately when all probes are done
-            # mode = "w" if not wrote_header else "a"
-            # header = not wrote_header
-            # result_df.to_csv(OUT_PATH, index=False, mode=mode, header=header)
-            # wrote_header = True
 
             del result_df
             n_ok += 1
@@ -317,7 +359,29 @@ if __name__ == "__main__":
         gc.collect()
 
     log("────────────────────────────────────────────────────────────")
-    log(f"DONE. Processed: {n_ok} | Skipped: {n_skip} | Errors: {n_err}")
-    # # Combine all per-probe CSVs when ready:
-    # # parts = sorted(glob.glob(os.path.join(RESULTS_DIR, "*_responders.csv")))
-    # # pd.concat([pd.read_csv(f) for f in parts], ignore_index=True).to_csv(OUT_PATH, index=False)
+    log(f"Processed: {n_ok} | Skipped: {n_skip} | Errors: {n_err}")
+
+    if n_err:
+        raise SystemExit(f"{n_err} session(s) failed — NOT writing {os.path.basename(OUT_PATH)}. "
+                         f"A lookup missing sessions would silently shrink every downstream "
+                         f"analysis that reads it.")
+
+    # ── Combine into the unified lookup ──
+    parts = sorted(glob.glob(os.path.join(RESULTS_DIR, "*_responders.parquet")))
+    if len(parts) != len(files):
+        raise SystemExit(f"{len(parts)} per-session files for {len(files)} inputs — refusing "
+                         f"to write an incomplete lookup.")
+
+    log(f"Combining {len(parts)} per-session files → {OUT_PATH}")
+    combined = pd.concat((pd.read_parquet(f) for f in parts), ignore_index=True)
+
+    # The old CSV carried a derived `_key` column (subject|cluster|state|stimulus). It is
+    # not written here: figS2, its only consumer, builds the key itself, and as text it
+    # cost 2.2 MB of the 3.2 MB parquet.
+    for c in ("subject_expt_probe", "state", "stimulus"):
+        combined[c] = combined[c].astype("category")
+    combined.to_parquet(OUT_PATH, index=False, compression="zstd")
+    log(f"DONE. {len(combined):,} rows, {os.path.getsize(OUT_PATH)/1e6:.0f} MB")
+    log(f"  neurons: {combined.groupby(['subject_expt_probe','cluster_ids']).ngroups:,}")
+    log(f"  excitatory rows: {int(combined['is_excitatory'].sum()):,} | "
+        f"inhibitory rows: {int(combined['is_inhibitory'].sum()):,}")
