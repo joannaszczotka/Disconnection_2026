@@ -8,7 +8,7 @@ using a fixed pre-stimulus window. The result is one parquet that the figure
 script reads instead of looping through the per-recording CSVs at render time.
 
 Inputs:
-    DATA_ROOT/disco-per-cl/psths/evoked_lfps/evoked_lfps_*.csv
+    DATA_ROOT/disco-per-cl/psths/evoked_lfps_bipolar/evoked_lfps_*.csv
 
 Output:
     data/processed/evoked_lfps.parquet
@@ -30,7 +30,7 @@ DATA_ROOT = Path(os.environ.get(
     "DISCOFLOW_DATA_ROOT",
     "/Volumes/npx_nfs/shared_s3",
 ))
-LFP_BASE_DIR = DATA_ROOT / "disco-per-cl" / "psths" / "evoked_lfps_v2"
+LFP_BASE_DIR = DATA_ROOT / "disco-per-cl" / "psths" / "evoked_lfps_bipolar"
 LFP_GLOB = str(LFP_BASE_DIR / "evoked_lfps_*.csv")
 
 REPO_ROOT = Path(__file__).resolve().parents[2]

@@ -34,7 +34,13 @@ KEY METHODOLOGICAL CHOICES
 """
 
 import gc
+# Trials come from trial_info.csv (build_trial_table.py), not from a merge performed
+# here. See code/preprocessing/TRIAL_INFO.md.
 import os
+import sys
+from pathlib import Path as _Path
+
+sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))   # put code/ on sys.path
 
 import numpy as np
 import pandas as pd
@@ -135,25 +141,19 @@ def select_peak_channel(trials_z_wake):
 
 
 # ─── Subjects, experiments, probes ────────────────────────────────────────
-SUBJECTS = [
-    "ANPIX27-Julius",   "ANPIX28-Francis",  "ANPIX29-Madoc",
-    "ANPIX30-Krapotkin","ANPIX33-Arvid",    "ANPIX34-Joker",
-    "ANPIX35-Lucius",   "ANPIX36-Russell",  "ANPIX37-Humphrey",
-    "ANPIX38-Marcus",   "ANPIX39-Roland",   "ANPIX40-Bruce",
-    "ANPIX41-Pipsqueak","ANPIX42-Jabba",    "ANPIX43-Cerebellino",
-    "ANPIX44-Bert",     "ANPIX45-Ernie",    "ANPIX46-Goudacris",
-    "ANPIX47-Wilson",   "ANPIX48-Theo",     "ANPIX49-Rambo",
-    "ANPIX50-Zizou",    "ANPIX51-Cilian",   "ANPIX52-Curry",
-    "ANPIX53-Ultimo",
-]
-EXPERIMENTS = ["discoflow-day1", "discoflow-day2"]
-PROBES = ["imec0", "imec1", "imec2", "imec3", "imec4", "imec5"]
+# Cohort comes from code/cohort.py — this script used to carry its own 25-animal list,
+# which is how the three stim-time consumers drifted apart in the first place.
+from cohort import SUBJECTS, EXPERIMENTS, PROBES   # noqa: E402
 
 VALID_STATES = ["W", "N", "R", "Arousal from N", "Arousal from R"]
 WAKE_STATE = "W"
 
 DATA_ROOT = os.environ.get("DISCOFLOW_DATA_ROOT", "/Volumes/npx_nfs/shared_s3")
-SAVE_DIRECTORY = os.path.join(DATA_ROOT, "disco-per-cl", "psths", "evoked_lfps_v2")
+# Named for the referencing scheme, not an iteration number. "v2" recorded only that a
+# sub-millisecond alignment drift had been fixed relative to some earlier run — a
+# changelog entry, not something a reader can interpret. Bipolar vs monopolar vs CAR
+# changes what the signal means, so that is what the directory says.
+SAVE_DIRECTORY = os.path.join(DATA_ROOT, "disco-per-cl", "psths", "evoked_lfps_bipolar")
 
 
 # ─── Main extraction loop ─────────────────────────────────────────────────
@@ -166,34 +166,28 @@ def main():
             print(f"\n=== {subject}, {experiment} ===")
             base_path = os.path.join(DATA_ROOT, experiment, subject)
 
-            stim_path = os.path.join(base_path, "ephys_stimulus_times.csv")
-            scoring_path = os.path.join(base_path, "sscoring.csv")
-
-            if not (os.path.exists(stim_path) and os.path.exists(scoring_path)):
-                print("  Missing stim/scoring. Skipping.")
+            trial_info_path = os.path.join(base_path, "trial_info.csv")
+            if not os.path.exists(trial_info_path):
+                print("  No trial_info.csv. Skipping.")
                 continue
 
-            stim_df = pd.read_csv(stim_path)
-            scoring_df = pd.read_csv(scoring_path)
-
-            if not {"ephys_time", "stimulus"}.issubset(stim_df.columns) \
-                    or "state" not in scoring_df.columns:
-                print("  Malformed data. Skipping.")
-                continue
-
-            min_length = min(len(stim_df), len(scoring_df))
-            stim_df = stim_df.iloc[:min_length].reset_index(drop=True)
-            scoring_df = scoring_df.iloc[:min_length].reset_index(drop=True)
-            stim_df["state"] = scoring_df["state"]
-
-            if "arousal" in scoring_df.columns:
-                arousal_mask = scoring_df["arousal"] == "Y"
-                arousal_rows = stim_df[arousal_mask].copy()
-                arn = arousal_rows[arousal_rows["state"] == "N"].copy()
-                arr = arousal_rows[arousal_rows["state"] == "R"].copy()
-                arn["state"] = "Arousal from N"
-                arr["state"] = "Arousal from R"
-                stim_df = pd.concat([stim_df, arn, arr], ignore_index=True)
+            # trial_info.csv carries corrected onsets, canonical stimulus names, and the
+            # arousal relabelling already applied — each trial appears exactly ONCE.
+            #
+            # This script previously built its own trial table and, unlike prep_PSTHs,
+            # KEPT the arousal trials in the base N/R rows while ALSO appending relabelled
+            # copies:
+            #     stim_df["state"] = scoring_df["state"]        # arousal rows stay N / R
+            #     stim_df = pd.concat([stim_df, arn, arr])      # ...and are added again
+            # so every arousal trial was counted twice — inside the N/R average and inside
+            # the "Arousal from" average. On Humphrey day2 that put 88 of 221 "NREM" LFP
+            # trials (40%) into a state where the stimulus had actually woken the animal,
+            # while the spiking side excluded them. The two panels of fig3 were therefore
+            # built on different trial sets. Reading trial_info fixes that by construction.
+            ti = pd.read_csv(trial_info_path)
+            stim_df = ti.rename(columns={"ephys_time": "ephys_time"})[
+                ["ephys_time", "stimulus", "state"]
+            ].copy()
 
             for probe in PROBES:
                 print(f"  --- {probe} ---")
