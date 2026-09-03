@@ -12,10 +12,16 @@
 #   - Multiprocessing: 10 probes in parallel
 #   - NREM upstate-aware, cortex only
 #   - Per-trial denominator, conditional fractions
-#   - Saves BOTH aggregate (same format as v13) AND per-trial rows
-#     to a parallel directory so v13 outputs are untouched.
+#   - Saves THREE grains, all from the same single pass:
+#       aggregate.csv        region x stim x state          -> fig4 violins (via build_popclass_for_R)
+#       per_trial.csv        + trial                        -> figS19, 11_OFF_class_BH_slope_lmm.R
+#       per_neuron.parquet   + neuron_uid                   -> fig4 stats (via 8_unit_classes_glmm.R)
+#     The per-neuron grain was previously computed and discarded; it is the file
+#     build_popclass_for_R.py reads, which had no producer in the repo.
+#     Per-neuron shards are written by each worker (never pickled back to the
+#     parent) and concatenated at the end.
 
-import re, glob, os, gc, time
+import re, glob, os, gc, sys, time
 import numpy as np
 import pandas as pd
 from multiprocessing import Pool
@@ -30,6 +36,16 @@ OUT_AGG_PATH    = os.path.join(OUT_DIR, "aggregate.csv")
 OUT_PT_PATH     = os.path.join(OUT_DIR, "per_trial.csv")
 PARTIAL_AGG     = os.path.join(OUT_DIR, "aggregate_partial.csv")
 PARTIAL_PT      = os.path.join(OUT_DIR, "per_trial_partial.csv")
+
+# per-neuron grain: one parquet shard per probe (crash-safe), then combined
+OUT_NU_DIR      = os.path.join(OUT_DIR, "per_neuron_shards")
+OUT_NU_PATH     = os.path.join(OUT_DIR, "per_neuron.parquet")
+os.makedirs(OUT_NU_DIR, exist_ok=True)
+
+# Column order matches the archived population_classes_v13_200ms_final_per_neuron_neurons.csv
+# so build_popclass_for_R.py needs no schema change.
+NU_COLS = ["probe", "region", "stimulus", "state", "trial_idx", "neuron_uid",
+           "threshold", "is_persister", "is_newcomer", "is_early_only", "is_ongoer"]
 
 # ── Config (same as v13_200ms) ────────────────────────────────────────────
 BASE_WIN   = (-1.0, 0.0)
@@ -51,7 +67,7 @@ MIN_UNITS  = 5
 MIN_TRIALS = 5
 MIN_ACTIVE = 3
 
-N_WORKERS  = 10
+N_WORKERS  = int(os.environ.get("N_WORKERS", "10"))
 
 CORTEX_BASES = {"VISp","VISpm","VISa","VISam","VISl",
                 "SSp","SSs","MOp","MOs","AUD","ACA","RSP"}
@@ -147,16 +163,21 @@ def extract_region_base(region):
 
 
 def process_probe(csv_path):
-    """Process one probe. Returns (probe, agg_rows, per_trial_rows)."""
+    """Process one probe. Returns (probe, agg_rows, per_trial_rows, n_per_neuron).
+
+    Per-neuron rows are written straight to a parquet shard here rather than
+    returned, so 2.3M rows never cross the multiprocessing boundary.
+    """
     probe = os.path.basename(csv_path).replace("_perCL_trials.parquet", "")
     agg_rows = []
     pt_rows  = []
+    nu_rows  = []
 
     try:
         df = pd.read_parquet(csv_path, columns=USECOLS)
     except Exception as e:
         print(f"  SKIP {probe}: {e}")
-        return probe, agg_rows, pt_rows
+        return probe, agg_rows, pt_rows, 0
 
     df = df[(df["bin_time"] >= LOAD_T_MIN) & (df["bin_time"] <= LOAD_T_MAX)]
     df["stimulus"] = df["stimulus"].astype(str).str.strip().str.lower()
@@ -168,11 +189,11 @@ def process_probe(csv_path):
         if 'histology' in df.columns:
             df['region_base'] = df['histology'].apply(extract_region_base)
         else:
-            return probe, agg_rows, pt_rows
+            return probe, agg_rows, pt_rows, 0
     df["region_base"] = df["region_base"].astype(str).str.strip()
     df = df[df["region_base"].isin(CORTEX_BASES - EXCLUDE_REGIONS)]
     if df.empty:
-        return probe, agg_rows, pt_rows
+        return probe, agg_rows, pt_rows, 0
 
     bt = np.sort(df["bin_time"].unique())
     t2i = {round(float(tv), 6): i for i, tv in enumerate(bt)}
@@ -184,7 +205,7 @@ def process_probe(csv_path):
     bridge_bins  = int(round(BRIDGE_MS / (1000 * dt)))
 
     if len(idx_base) < 10 or len(idx_resp) < 5 or len(idx_ong_base) < 5 or len(idx_ong_run) < 5:
-        return probe, agg_rows, pt_rows
+        return probe, agg_rows, pt_rows, 0
 
     resp_times = bt[idx_resp]
     ee = np.searchsorted(resp_times, EARLY_END, side='left')
@@ -193,8 +214,6 @@ def process_probe(csv_path):
     ong_run_times = bt[idx_ong_run]
     ong_ee = np.searchsorted(ong_run_times, ONGOER_EARLY_END, side='left')
     ong_ls = np.searchsorted(ong_run_times, ONGOER_LATE_START, side='left')
-
-    rng = np.random.default_rng(hash(probe) & 0xFFFFFFFF)
 
     for region in df["region_base"].unique():
         for stimulus in df["stimulus"].unique():
@@ -255,6 +274,14 @@ def process_probe(csv_path):
                         for ui in np.where(active)[0]:
                             cat = classify(above[ui], ee, ls, bridge_bins)
                             ong = is_ongoer(above_ong[ui], ong_ee, ong_ls, bridge_bins)
+                            # per-neuron grain: same cat/ong, kept instead of discarded.
+                            # trial_idx matches the per-trial row emitted below.
+                            nu_rows.append((
+                                region, stimulus, state, int(tr),
+                                int(common_units[ui]), thr_name,
+                                int(cat == 3), int(cat == 1),
+                                int(cat == 2), int(ong),
+                            ))
                             if cat == 3: n_p += 1; n_po += int(ong)
                             elif cat == 1: n_n += 1; n_no += int(ong)
                             elif cat == 2: n_e += 1
@@ -301,7 +328,29 @@ def process_probe(csv_path):
                             value_sem=float(arr.std(ddof=1)/np.sqrt(len(arr))) if len(arr)>1 else np.nan,
                         ))
 
-    return probe, agg_rows, pt_rows
+    # ── write per-neuron shard (in the worker; never pickled to parent) ──
+    n_nu = len(nu_rows)
+    if n_nu:
+        nu = pd.DataFrame(nu_rows, columns=[
+            "region", "stimulus", "state", "trial_idx", "cluster_id",
+            "threshold", "is_persister", "is_newcomer", "is_early_only",
+            "is_ongoer"])
+        nu.insert(0, "probe", probe)
+        nu["neuron_uid"] = probe + "_" + nu["cluster_id"].astype(str)
+        nu = nu.drop(columns=["cluster_id"])[NU_COLS]
+        for c in ("probe", "region", "stimulus", "state", "threshold"):
+            nu[c] = nu[c].astype("category")
+        for c in ("is_persister", "is_newcomer", "is_early_only", "is_ongoer"):
+            nu[c] = nu[c].astype("int8")
+        nu["trial_idx"] = nu["trial_idx"].astype("int32")
+        tmp = os.path.join(OUT_NU_DIR, f".{probe}.parquet.tmp")
+        nu.to_parquet(tmp, index=False, compression="zstd")
+        os.replace(tmp, os.path.join(OUT_NU_DIR, f"{probe}.parquet"))
+        del nu
+    del nu_rows
+    gc.collect()
+
+    return probe, agg_rows, pt_rows, n_nu
 
 
 # ── Main ──────────────────────────────────────────────────────────────────
@@ -333,7 +382,15 @@ if __name__ == "__main__":
         existing_pt = d.to_dict("records")
         print(f"Resuming per-trial: {len(done_probes_pt)} probes, {len(existing_pt)} rows")
 
-    done_probes = done_probes_agg & done_probes_pt
+    # per-neuron: a probe counts as done only if its shard exists, otherwise a
+    # resume would silently produce agg+per_trial with no per-neuron rows.
+    done_probes_nu = {
+        os.path.basename(p)[:-len(".parquet")]
+        for p in glob.glob(os.path.join(OUT_NU_DIR, "*.parquet"))
+    }
+    print(f"Existing per-neuron shards: {len(done_probes_nu)}")
+
+    done_probes = done_probes_agg & done_probes_pt & done_probes_nu
     todo = [f for f in csv_files
             if os.path.basename(f).replace("_perCL_trials.parquet","") not in done_probes]
     print(f"To process: {len(todo)} probes")
@@ -349,10 +406,11 @@ if __name__ == "__main__":
         with Pool(min(N_WORKERS, len(batch))) as pool:
             batch_results = pool.map(process_probe, batch)
 
-        for probe, agg, pt in batch_results:
+        for probe, agg, pt, n_nu in batch_results:
             if agg: all_agg.extend(agg)
             if pt:  all_pt.extend(pt)
-            print(f"  {probe}: {len(agg)} agg rows, {len(pt)} per-trial rows")
+            print(f"  {probe}: {len(agg)} agg rows, {len(pt)} per-trial rows, "
+                  f"{n_nu} per-neuron rows")
             n_done += 1
 
         pd.DataFrame(all_agg).to_csv(PARTIAL_AGG, index=False)
@@ -372,6 +430,57 @@ if __name__ == "__main__":
     pd.DataFrame(all_pt).to_csv(OUT_PT_PATH, index=False)
     print(f"Saved aggregate  → {OUT_AGG_PATH}")
     print(f"Saved per-trial → {OUT_PT_PATH}")
+
+    # ── combine per-neuron shards ──
+    shards = sorted(glob.glob(os.path.join(OUT_NU_DIR, "*.parquet")))
+    if shards:
+        nu_all = pd.concat((pd.read_parquet(p) for p in shards),
+                           ignore_index=True)
+        for c in ("probe", "region", "stimulus", "state", "threshold"):
+            nu_all[c] = nu_all[c].astype("category")
+        nu_all.to_parquet(OUT_NU_PATH, index=False, compression="zstd")
+        size_mb = os.path.getsize(OUT_NU_PATH) / 1e6
+        print(f"Saved per-neuron → {OUT_NU_PATH}")
+        print(f"  {len(nu_all):,} rows from {len(shards)} shards, "
+              f"{size_mb:.1f} MB")
+
+        # invariant: per_trial fractions must equal the mean of the per-neuron
+        # flags, and n_active must equal the per-neuron count. Both hold
+        # regardless of stimulus times, so they validate post-fix data too.
+        pt_df = pd.DataFrame(all_pt)
+        if len(pt_df):
+            keys = ["probe", "region", "stimulus", "state", "trial_idx",
+                    "threshold"]
+            roll = (nu_all.groupby(keys, observed=True)
+                    .agg(n_active_chk=("neuron_uid", "nunique"),
+                         persister_chk=("is_persister", "mean"),
+                         newcomer_chk=("is_newcomer", "mean"),
+                         early_only_chk=("is_early_only", "mean"),
+                         ongoer_chk=("is_ongoer", "mean")).reset_index())
+            chk = pt_df.merge(roll, on=keys, how="inner")
+            print(f"\n── invariant check ({len(chk):,} of {len(pt_df):,} "
+                  f"per-trial rows matched) ──")
+            bad = 0
+            for col in ["persister", "newcomer", "early_only", "ongoer"]:
+                d = (chk[col] - chk[f"{col}_chk"]).abs().max()
+                ok = d < 1e-9
+                bad += (not ok)
+                print(f"  {col:12s} max|diff| {d:.2e}  "
+                      f"{'OK' if ok else 'MISMATCH'}")
+            d = (chk["n_active"] - chk["n_active_chk"]).abs().max()
+            ok_n = d == 0
+            bad += (not ok_n)
+            print(f"  {'n_active':12s} max|diff| {d}         "
+                  f"{'OK' if ok_n else 'MISMATCH'}")
+            if bad:
+                print("\n!! per-neuron output is INCONSISTENT with per_trial "
+                      "— do not use downstream")
+                sys.exit(1)
+            print("  all invariants hold")
+        del nu_all
+    else:
+        print("!! no per-neuron shards written")
+        sys.exit(1)
 
     for p in [PARTIAL_AGG, PARTIAL_PT]:
         if os.path.exists(p):
