@@ -45,7 +45,17 @@ DATA_ROOT = Path(os.environ.get(
 ))
 PSTH_DIR = DATA_ROOT / "disco-per-cl" / "psths"
 
-RESPONDERS_PQ = PSTH_DIR / "unified_responder_lookup.parquet"
+# ── responder variant selection ───────────────────────────────────────────────
+# detect_responders.py writes one lookup per variant, suffixed the same way:
+#   DISCO_SIGNAL = fr_hz (default) | spike_count      -> "" | "_raw"
+#   DISCO_FDR    = bh    (default) | none             -> "" | "_nofdr"
+# Without this the three robustness variants have no consumer at all. Outputs are
+# suffixed to match, so variants never overwrite the primary result.
+_SIGNAL = os.environ.get("DISCO_SIGNAL", "fr_hz").lower()
+_FDR    = os.environ.get("DISCO_FDR", "bh").lower()
+_SUFFIX = ("" if _SIGNAL == "fr_hz" else "_raw") + ("" if _FDR == "bh" else "_nofdr")
+
+RESPONDERS_PQ = PSTH_DIR / f"unified_responder_lookup{_SUFFIX}.parquet"
 AVG_GLOB = str(PSTH_DIR / "*_perCL_avg.parquet")
 FSI_PATH = PSTH_DIR / "fsi_clusters.json"
 
@@ -189,6 +199,10 @@ def compute_baseline_fr(avg_files):
 
 # ─── Responders ─────────────────────────────────────────────────────────────
 def load_responders():
+    if not RESPONDERS_PQ.exists():
+        raise SystemExit(f"Missing {RESPONDERS_PQ}\n"
+                         f"Run detect_responders.py with DISCO_SIGNAL={_SIGNAL} "
+                         f"DISCO_FDR={_FDR} first.")
     print("Loading responders...")
     r = pd.read_parquet(RESPONDERS_PQ)
     r["stimulus"] = r["stimulus"].astype(str).str.strip().str.lower()

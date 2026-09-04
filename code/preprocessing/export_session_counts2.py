@@ -78,6 +78,35 @@ def main():
 
     df = pd.read_parquet(DATA_PATH)
     print(f"Loaded {len(df):,} rows from {DATA_PATH.name}")
+
+    # ── honour the R model's contract, loudly ─────────────────────────────────
+    # 2_responders_glmm.R fits `is_resp ~ state` with state a THREE-level factor
+    # (factor(levels=c("W","N","R")), line 117) and loops over regions with
+    # d[d$region == reg, ]. Two things therefore must not reach it:
+    #   1. region_group == ""  — build_responder_dataframe deliberately keeps
+    #      histology that matches no REGION_GROUP_RULES pattern (white-matter
+    #      tracts and non-specific labels: ProS, root, TH, cing, dhc, ccb, fp,
+    #      ml, alv, ccs...). Written to CSV those become empty fields, which R
+    #      reads as NA; the region subset then contains NA rows and
+    #      sum(state=="W") evaluates to NA, halting the script.
+    #   2. the arousal states — factor() with 3 levels turns 'Arousal from N/R'
+    #      into NA, with the same consequence.
+    # They stay in df_responders (which is meant to be faithful); they are
+    # excluded here, for this consumer only.
+    R_STATES = ["W", "N", "R"]
+    _n0 = len(df)
+    _unmapped = df.region_group.astype(str).str.strip() == ""
+    _nrn = df.loc[_unmapped].groupby(["subject_expt_probe", "cluster_ids"]).ngroups
+    df = df[~_unmapped]
+    print(f"  dropped {_unmapped.sum():,} rows ({_nrn:,} neurons) with unmapped region_group")
+    _other = ~df.state.astype(str).isin(R_STATES)
+    if _other.any():
+        print(f"  dropped {_other.sum():,} rows in states outside {R_STATES}: "
+              f"{sorted(df.loc[_other, 'state'].astype(str).unique())}")
+        df = df[~_other]
+    print(f"  {len(df):,} rows remain of {_n0:,} for the 3-state neuron GLMM")
+    assert df.region_group.astype(str).str.strip().ne("").all(), "empty region_group survived"
+    assert set(df.state.astype(str).unique()) <= set(R_STATES), "unexpected state survived"
     print(f"  {df['subject'].nunique()} subjects, "
           f"{df['cluster_ids'].nunique()} clusters")
 

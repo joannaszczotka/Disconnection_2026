@@ -38,11 +38,21 @@ DATA_ROOT = Path(os.environ.get(
     "/Volumes/npx_nfs/shared_s3",
 ))
 PSTH_DIR = DATA_ROOT / "disco-per-cl" / "psths"
-RESPONDERS_PQ = PSTH_DIR / "unified_responder_lookup.parquet"
+# ── responder variant selection ───────────────────────────────────────────────
+# detect_responders.py writes one lookup per variant, suffixed the same way:
+#   DISCO_SIGNAL = fr_hz (default) | spike_count      -> "" | "_raw"
+#   DISCO_FDR    = bh    (default) | none             -> "" | "_nofdr"
+# Without this the three robustness variants have no consumer at all. Outputs are
+# suffixed to match, so variants never overwrite the primary result.
+_SIGNAL = os.environ.get("DISCO_SIGNAL", "fr_hz").lower()
+_FDR    = os.environ.get("DISCO_FDR", "bh").lower()
+_SUFFIX = ("" if _SIGNAL == "fr_hz" else "_raw") + ("" if _FDR == "bh" else "_nofdr")
+
+RESPONDERS_PQ = PSTH_DIR / f"unified_responder_lookup{_SUFFIX}.parquet"
 AVG_GLOB = str(PSTH_DIR / "*_perCL_avg.parquet")
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-OUTPUT_PATH = REPO_ROOT / "data" / "processed" / "df_responders.parquet"
+OUTPUT_PATH = REPO_ROOT / "data" / "processed" / f"df_responders{_SUFFIX}.parquet"
 
 # ─── Constants ────────────────────────────────────────────────────────────
 KEEP_STATES = ["W", "N", "R"]
@@ -96,6 +106,10 @@ def coerce_to_bool(series):
 
 
 def load_responders():
+    if not RESPONDERS_PQ.exists():
+        raise SystemExit(f"Missing {RESPONDERS_PQ}\n"
+                         f"Run detect_responders.py with DISCO_SIGNAL={_SIGNAL} "
+                         f"DISCO_FDR={_FDR} first.")
     df = pd.read_parquet(RESPONDERS_PQ)
     df["state"] = df["state"].astype(str).str.strip()
     df["stimulus"] = df["stimulus"].astype(str).str.strip().str.lower()
