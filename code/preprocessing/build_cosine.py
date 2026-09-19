@@ -21,11 +21,24 @@ from pathlib import Path
 PSTH_DIR = Path("/Volumes/npx_nfs/shared_s3/disco-per-cl/psths")
 # Region cache on the lab mount, mirrored from data/processed/psth_cache/cortex by
 # build_psth_cache. If it is stale relative to the repo copy the templates will be too.
-CORTEX_CACHE = PSTH_DIR / "_cache_cortex"
+# The REPO cache is the source of truth (build_psth_cache.py writes it); psths/_cache_cortex
+# is only a mirror, and on 2026-09-18 it was 16 days stale -- 143 probes / 24 animals vs the
+# repo's 169 / 31 -- so every revision animal would have been skipped "no cortex cache".
+# Override with DISCO_CORTEX_CACHE to force the mirror.
+CORTEX_CACHE = Path(os.environ.get(
+    "DISCO_CORTEX_CACHE",
+    Path(__file__).resolve().parents[2] / "data" / "processed" / "psth_cache" / "cortex"))
 KR_GLOB = str(PSTH_DIR / "*_perCL_trials.parquet")
 
 OUT_DIR = Path(os.environ.get("OUT_DIR", str(PSTH_DIR / "cosine_hybrid")))
 OUT_DIR.mkdir(exist_ok=True)
+
+# Sharded like the other producers: the original appended to one shared CSV, which is not
+# concurrency-safe, so it could only run single-threaded over 218 probes.
+# DISCO_COS_SHARD="i/N" gives worker sharding; DISCO_COS_ASSEMBLE=1 concatenates.
+SHARD_DIR = OUT_DIR / "shards"; SHARD_DIR.mkdir(parents=True, exist_ok=True)
+_SH = os.environ.get("DISCO_COS_SHARD")
+SHARD_I, SHARD_N = (int(x) for x in _SH.split("/")) if _SH else (0, 1)
 
 CURVES_CSV    = OUT_DIR / "cosine_curves.csv"
 TIME_CSV      = OUT_DIR / "time_grid.csv"
@@ -50,7 +63,12 @@ CORTEX_BASES = [
 EXCLUDE_REGIONS = {"VISl"}
 EXCLUDE_STIMS   = {"movie", "usv"}
 
-STATES = ["W", "N", "R"]
+# "D" added 2026-09-18 for parity with build_cosine_per_trial.py. It is in the cache and is
+# not marginal (159 D trials vs 358 N / 146 W / 39 R on Bruce d2 imec1). Safe for the
+# published consumers: fig4_cosine.py hardcodes STATES = ["W","N","R"] and
+# 9_cosinesimilarity_lmm.R does factor(levels=c("W","N","R")), so extra states are dropped,
+# not pooled. Adding a state only ADDS rows.
+STATES = ["W", "N", "R", "D"]
 AROUSAL_STATES = ["Arousal from N", "Arousal from R"]
 
 # Column names — new pipeline
@@ -72,16 +90,19 @@ def safe_cosine(template, vectors):
     return np.clip(cos, -1.0, 1.0)
 
 
+def _sep_of(fname):
+    return fname.replace("_perCL_trials.parquet", "")
+
+
 def load_completed():
-    if PROGRESS_FILE.exists():
-        lines = PROGRESS_FILE.read_text().strip().split("\n")
-        return set(l for l in lines if l)
-    return set()
+    """Resume by shard existence -- concurrency-safe, unlike the old progress.txt."""
+    return {f.stem for f in SHARD_DIR.glob("*.parquet")} | \
+           {f.stem for f in (OUT_DIR / "_empty").glob("*.marker")}
 
 
 def mark_completed(filename):
-    with open(PROGRESS_FILE, "a") as f:
-        f.write(filename + "\n")
+    d = OUT_DIR / "_empty"; d.mkdir(parents=True, exist_ok=True)
+    (d / f"{_sep_of(filename)}.marker").touch()
 
 
 def load_cortex_cache_for_sep(sep):
@@ -305,8 +326,11 @@ if __name__ == "__main__":
 
     # Find KR files
     all_files = sorted(glob.glob(KR_GLOB))
+    _only = os.environ.get("DISCO_COS_ONLY")
+    if _only: all_files = [f for f in all_files if _only in Path(f).name]
     _mx=int(os.environ.get("MAX_PROBES","0"))
     if _mx: all_files=all_files[:_mx]
+    all_files = all_files[SHARD_I::SHARD_N]
     print(f"Found {len(all_files)} KR files")
 
     completed = load_completed()
@@ -325,13 +349,18 @@ if __name__ == "__main__":
     # This loop APPENDS to CURVES_CSV (mode="a") and skips inputs listed in
     # progress.txt. After the per-trial rename those entries no longer match, so every
     # probe is reprocessed and the rows would be appended to the PREVIOUS run's file.
-    RESUME = os.environ.get("DISCO_RESUME", "") == "1"
-    if CURVES_CSV.exists() and not RESUME:
-        raise SystemExit(
-            f"{CURVES_CSV} already exists. This script appends, so continuing would mix "
-            f"runs. Move {OUT_DIR} aside, or set DISCO_RESUME=1 to genuinely resume.")
-    if not CURVES_CSV.exists():
-        pd.DataFrame(columns=all_cols).to_csv(CURVES_CSV, index=False)
+    # Workers write shards; the canonical CSV only appears at assembly, so the old
+    # "would mix runs" hazard is gone -- a shard is rewritten wholesale or not at all.
+    if os.environ.get("DISCO_COS_ASSEMBLE"):
+        files = sorted(SHARD_DIR.glob("*.parquet"))
+        if not files:
+            raise SystemExit("no shards to assemble")
+        df_all = pd.concat((pd.read_parquet(f) for f in files), ignore_index=True)
+        df_all.reindex(columns=all_cols).to_csv(CURVES_CSV, index=False)
+        print(f"  {len(files)} shards -> {len(df_all):,} curves, "
+              f"{df_all.subject_expt_probe.nunique()} probes, "
+              f"{df_all.state.nunique()} states -> {CURVES_CSV}")
+        raise SystemExit(0)
 
     total_curves = 0
 
@@ -400,7 +429,8 @@ if __name__ == "__main__":
                 rows = [result_to_row(res, sep, reg, stim, st)
                         for (reg, stim, st), res in results_all.items()]
                 df_out = pd.DataFrame(rows, columns=all_cols)
-                df_out.to_csv(CURVES_CSV, mode="a", header=False, index=False)
+                df_out.to_parquet(SHARD_DIR / f"{_sep_of(fname)}.parquet",
+                                  compression="zstd", index=False)
                 total_curves += len(rows)
                 regions_done = set(r["region"] for r in rows)
                 print(f"  → {len(rows)} curves | Regions: {sorted(regions_done)}")
