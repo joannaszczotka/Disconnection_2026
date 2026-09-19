@@ -129,9 +129,28 @@ python code/tables/s9_table_OFF_slope.py         # Table S9 — OFF-onset effect
 
 Tested with Python 3.11 and R 4.3 on Ubuntu 24.04.
 
-**Python:** `numpy`, `pandas`, `scipy`, `matplotlib`, `pyarrow`, `statsmodels`, `python-docx`, `cmcrameri`
+**Python (figures, tables, controls):** `numpy`, `pandas`, `scipy`, `matplotlib`,
+`pyarrow`, `statsmodels`, `python-docx`, `cmcrameri`
 
 **R:** `lme4`, `lmerTest`, `emmeans`, `dplyr`, `readr`, `here`
+
+These are sufficient to regenerate every figure and table from the staged data in
+`data/`. Nothing under `code/figures/`, `code/tables/` or `code/analysis/` requires
+anything below.
+
+**Additional, for `code/preprocessing/` only** (rebuilding the caches from raw
+recordings, which also requires lab data access):
+
+| package | needed by | source |
+|---|---|---|
+| `xarray`, `brainbox` | `prep_PSTHs.py` | PyPI / [IBL](https://github.com/int-brain-lab/ibllib) |
+| `on_off_detection` | `build_off_strata.py`, only for `DISCO_OFF_DETECTOR=oo_threshold` | [CSC-UW/on_off_detection](https://github.com/CSC-UW/on_off_detection) (MIT) |
+| `ecephys`, `wisc_ecephys_tools` | `prep_PSTHs.py`, `build_ei_labels_ccg.py`, `extract_evoked_lfps.py` | lab-internal; not publicly installable |
+
+`on_off_detection` is used read-only and is required only for the `oo_threshold` OFF
+detector; the two quantile detectors have no such dependency. The version used here is
+an unversioned development install (`0.1.dev0`, no `__version__`), so that arm cannot be
+pinned exactly -- a limitation of that package, noted for transparency.
 
 ## Citation
 
