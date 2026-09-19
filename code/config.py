@@ -14,6 +14,14 @@ psth_cache is variant-INVARIANT (it already holds all states incl. "Arousal from
 and both days), so it is always the shared copy — never duplicated per variant. Day/
 arousal selection is applied downstream via TRIAL_FILTER, not by copying the cache.
 
+It is COHORT-invariant for the same reason: the cache holds every probe of the 31-animal
+revision cohort, and build_psth_cache does no cross-probe computation, so the rows of a
+published probe are identical whether or not the added animals are present. Cohort is a
+read-time filter (config.select_cohort / DISCO_COHORT), never a second cache. Verified:
+the input signature over the published 179 files reproduces the hash of the cache the
+paper was built from, and data/processed/psth_cache_published179_frozen keeps a
+byte-identical copy of that cache as the comparison baseline.
+
 Usage in a script (one-time shim):
     import sys; from pathlib import Path
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # put code/ on path
@@ -23,7 +31,7 @@ import os
 from pathlib import Path
 
 VARIANT = os.environ.get("DISCO_VARIANT", "main")
-_VALID = {"main", "arousal", "day1", "day2"}
+_VALID = {"main", "arousal", "day1", "day2", "off0600"}
 if VARIANT not in _VALID:
     raise ValueError(f"DISCO_VARIANT={VARIANT!r} invalid; expected one of {sorted(_VALID)}")
 
@@ -85,8 +93,54 @@ def select_trials(df, state_col="state", session_col="subject_expt_probe"):
     return d
 
 
+def select_cohort(df, session_col="subject_expt_probe"):
+    """Restrict a dataframe to the cohort DISCO_COHORT selects.
+
+    The caches are a superset (31 animals). Anything that reports an n, fits a model or
+    draws a published panel passes through here, or it silently mixes the published
+    cohort with the 7 animals added for the revision.
+
+      extended  (default) all 31 animals — the revision cohort
+      published            the frozen 24, INCLUDING dropping Lucius/Ernie day1, which
+                           are added sessions of published animals
+
+    Stimulus comparability is NOT handled here — it is handled once, at cache build
+    time, by relabelling (see cohort.STIMULUS_RENAMES): the FAST_ISI animals' 2.087 s
+    train click becomes `fast_isi_click` and their withheld-click slot becomes
+    `omission`, so a script filtering ["flash","click","puff"] cannot pool them by
+    accident. For code reading the per-probe parquets in psths/ directly, which still
+    carry the raw labels, call relabel_stimuli() first.
+    """
+    import cohort as _cohort
+    keep = df[session_col].astype(str).map(_cohort.in_cohort)
+    return df[keep].copy()
+
+
+def relabel_stimuli(df, session_col="subject_expt_probe", stim_col="stimulus"):
+    """Apply cohort.STIMULUS_RENAMES per animal to a RAW per-probe dataframe.
+
+    psth_cache is already relabelled at build time, so this is only for code that reads
+    psths/*_perCL_*.parquet directly. Idempotent and a no-op outside FAST_ISI animals.
+    """
+    import cohort as _cohort
+    d = df.copy()
+    stim = d[stim_col].astype(str).str.strip().str.lower()
+    subj = d[session_col].astype(str).map(lambda k: _cohort.split_probe_key(k)[0])
+    is_fast = subj.isin(_cohort.FAST_ISI)
+    d[stim_col] = stim.where(~is_fast, stim.replace(_cohort.STIMULUS_RENAMES))
+    return d
+
+
+def cohort_counts(df, session_col="subject_expt_probe"):
+    """(n_probes, n_subjects) actually present — for printing what a figure was built on."""
+    keys = df[session_col].astype(str).unique()
+    return len(keys), len({k.split("_")[0] for k in keys})
+
+
 def describe():
-    return (f"DISCO_VARIANT={VARIANT}\n"
+    import cohort as _cohort
+    return (f"DISCO_VARIANT={VARIANT}  DISCO_COHORT={_cohort.COHORT} "
+            f"({len(_cohort.SUBJECTS)} animals)\n"
             f"  PROCESSED  = {PROCESSED}\n"
             f"  R_STATS    = {R_STATS}\n"
             f"  PSTH_CACHE = {PSTH_CACHE}\n"

@@ -15,7 +15,7 @@
 
 disco_paths <- function(repo_root) {
   variant <- Sys.getenv("DISCO_VARIANT", "main")
-  stopifnot(variant %in% c("main", "arousal", "day1", "day2"))
+  stopifnot(variant %in% c("main", "arousal", "day1", "day2", "off0600"))
   shared <- file.path(repo_root, "data", "processed")   # ONE shared superset; filter at read
   rstats <- file.path(repo_root, "data", "r_stats")
   list(VARIANT = variant,
