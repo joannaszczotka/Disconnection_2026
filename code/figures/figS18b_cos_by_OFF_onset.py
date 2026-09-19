@@ -1,11 +1,10 @@
 """
 Figure S18b: Cosine trajectory by OFF onset (NREM cortex).
 
-One figure, four panels in a uniform 2×2 grid:
-  A: All stimuli pooled
-  B: Click
-  C: Flash
-  D: Puff
+One figure, one panel per stimulus in a uniform 2-column grid (A = all pooled).
+Panel count follows the stimuli present in the data, so it grew from 4 to 6 when the
+FAST_ISI relabel split out `fast_isi_click` and `omission` -- the layout adapts, but
+those two carry only 38-554 trials per OFF-onset bin and are near-uninterpretable.
 
 All panels show within-state cosine similarity (NREM template):
   - wake reference (black)
