@@ -40,6 +40,9 @@ from pathlib import Path
 
 import pandas as pd
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # code/ on path
+import cohort
+
 # ─── Paths ────────────────────────────────────────────────────────────────
 DATA_ROOT = Path(os.environ.get(
     "DISCOFLOW_DATA_ROOT",
@@ -183,10 +186,54 @@ def main():
         print("Set FORCE_REBUILD=True to rebuild.")
         return
 
+    # The cache is deliberately the SUPERSET of every cohort: build_psth_cache does no
+    # cross-probe computation, so a published probe's rows are identical with or without
+    # the added animals present. Cohort is applied at READ time (config.select_cohort).
+    # Building a scoped cache would put two different caches at one path.
+    if cohort.COHORT != "extended":
+        raise SystemExit(
+            f"DISCO_COHORT={cohort.COHORT!r} but the psth cache is cohort-invariant.\n"
+            "Build it unscoped (the full 31-animal superset) and filter at read time:\n"
+            "    from config import select_cohort\n"
+            "    df = select_cohort(df)\n"
+            "The frozen published cache is at data/processed/psth_cache_published179_frozen."
+        )
+
     avg_files = sorted(glob.glob(AVG_GLOB))
     if not avg_files:
         raise RuntimeError(f"No avg files found at: {AVG_GLOB}")
-    print(f"Found {len(avg_files)} avg files")
+
+    # Vet every input against cohort.py. The glob is unfiltered, so without this an
+    # excluded animal (Rambo) or a stray experiment (discoflow-day3, a different
+    # experiment) reappearing in psths/ would enter the cache unnoticed.
+    vetted, skipped, unknown = [], [], []
+    for f in avg_files:
+        subject, expt, _ = cohort.split_probe_key(os.path.basename(f))
+        prov = cohort.provenance(subject)
+        if prov == "excluded":
+            skipped.append((os.path.basename(f), f"excluded animal ({subject})"))
+        elif prov == "unknown":
+            unknown.append((os.path.basename(f), f"unknown animal ({subject})"))
+        elif expt not in cohort.EXPERIMENTS:
+            unknown.append((os.path.basename(f), f"experiment not in cohort ({expt})"))
+        else:
+            vetted.append(f)
+    if unknown:
+        print(f"\n{len(unknown)} input file(s) not accounted for in cohort.py:")
+        for name, why in unknown:
+            print(f"    {name}: {why}")
+        raise SystemExit(
+            "Refusing to build. Add them to cohort.py (SUBJECTS_ADDED / EXCLUDED) "
+            "so the cache membership stays traceable."
+        )
+    for name, why in skipped:
+        print(f"  skip {name}: {why}")
+    avg_files = vetted
+
+    n_pub = sum(1 for f in avg_files if cohort.in_published(os.path.basename(f)))
+    subs = {cohort.split_probe_key(os.path.basename(f))[0] for f in avg_files}
+    print(f"Found {len(avg_files)} avg files  "
+          f"({n_pub} published + {len(avg_files) - n_pub} added, {len(subs)} animals)")
 
     # Verify schema against the first file (parquet metadata only — no data read)
     import pyarrow.parquet as pq
@@ -203,6 +250,7 @@ def main():
     # Buckets: tier → region → list of dataframes
     buckets = {tier: {g: [] for g in rules} for tier, rules in TIERS.items()}
     failures = []
+    n_relabelled = {}
     n_total = 0
     n_kept = {tier: 0 for tier in TIERS}
 
@@ -212,6 +260,26 @@ def main():
             n_total += len(df)
             df[STATE_COL] = df[STATE_COL].astype(str).str.strip()
             df[STIM_COL] = df[STIM_COL].astype(str).str.strip().str.lower()
+
+            # Relabel stimuli that are not comparable across the cohort. Doing this
+            # HERE, once, rather than in each of the ~12 consumers, is deliberate: a row
+            # that never carries the label "click" cannot be pooled into a click figure
+            # by a script that forgot to filter. See cohort.STIMULUS_RENAMES for what
+            # these events actually are and how it was verified.
+            #   click -> fast_isi_click   (2.087 s train, not the 15-17 s design)
+            #   tone  -> omission         (a withheld click, i.e. silence)
+            # Renamed, not dropped: the rows stay available for the train/omission
+            # analyses, and every consumer filtering on ["flash","click","puff"]
+            # ignores them by construction.
+            subject, _, _ = cohort.split_probe_key(os.path.basename(path))
+            if subject in cohort.FAST_ISI:
+                before = df[STIM_COL].copy()
+                df[STIM_COL] = cohort.rename_stimuli(subject, df[STIM_COL])
+                for old_lab, new_lab in cohort.STIMULUS_RENAMES.items():
+                    n = int((before == old_lab).sum())
+                    if n:
+                        k = (subject, f"{old_lab} -> {new_lab}")
+                        n_relabelled[k] = n_relabelled.get(k, 0) + n
 
             # Assign each row to at most one tier (rules are mutually exclusive
             # in practice — cortex labels don't match subcort patterns and
@@ -234,8 +302,10 @@ def main():
             print(f"  {i}/{len(avg_files)} files | total:{n_total:,} | {kept_str}")
 
     print(f"\nTotal: {n_total:,} rows scanned")
-    for tier in TIERS:
-        print(f"  {tier}: {n_kept[tier]:,} rows assigned")
+    if n_relabelled:
+        print("  relabelled non-comparable stimuli (cohort.STIMULUS_RENAMES):")
+        for (subj, how), n in sorted(n_relabelled.items()):
+            print(f"      {subj:24s} {how:28s} {n:>10,} rows")
 
     # Write parquet per region per tier
     written = {tier: {} for tier in TIERS}
@@ -269,6 +339,23 @@ def main():
             for tier in TIERS
         },
         "states": sorted(states_found),
+        # Who is in this cache. The signature is only a hash, so without this there is
+        # no way to ask a cache on disk which cohort it was built from.
+        "cohort": {
+            "name": "superset",
+            "n_probes": len(avg_files),
+            "n_probes_published": n_pub,
+            "n_probes_added": len(avg_files) - n_pub,
+            "n_subjects": len(subs),
+            "read_time_filter": "config.select_cohort / DISCO_COHORT",
+            "stimuli_relabelled_at_build": {
+                "why": "same label, different stimulus; renamed so no consumer can pool "
+                       "them into a published comparison by omission",
+                "map": {"click": "fast_isi_click", "tone": "omission"},
+                "applies_to": sorted(cohort.FAST_ISI),
+                "rows_by_animal": {f"{k[0]} {k[1]}": v for k, v in n_relabelled.items()}            },
+        },
+        "inputs": input_inventory(),
         "schema": {
             "subj_col": SUBJ_COL,
             "clust_col": CLUST_COL,

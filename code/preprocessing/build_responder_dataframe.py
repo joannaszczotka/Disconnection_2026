@@ -54,6 +54,9 @@ AVG_GLOB = str(PSTH_DIR / "*_perCL_avg.parquet")
 REPO_ROOT = Path(__file__).resolve().parents[2]
 OUTPUT_PATH = REPO_ROOT / "data" / "processed" / f"df_responders{_SUFFIX}.parquet"
 
+import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code"))   # noqa: E402
+import cohort                                                      # noqa: E402
+
 # ─── Constants ────────────────────────────────────────────────────────────
 KEEP_STATES = ["W", "N", "R"]
 STIMULI = ["flash", "click", "puff"]
@@ -117,6 +120,23 @@ def load_responders():
     # remap here. config.select_trials does the per-variant transform at read (main/day
     # drop them; arousal remaps to base state + adds the `arousal` flag).
     df = df[df["state"].isin(KEEP_STATES + ["Arousal from N", "Arousal from R"])].copy()
+
+    # Relabel the stimuli that mean something different in the FAST_ISI animals BEFORE
+    # the STIMULI filter, so their 2.087 s train click cannot enter as "click". Without
+    # this the filter below passes it, silently pooling two click designs into every
+    # responder table, GLMM and count export downstream. Same correction that
+    # build_psth_cache applies to the region caches; see cohort.STIMULUS_RENAMES.
+    _subj = df["subject_expt_probe"].astype(str).str.split("_").str[0]
+    _fast = _subj.isin(cohort.FAST_ISI)
+    if _fast.any():
+        df.loc[_fast, "stimulus"] = (
+            df.loc[_fast, "stimulus"].replace(cohort.STIMULUS_RENAMES)
+        )
+        n_by = df.loc[_fast].groupby([_subj[_fast], df.loc[_fast, "stimulus"]]).size()
+        print("  relabelled FAST_ISI stimuli (then excluded by the STIMULI filter):")
+        for (subj, stim), n in n_by.items():
+            print(f"      {subj:24s} {stim:16s} {n:>9,} rows")
+
     df = df[df["stimulus"].isin(STIMULI)].copy()
 
     for col in ["is_excitatory", "is_inhibitory"]:

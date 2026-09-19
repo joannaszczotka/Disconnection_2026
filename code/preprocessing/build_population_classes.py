@@ -26,8 +26,25 @@ import numpy as np
 import pandas as pd
 from multiprocessing import Pool
 
-# ── New output dir, parallel to v13's ─────────────────────────────────────
-OUT_DIR = os.environ.get("OUT_DIR", "/Volumes/npx_nfs/shared_s3/disco-per-cl/psths/population_classes_v14_200ms_per_trial/")
+# ── Early/late boundary — the knob Reviewer 3 pt 9 asks about ─────────────
+# "The 100 ms boundary used to classify neurons as newcomers is arbitrary and
+# unjustified by any independent criterion." It is a choice, so make it a parameter and
+# show the conclusion does not depend on it, rather than defending the number.
+#
+# NB moving it moves BOTH windows: early is [0, E), late is [E, RESP_END). At E=50 the
+# late window is 150 ms wide, at E=150 only 50 ms, so the newcomer FRACTION necessarily
+# changes with E. What has to be stable is the comparison (NREM vs wake/REM, OFF vs
+# no-OFF), not the raw number.
+EARLY_END_MS = float(os.environ.get("DISCO_EARLY_END_MS", "100"))
+
+# Default output dir keeps its historical name at 100 ms so existing figure scripts and
+# r_stats inputs resolve unchanged; any other boundary gets its own directory so a sweep
+# can never overwrite the reference run.
+_DEFAULT_OUT = ("/Volumes/npx_nfs/shared_s3/disco-per-cl/psths/"
+                "population_classes_v14_200ms_per_trial/" if EARLY_END_MS == 100 else
+                "/Volumes/npx_nfs/shared_s3/disco-per-cl/psths/"
+                f"population_classes_v14_200ms_per_trial_early{int(EARLY_END_MS)}ms/")
+OUT_DIR = os.environ.get("OUT_DIR", _DEFAULT_OUT)
 os.makedirs(OUT_DIR, exist_ok=True)
 
 DATA_DIR = "/Volumes/npx_nfs/shared_s3/disco-per-cl/psths/"
@@ -49,7 +66,7 @@ NU_COLS = ["probe", "region", "stimulus", "state", "trial_idx", "neuron_uid",
 
 # ── Config (same as v13_200ms) ────────────────────────────────────────────
 BASE_WIN   = (-1.0, 0.0)
-EARLY_END  = 0.100
+EARLY_END  = EARLY_END_MS / 1000.0
 RESP_END   = 0.200
 
 ONGOER_BASE_WIN   = (-1.0, -0.2)
@@ -359,7 +376,9 @@ if __name__ == "__main__":
     _mx=int(os.environ.get("MAX_PROBES","0"))
     if _mx: csv_files=csv_files[:_mx]
     print(f"Found {len(csv_files)} KR files")
-    print(f"Window: {int(RESP_END*1000)}ms, Early: {int(EARLY_END*1000)}ms")
+    print(f"Window: {int(RESP_END*1000)}ms, Early: {int(EARLY_END*1000)}ms "
+          f"(DISCO_EARLY_END_MS={EARLY_END_MS:g})")
+    print(f"Out: {OUT_DIR}")
     print(f"Thresholds: {THR_NAMES}")
     print(f"Workers: {N_WORKERS}")
     print(f"Output dir: {OUT_DIR}")

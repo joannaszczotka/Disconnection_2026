@@ -42,7 +42,7 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # put code/ on sys.path
-from cohort import SUBJECTS, EXPERIMENTS                        # noqa: E402
+from cohort import SUBJECTS, EXPERIMENTS, rename_stimuli        # noqa: E402
 
 DATA_ROOT = Path(os.environ.get("DISCOFLOW_DATA_ROOT", "/Volumes/npx_nfs/shared_s3"))
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -69,7 +69,12 @@ def load_session(experiment, subject):
         "trial": t["trial_idx"].astype(int),
         "state": base_state.str.upper().str.strip(),
         "arousal": pd.Series(t["arousal"] == 1).map({True: "Y", False: "NAN"}),
-        "stimulus": t["stimulus"].astype(str).str.lower().str.strip(),
+        # FAST_ISI animals reuse published labels for different events: their `click`
+        # is one pulse of a 2.087 s isochronous train and their `tone` is the withheld-
+        # click (omission) slot. Relabel here, at the producer, so no downstream table
+        # or GLMM can pool them as ordinary clicks. See cohort.STIMULUS_RENAMES.
+        "stimulus": rename_stimuli(
+            subject, t["stimulus"].astype(str).str.lower().str.strip()),
         "animal": subject,
         "session": experiment,
     })

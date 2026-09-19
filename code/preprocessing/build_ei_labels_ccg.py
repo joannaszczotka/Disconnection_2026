@@ -24,6 +24,7 @@ need re-running after the stim-time correction.
 Run: <ece2> python code/preprocessing/build_ei_labels_ccg.py
      INSERTION="subj|exp|probe" ... for a single-insertion timing test
 """
+import hashlib
 import os, re, glob, pickle, time
 import multiprocessing as mp
 from concurrent.futures import ProcessPoolExecutor
@@ -31,7 +32,16 @@ from pathlib import Path
 import numpy as np, pandas as pd
 import wisc_ecephys_tools as wet
 from ecephys.wne.sglx.utils import load_singleprobe_sorting
-from regions import BRAINSTEM_SET
+import sys as _sys
+_sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # code/ on path
+from regions import BRAINSTEM_SET      # one definition; SC included
+
+# The spike and correlogram caches are keyed by the REGION SET as well as the probe.
+# Without this a change to BRAINSTEM_SET is invisible to the cache: the pickles were
+# filtered to the regions in force when they were written, so a rerun silently reuses
+# the old unit set and the new regions never appear. Changing the set now changes the
+# key, so stale entries are simply not hit.
+_REGKEY = hashlib.sha1(','.join(sorted(BRAINSTEM_SET)).encode()).hexdigest()[:8]
 
 DATA_ROOT = "/Volumes/npx_nfs/shared_s3"
 OUT_DIR   = Path(os.environ.get("EI_OUT_DIR",
@@ -40,7 +50,9 @@ OUT_DIR   = Path(os.environ.get("EI_OUT_DIR",
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 CACHE_DIR = Path("/Volumes/npx_nfs/shared_s3/disco-ccg/rev_lozano_cache")   # shared with v1
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
-CENSUS    = Path(__file__).resolve().parent / "outputs" / "brainstem_census.csv"
+CENSUS    = Path(os.environ.get("EI_CENSUS",
+    Path(__file__).resolve().parents[3] / "revision" / "outputs" /
+    "brainstem_census.csv"))
 CORTEX = ["VISp","VISpm","VISa","VISam","VISl","SSp","SSs","MOp","MOs","AUD","ACA","RSP"]
 INSERTION = os.environ.get("INSERTION", "")
 MIN_CENSUS_UNITS = 10
@@ -96,7 +108,7 @@ def corrected_prominence(sa,sb):
 
 # ── extract + cache brainstem spikes (identical to v1; reuses v1 cache) ─────
 def extract(subject,experiment,probe):
-    sep=f"{subject}_{experiment}_{probe}"; sp=CACHE_DIR/f"{sep}_spikes.pkl"
+    sep=f"{subject}_{experiment}_{probe}"; sp=CACHE_DIR/f"{sep}_spikes_{_REGKEY}.pkl"
     if sp.exists():
         return pickle.load(open(sp,"rb"))
     bcsv=os.path.join(DATA_ROOT,experiment,subject,f"{probe}_boundaries.csv")
@@ -136,7 +148,7 @@ def _pair_chunk(pairs):
     return out
 def pass1_corr(data):
     global _UNITS
-    sep=data["sep"]; cp=OUT_DIR/f"{sep}_corr.parquet"
+    sep=data["sep"]; cp=OUT_DIR/f"{sep}_corr_{_REGKEY}.parquet"
     if cp.exists(): return pd.read_parquet(cp)
     units,depth=data["units"],data["depth"]; cids=list(units)
     pairs=[(cids[i],cids[j]) for i in range(len(cids)) for j in range(i+1,len(cids))
@@ -163,7 +175,12 @@ def classify(data,corr,thr_pos,thr_neg):
         if sign=="inh" and hw<INH_HALFWIDTH_MS: continue
         if sign=="exc" and abs(z0)>COMMON_INPUT_RATIO*abs(zpk): continue
         src,tgt=(a,b) if lag>0 else (b,a)
+        # target_region too: source_region alone types the presynaptic neuron, but says
+        # nothing about WHERE it projects, so cross-region questions (pons->medulla,
+        # reticular->thalamus) are unanswerable without it. Both ids come from the same
+        # insertion's unit table, so the lookup always resolves.
         conns.append(dict(sep=sep,source=src,target=tgt,source_region=region[src],
+                          target_region=region[tgt],
                           sign=sign,zpeak=zpk,lag_ms=lag,halfwidth_ms=hw))
     cdf=pd.DataFrame(conns); cdf.to_csv(cp,index=False)
     if len(cdf):
@@ -210,7 +227,15 @@ if __name__=="__main__":
         try: classify(d,corrs[sep],thr_pos,thr_neg)
         except Exception as ex: print(f"  CLS ERROR {sep}: {ex}",flush=True)
 
-    labs=[pd.read_csv(f) for f in glob.glob(str(OUT_DIR/"*_neuron_labels.csv"))]
+    # NB the glob must EXCLUDE ALL_neuron_labels.csv, which lives in the same directory
+    # and matches "*_neuron_labels.csv": without this each run concatenates its own
+    # previous pooled output, so the file grew a duplicate copy of every neuron per run
+    # (observed 2026-09-18: 1,037 rows for 563 neurons, up to 3 copies each).
+    # Restrict to the insertions THIS run classified, so a stale file from an insertion
+    # that has since dropped below the census gate cannot leak in either.
+    _keep = {f"{sep}_neuron_labels.csv" for sep in datas}
+    labs=[pd.read_csv(f) for f in sorted(glob.glob(str(OUT_DIR/"*_neuron_labels.csv")))
+          if os.path.basename(f) in _keep]
     if labs:
         alllab=pd.concat(labs,ignore_index=True); alllab.to_csv(OUT_DIR/"ALL_neuron_labels.csv",index=False)
         ne=int((alllab.ei=='excitatory').sum()); ni=int((alllab.ei=='inhibitory').sum())

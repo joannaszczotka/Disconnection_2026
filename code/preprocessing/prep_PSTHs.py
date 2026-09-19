@@ -465,8 +465,24 @@ if __name__ == "__main__":
                     continue
 
     # ── Run manifest ──────────────────────────────────────────────────────────
-    man = pd.DataFrame(written, columns=['subject', 'experiment', 'probe', 'n_rows'])
+    # MERGE, never overwrite. This script is routinely run one subject at a time
+    # (DISCO_SUBJECTS=...), and a plain to_csv would replace the whole inventory with just
+    # that subject's rows. A run that writes nothing at all — e.g. a bad DISCO_SUBJECTS —
+    # would empty it entirely, which is exactly what happened on 2026-09-17.
+    COLS = ['subject', 'experiment', 'probe', 'n_rows']
+    man = pd.DataFrame(written, columns=COLS)
     man_path = os.path.join(OUTPUT_DIR, 'prep_PSTHs_manifest.csv')
+    if os.path.exists(man_path):
+        prev = pd.read_csv(man_path)
+        if not set(COLS) <= set(prev.columns):
+            raise ValueError(f"{man_path} has unexpected columns {list(prev.columns)}; "
+                             "refusing to overwrite it")
+        if len(man):
+            key = ['subject', 'experiment', 'probe']
+            prev = prev.merge(man[key], on=key, how='left', indicator=True)
+            prev = prev[prev._merge == 'left_only'].drop(columns='_merge')
+        man = pd.concat([prev, man], ignore_index=True)
+    man = man.sort_values(COLS[:3]).reset_index(drop=True)
     man.to_csv(man_path, index=False)
 
     print("\n" + "=" * 70)

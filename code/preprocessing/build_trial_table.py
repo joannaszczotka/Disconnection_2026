@@ -342,7 +342,14 @@ def main(strict=True, out=OUTPUT_PATH, write_session_files=False, dry_run=False,
 
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    table.to_parquet(out, compression="zstd", index=False)
+    # --dry-run used to guard only the per-session trial_info.csv writes, so the parquet
+    # was rebuilt anyway and the run reported "Wrote ..." in the same breath as
+    # "nothing written". A dry run must write nothing at all.
+    if dry_run:
+        print(f"DRY RUN - would write {out}  "
+              f"({len(table):,} trials, {table['subject'].nunique()} animals)")
+    else:
+        table.to_parquet(out, compression="zstd", index=False)
     print(f"\nWrote {out}  ({len(table):,} trials, "
           f"{table.subject.nunique()} animals, {len(built)} sessions)")
     print(f"states: {table.state.value_counts().to_dict()}")
