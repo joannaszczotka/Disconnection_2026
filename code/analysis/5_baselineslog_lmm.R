@@ -48,6 +48,7 @@ if (is.na(script_path) || length(script_path) == 0) {
 }
 
 source(file.path(REPO_ROOT, "code", "config.R")); .dp <- disco_paths(REPO_ROOT)  # variant-aware paths
+.dc <- disco_cohort(REPO_ROOT)
 INPUT_DIR  <- file.path(.dp$R_STATS, "baseline")
 OUTPUT_DIR <- INPUT_DIR
 dir.create(OUTPUT_DIR, recursive = TRUE, showWarnings = FALSE)
@@ -102,6 +103,9 @@ run_state_stim <- function(state, stim) {
   cat(sprintf("%s\n", strrep("-", 40)))
 
   d <- read.csv(infile, stringsAsFactors = FALSE)
+  # Cohort: READ-TIME filter (DISCO_COHORT; see disco_cohort in config.R).
+  .n0 <- nrow(d); d <- d[.dc$in_cohort_sub(d$subject, d$session), ]
+  cat(sprintf("[cohort] %s  baselines: %d -> %d rows\n", .dc$COHORT, .n0, nrow(d)))
   d$subject      <- factor(d$subject)
   d$is_responder <- as.logical(d$is_responder)
   d$baseline_hz  <- as.numeric(d$baseline_hz)

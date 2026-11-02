@@ -4,11 +4,15 @@
 suppressPackageStartupMessages({ library(dplyr); library(lme4); library(lmerTest); library(emmeans); library(here) })
 
 source(here::here("code", "config.R")); .dp <- disco_paths(here::here())  # variant-aware paths
+.dc <- disco_cohort(REPO_ROOT)
 IN_CSV  <- file.path(.dp$R_STATS, "latency_cortex", "cells_latency.csv")
 OUT_CSV <- file.path(.dp$R_STATS, "latency_cortex", "latency_contrasts.csv")
 
 STATES <- c("W","N","R")
 cells <- read.csv(IN_CSV, stringsAsFactors = FALSE) %>%
+# Cohort: READ-TIME filter (DISCO_COHORT; see disco_cohort in config.R).
+.n0 <- nrow(cells); cells <- cells[.dc$in_cohort_sub(cells$subject), ]
+cat(sprintf("[cohort] %s  latency: %d -> %d rows\n", .dc$COHORT, .n0, nrow(cells)))
   mutate(logmed = log(cell_med), state = factor(state, levels = STATES))  # W = reference
 
 RE_LADDER <- list(

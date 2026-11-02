@@ -39,6 +39,7 @@ get_script_dir <- function() {
 }
 REPO_ROOT   <- normalizePath(file.path(get_script_dir(), "..", ".."))
 source(file.path(REPO_ROOT, "code", "config.R")); .dp <- disco_paths(REPO_ROOT)  # variant-aware paths
+.dc <- disco_cohort(REPO_ROOT)
 R_STATS_DIR <- file.path(.dp$R_STATS)
 INFILE      <- file.path(R_STATS_DIR, "baseline_fr.csv")
 if (!file.exists(INFILE)) stop(sprintf("Not found: %s\n  Run export_baseline_fr.py first.", INFILE))
@@ -48,6 +49,9 @@ FLOOR_FLAG_AT <- 0.05    # flag a contrast if either involved state median <= th
 MIN_SUBJECTS  <- 3
 
 d <- read.csv(INFILE, stringsAsFactors = FALSE)
+# Cohort: READ-TIME filter (DISCO_COHORT; see disco_cohort in config.R).
+.n0 <- nrow(d); d <- d[.dc$in_cohort_sub(d$subject, d$session), ]
+cat(sprintf("[cohort] %s  spont_fr: %d -> %d rows\n", .dc$COHORT, .n0, nrow(d)))
 d$log2_fr    <- log2(pmax(d$firing_rate, FR_FLOOR))
 d$state      <- factor(d$state, levels = c("W", "N", "R"))
 d$subject    <- factor(d$subject)

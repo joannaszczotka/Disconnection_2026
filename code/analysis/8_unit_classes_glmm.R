@@ -92,6 +92,7 @@ SCRIPT_DIR <- get_script_dir()
 REPO_ROOT  <- normalizePath(file.path(SCRIPT_DIR, "..", ".."))
 
 source(file.path(REPO_ROOT, "code", "config.R")); .dp <- disco_paths(REPO_ROOT)  # variant-aware paths
+.dc <- disco_cohort(REPO_ROOT)
 POPCLASS_DIR <- file.path(.dp$R_STATS, "popclass")
 INPUT_PATH   <- file.path(POPCLASS_DIR, "popclass_neuron_data.csv")
 OUTPUT_DIR   <- POPCLASS_DIR
@@ -260,6 +261,9 @@ if (!file.exists(INPUT_PATH)) stop(sprintf("Not found: %s", INPUT_PATH))
 cat(sprintf("\nReading per-neuron data...\n"))
 t0_load <- Sys.time()
 d_raw <- read.csv(INPUT_PATH, stringsAsFactors = FALSE)
+# Cohort: READ-TIME filter (DISCO_COHORT; see disco_cohort in config.R).
+.n0 <- nrow(d_raw); d_raw <- d_raw[.dc$in_cohort_sub(d_raw$subject, d_raw$experiment), ]
+cat(sprintf("[cohort] %s  popclass: %d -> %d rows\n", .dc$COHORT, .n0, nrow(d_raw)))
 cat(sprintf("  %d rows in %.0fs\n", nrow(d_raw),
             as.numeric(difftime(Sys.time(), t0_load, units = "secs"))))
 

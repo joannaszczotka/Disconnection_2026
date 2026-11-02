@@ -29,11 +29,15 @@ get_script_dir <- function() {
 }
 REPO_ROOT   <- normalizePath(file.path(get_script_dir(), "..", ".."))
 source(file.path(REPO_ROOT, "code", "config.R")); .dp <- disco_paths(REPO_ROOT)  # variant-aware paths
+.dc <- disco_cohort(REPO_ROOT)
 R_STATS_DIR <- file.path(.dp$R_STATS)
 INFILE      <- file.path(R_STATS_DIR, "neuron_responders_trialcount.csv")
 if (!file.exists(INFILE)) stop(sprintf("Not found: %s\n  Run export_responders_trialcount.py first.", INFILE))
 
 d <- read.csv(INFILE, stringsAsFactors = FALSE)
+# Cohort: READ-TIME filter (DISCO_COHORT; see disco_cohort in config.R).
+.n0 <- nrow(d); d <- d[.dc$in_cohort_sub(d$subject, d$session), ]
+cat(sprintf("[cohort] %s  trialcountA: %d -> %d rows\n", .dc$COHORT, .n0, nrow(d)))
 if (!"neuron_uid" %in% names(d))
   stop("neuron_responders_trialcount.csv needs a neuron_uid column ",
        "(add it in export_responders_trialcount.py, e.g. subject_expt_probe__probe__cluster).")

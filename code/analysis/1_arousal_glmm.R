@@ -34,7 +34,11 @@ suppressMessages({ library(arrow); library(lme4); library(emmeans); library(blme
 
 # ---- load + recode ----------------------------------------------------------
 source(here::here("code", "config.R")); .dp <- disco_paths(here::here())  # variant-aware paths
+.dc <- disco_cohort(REPO_ROOT)
 df <- read_parquet(file.path(.dp$PROCESSED, "df_trials.parquet"))
+# Cohort: READ-TIME filter (DISCO_COHORT; see disco_cohort in config.R).
+.n0 <- nrow(df); df <- df[.dc$in_cohort_sub(df$animal, df$session), ]
+cat(sprintf("[cohort] %s  df_trials: %d -> %d rows\n", .dc$COHORT, .n0, nrow(df)))
 STIMULI <- c("flash", "click", "puff")    # excludes movie / USV, per Methods
 df <- subset(df, state %in% c("N", "R") & stimulus %in% STIMULI)
 d <- data.frame(
@@ -153,7 +157,9 @@ tab$pval_bh <- ave(tab$pval, tab$fdr_family,
 #                          "pooled_all", "main9")
 # tab$pval_bh <- ave(tab$pval, tab$fdr_family, FUN = function(p) p.adjust(p, "BH"))
 
-out <- here::here("tables", "table_s1_arousal_glmm.csv")
+# .dp$TAB_DIR, not here::here("tables"): the hardcoded form ignored DISCO_ARTIFACT and
+# wrote masked results over the published raw table.
+out <- file.path(.dp$TAB_DIR, "table_s1_arousal_glmm.csv")
 dir.create(dirname(out), showWarnings = FALSE, recursive = TRUE)
 write.csv(tab, out, row.names = FALSE)
 cat("\nwrote:", out, "\n\n")

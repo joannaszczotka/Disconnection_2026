@@ -37,6 +37,7 @@ get_script_dir <- function() {
 SCRIPT_DIR  <- get_script_dir()
 REPO_ROOT   <- normalizePath(file.path(SCRIPT_DIR, "..", ".."))
 source(file.path(REPO_ROOT, "code", "config.R")); .dp <- disco_paths(REPO_ROOT)  # variant-aware paths
+.dc <- disco_cohort(REPO_ROOT)
 R_STATS_DIR <- file.path(.dp$R_STATS)
 if (!dir.exists(R_STATS_DIR)) stop(sprintf("Not found: %s", R_STATS_DIR))
 
@@ -114,6 +115,9 @@ for (stim in STIM_FILES) {
 
   cat(sprintf("\n========== %s ==========\n", toupper(stim)))
   d <- read.csv(infile, stringsAsFactors = FALSE)
+  # Cohort: READ-TIME filter (DISCO_COHORT; see disco_cohort in config.R).
+  .n0 <- nrow(d); d <- d[.dc$in_cohort_sub(d$subject, d$session), ]
+  cat(sprintf("[cohort] %s  responders: %d -> %d rows\n", .dc$COHORT, .n0, nrow(d)))
   d$state      <- factor(d$state, levels = c("W", "N", "R"))
   d$subject    <- factor(d$subject)
   d$session    <- factor(d$session)

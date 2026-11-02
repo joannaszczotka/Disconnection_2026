@@ -41,7 +41,9 @@ if (length(script_arg) > 0) {
 } else {
   REPO_ROOT <- normalizePath(file.path(dirname(sys.frame(1)$ofile), "..", ".."))
 }
-source(file.path(REPO_ROOT, "code", "config.R")); .dp <- disco_paths(REPO_ROOT)  # variant-aware paths
+source(file.path(REPO_ROOT, "code", "config.R"))
+.dp <- disco_paths(REPO_ROOT)      # variant- / artifact-aware paths
+.dc <- disco_cohort(REPO_ROOT)     # DISCO_COHORT: run this with standard (28 animals)
 PSTH_DIR <- file.path(.dp$PROCESSED, "cosine_curves")
 OUT_DIR  <- file.path(.dp$R_STATS, "cosine")
 dir.create(OUT_DIR, showWarnings = FALSE, recursive = TRUE)
@@ -56,6 +58,13 @@ OUT_CSV   <- file.path(OUT_DIR, "lmm_contrasts_subcort.csv")
 THAL_FAMS <- c("Thal_FO", "Thal_HO")
 BS_FAMS   <- c("BS")
 STATES    <- c("W", "N", "R")
+
+# The cosine products are the 31-animal SUPERSET and carry the FAST_ISI animals'
+# relabelled stimuli. Both are filtered below, independently: the cohort filter is the
+# stated choice, the stimulus guard makes sure fast_isi_click / omission cannot enter
+# even under DISCO_COHORT=extended. Before 2026-10-27 this script had neither, so the
+# contrasts were fit on 31 animals while figS18 plotted 28.
+STIMS     <- c("flash", "click", "puff")
 
 # ── HELPERS ────────────────────────────────────────────────────────────────
 time_to_half_peak <- function(t_ms, y) {
@@ -81,6 +90,11 @@ build_session_metrics <- function(curves_csv, time_csv, state_col,
   t_ms <- read.csv(time_csv)$time_s * 1000
   cos_cols <- grep("^cos_", names(df), value = TRUE)
   cos_cols <- cos_cols[order(as.integer(sub("cos_", "", cos_cols)))]
+  n0 <- nrow(df)
+  df <- df %>% filter(.dc$in_cohort(subject_expt_probe), stimulus %in% STIMS)
+  cat(sprintf("    cohort=%s stimuli=%s : %d -> %d rows, %d subjects\n",
+              .dc$COHORT, paste(STIMS, collapse = "/"), n0, nrow(df),
+              length(unique(sub("_discoflow.*", "", df$subject_expt_probe)))))
   df <- df %>% filter(family %in% fams, .data[[state_col]] %in% STATES)
 
   if (nrow(df) == 0) return(NULL)
@@ -206,11 +220,17 @@ tau_thal <- build_session_metrics(WS_CURVES, WS_TIME, ws_state_col,
                                   THAL_FAMS, time_to_half_peak, log_value = TRUE)
 tau_bs   <- build_session_metrics(WS_CURVES, WS_TIME, ws_state_col,
                                   BS_FAMS,   time_to_half_peak, log_value = TRUE)
+# Peak cosine is ~0.1-0.4, so on the raw scale the random-effect variances are ~1e-3
+# and lmer reports "nearly unidentifiable: large eigenvalue ratio -- Rescale variables?"
+# before emmeans dies on an exactly-singular Lapack solve. Multiplying by 100 is a pure
+# change of units: estimates and SEs scale with it, t and p do not. Added 2026-10-27,
+# when the 28-animal refit stopped converging at all on the raw scale.
+PEAK_SCALE <- 100
 pk_thal  <- build_session_metrics(WT_CURVES, WT_TIME, wt_state_col,
-                                  THAL_FAMS, \(t, m) max(m, na.rm = TRUE),
+                                  THAL_FAMS, \(t, m) PEAK_SCALE * max(m, na.rm = TRUE),
                                   log_value = FALSE)
 pk_bs    <- build_session_metrics(WT_CURVES, WT_TIME, wt_state_col,
-                                  BS_FAMS,   \(t, m) max(m, na.rm = TRUE),
+                                  BS_FAMS,   \(t, m) PEAK_SCALE * max(m, na.rm = TRUE),
                                   log_value = FALSE)
 
 # ── FIT FOUR MODELS ────────────────────────────────────────────────────────

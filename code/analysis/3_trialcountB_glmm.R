@@ -29,11 +29,15 @@ get_script_dir <- function() {
 }
 REPO_ROOT   <- normalizePath(file.path(get_script_dir(), "..", ".."))
 source(file.path(REPO_ROOT, "code", "config.R")); .dp <- disco_paths(REPO_ROOT)  # variant-aware paths
+.dc <- disco_cohort(REPO_ROOT)
 R_STATS_DIR <- file.path(.dp$R_STATS)
 INFILE      <- file.path(R_STATS_DIR, "neuron_responders_matched.csv")
 if (!file.exists(INFILE)) stop(sprintf("Not found: %s\n  Run export_matched_responders.py first.", INFILE))
 
 d <- read.csv(INFILE, stringsAsFactors = FALSE)
+# Cohort: READ-TIME filter (DISCO_COHORT; see disco_cohort in config.R).
+.n0 <- nrow(d); d <- d[.dc$in_cohort_sub(d$subject, d$session), ]
+cat(sprintf("[cohort] %s  trialcountB: %d -> %d rows\n", .dc$COHORT, .n0, nrow(d)))
 d$state      <- factor(d$state, levels = c("W", "N", "R"))   # W = reference
 d$subject    <- factor(d$subject)
 d$probe_stim <- factor(d$probe_stim)
