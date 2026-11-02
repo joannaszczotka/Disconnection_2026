@@ -342,7 +342,11 @@ if __name__ == "__main__":
 
             avg_df = load_cortex_cache_for_sep(sep)
             if avg_df is None or avg_df.empty:
-                print("  no cortex cache, skip"); mark_completed(fname); continue
+                # _CACHE_TIER, not "cortex": under DISCO_COSINE_TIER=brainstem this
+                # reads the SUBCORT cache, and a probe with no brainstem regions is
+                # skipped here legitimately. The message used to say "cortex" on every
+                # tier, which reads like the brainstem run is silently doing nothing.
+                print(f"  no {_CACHE_TIER} cache, skip"); mark_completed(fname); continue
             avg_df["state"]    = avg_df["state"].astype(str).str.strip()
             avg_df["stimulus"] = avg_df["stimulus"].astype(str).str.strip().str.lower()
             # templates come only from base states ...
