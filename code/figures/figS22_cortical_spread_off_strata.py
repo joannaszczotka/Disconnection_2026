@@ -33,11 +33,11 @@ raw or masked tree. OFF DETECTION is unwindowed, so the 200-220 ms artifact move
 smoothing kernel is causal and bins before 195 ms are provably identical.
 
 Inputs:
-  <revision>/active_timecourse.parquet             NO PRODUCER - see code/qc/
-  <revision>/active_timecourse_click-puff.parquet  NO PRODUCER   audit_data_provenance.py
-  <revision>/all_animals_off_periods.parquet       NO PRODUCER
-  <revision>/all_animals_responder_tc.parquet      NO PRODUCER
-  <revision>/dorsal_parcellation.npz               NO PRODUCER (pure anatomy)
+  <revision>/active_timecourse.parquet             code/preprocessing/build_active_timecourse.py
+  <revision>/active_timecourse_click-puff.parquet  code/preprocessing/build_active_timecourse.py
+  <revision>/all_animals_off_periods.parquet       NO PRODUCER - see code/qc/
+  <revision>/all_animals_responder_tc.parquet      NO PRODUCER   audit_data_provenance.py
+  <revision>/dorsal_parcellation.npz               NO PRODUCER (pure anatomy; ships as-is)
   data/r_stats/off_lmm/inputs/off_truncation_aligned/per_trial.csv
                                                    (code/preprocessing/build_off_strata.py)
 
