@@ -43,9 +43,10 @@ env/
 # (derived from the archived pre-fix PSTH output; see that script for provenance)
 code/reconstructed_curation/
 
-# Manuscript PDFs kept in the tree for reference. The repo is PUBLIC; an unpublished
-# manuscript must never land in a commit, and no figure PDF is tracked here either
-# (figures/ is regenerated from code/figures/), so ignoring these outright is safe.
+# Manuscript PDFs kept in the tree for reference. This repo is PRIVATE today but is
+# meant to be released with the paper, and an unpublished manuscript must not be sitting
+# in its history when that happens. No figure PDF is tracked here either (figures/ is
+# regenerated from code/figures/), so ignoring these outright costs nothing.
 notebooks/*.pdf
 *.pdf
 
