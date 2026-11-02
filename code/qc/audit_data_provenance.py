@@ -31,7 +31,7 @@ USAGE
     python code/qc/audit_data_provenance.py --by-notebook   # what each notebook needs
     python code/qc/audit_data_provenance.py --csv out.csv   # the full table
 """
-import argparse, ast, json, os, re, sys
+import argparse, ast, fnmatch, json, os, re, sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -114,6 +114,15 @@ def resolves_to(name, producer_index):
         if frag.startswith(("_", "*")) and frag.endswith(tail.lstrip("_")) and frag != name:
             if frag.endswith(tail) or frag.lstrip("*") == tail:
                 return who
+    # Runtime-assembled names: "popclass_glmm_anova_*.csv" written by an R sprintf
+    # matches the real "popclass_glmm_anova_phasic_slope.csv" on disk. Checked last so
+    # an exact producer always wins over a pattern.
+    hits = [(frag, who) for frag, who in producer_index.items()
+            if "*" in frag and fnmatch.fnmatch(name, frag)]
+    if hits:
+        # most specific wins: the pattern with the most literal (non-wildcard) text
+        hits.sort(key=lambda kv: -len(kv[0].replace("*", "")))
+        return hits[0][1]
     return None
 
 
@@ -131,11 +140,71 @@ def nb_sources(p):
             yield "".join(c.get("source", []))
 
 
-def referenced_names(src):
+# A name is assembled at runtime in three different ways across this repo, and until
+# 2026-11-02 only the first was understood:
+#   python   f"pvalues_baseline_{state}_{stim}.csv"
+#   R        sprintf("popclass_glmm_anova_%s%s.csv", cls, OUT_SUFFIX)
+#   R        paste0("popclass_glmm_contrasts", OUT_SUFFIX, ".csv")
+# The %s form and the paste0 form both read as "writes nothing anyone reads", which
+# wrongly put 5_baselineslog_lmm.R and 8_unit_classes_glmm.R on the orphan list even
+# though figS10 and fig4_popclass read their outputs by name. Producers are therefore
+# ALSO indexed as glob patterns, matched against real filenames in resolves_to().
+PLACEHOLDER = re.compile(r"\{[^}]*\}|%[-+ #0]*\d*(?:\.\d+)?[sdifgeExX]")
+PASTE = re.compile(r"\bpaste0?\s*\(([^()]*)\)")
+LITERAL = re.compile(r'^\s*["\'](.*)["\']\s*$', re.S)
+
+
+def pattern_ok(pat):
+    """Reject patterns too permissive to identify a producer.
+
+    `9_cosinesimilarity_lmm.R` contains a bare "*.csv"; indexed as a producer pattern
+    it claims every CSV in the repo, which is worse than no match at all. Require a
+    real literal stem, and drop prose that merely contains a star.
+    """
+    if " " in pat or "\t" in pat:
+        return False
+    # Path(".csv").stem is ".csv", not "", so a bare "*.csv" would pass a naive check.
+    lit = pat.replace("*", "")
+    suffix = Path(pat.replace("*", "x")).suffix
+    stem = lit[:-len(suffix)] if suffix and lit.endswith(suffix) else lit
+    return len(stem) >= 3
+
+
+def as_pattern(base):
+    """Runtime-substituted name -> glob pattern, or None if nothing was substituted."""
+    if not PLACEHOLDER.search(base):
+        return None
+    pat = re.sub(r"\*+", "*", PLACEHOLDER.sub("*", base))
+    if Path(pat.replace("*", "x")).suffix not in DATA_EXT:
+        return None
+    return pat if pattern_ok(pat) else None
+
+
+def paste_patterns(src):
+    """Names built by R's paste0()/paste(): join the literals, star the variables."""
+    out = set()
+    for m in PASTE.finditer(src):
+        parts = []
+        for arg in m.group(1).split(","):
+            lit = LITERAL.match(arg)
+            parts.append(lit.group(1) if lit else "*")
+        joined = re.sub(r"\*+", "*", "".join(parts)).rsplit("/", 1)[-1]
+        if "*" not in joined:
+            continue                       # fully literal: the normal scan has it
+        if Path(joined.replace("*", "x")).suffix in DATA_EXT and pattern_ok(joined):
+            out.add(joined)
+    return out
+
+
+def referenced_names(src, patterns=False):
     """Basenames of data files a source text reads or writes.
 
     Deliberately regex rather than AST: half these cells are f-strings spliced from
     variables that only exist at runtime, so an AST walk sees no constant to read.
+
+    `patterns` additionally yields glob forms for runtime-assembled names. It is set
+    only when indexing PRODUCERS, so the product and notebook-needs tallies -- which
+    count real files -- are unchanged by it.
     """
     out = set()
     for m in re.finditer(r'["\']([^"\'\n]{0,200}?)["\']', src):
@@ -146,11 +215,17 @@ def referenced_names(src):
                 out.add("*" + s)
             continue
         base = s.rsplit("/", 1)[-1]
+        if patterns:
+            pat = as_pattern(base)
+            if pat and not SKIP.match(pat):
+                out.add(pat)
         # f"{tag}_snip_real.npy" -> "_snip_real.npy": drop the runtime placeholder so
         # the literal part can be matched against what a notebook reads back.
         base = re.sub(r"\{[^}]*\}", "", base)
         if Path(base).suffix in DATA_EXT and not SKIP.match(base):
             out.add(base)
+    if patterns:
+        out |= {q for q in paste_patterns(src) if not SKIP.match(q)}
     return out
 
 
@@ -187,7 +262,7 @@ def index_producers(root, label):
                 continue
             if not WRITE_CALLS.search(text):
                 continue
-            for name in referenced_names(text):
+            for name in referenced_names(text, patterns=True):
                 idx[name].append((label, p))
     return idx
 
