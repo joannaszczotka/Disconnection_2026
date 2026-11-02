@@ -1,0 +1,25 @@
+# What happens to each data product in the public release.
+#
+# Three dispositions, and the difference between them matters to a reader auditing
+# the release:
+#
+#   ship_as_is   goes to GIN as a finished asset. No producer, and none is wanted:
+#                either it is static reference material, or it is derived from an
+#                external source anyone can obtain. Its absence from code/ is a
+#                DECISION, not a gap, and the audit stops counting it as one.
+#   not_shipped  excluded from the release entirely, along with anything that only
+#                it feeds. Exploratory work that did not reach the paper.
+#   reconstruct  no producer and we need one, because a published figure depends on
+#                it. This is the work list. (Implicit: any ORPHAN not listed here.)
+#
+# kind      product | notebook
+# pattern   basename for a product, repo-relative path for a notebook
+disposition,kind,pattern,reason,decided
+not_shipped,product,snip_real.npy,exploratory branch (activation events) not used in the final paper,2026-10-31 JS
+not_shipped,product,snip_null.npy,exploratory branch (activation events) not used in the final paper,2026-10-31 JS
+not_shipped,product,snip_meta.parquet,exploratory branch (activation events) not used in the final paper,2026-10-31 JS
+not_shipped,product,events.parquet,exploratory branch (activation events) not used in the final paper,2026-10-31 JS
+not_shipped,notebook,notebooks/revision_reply/13_cohort_coverage/thalamic_precedence.ipynb,sole consumer of the activation-events branch,2026-10-31 JS
+not_shipped,notebook,notebooks/revision_reply/13_cohort_coverage/thalamic_precedence_by_nucleus.ipynb,sole consumer of the activation-events branch,2026-10-31 JS
+ship_as_is,product,dorsal_parcellation.npz,static Allen CCF dorsal-surface label image (342x414 int16 at 25 um) plus a 23-region lookup; derived anatomy that no recording or artifact can change, 18 KB, cheaper to ship than to document,2026-10-31 JS
+reconstruct,product,all_animals_off_periods.parquet,PER-REGION OFF detection. No producer on disk (searched by name/ by column signature/ and across main_scripts; only consumers name it; mtime 2026-08-27 puts it in the inline-heredoc cluster with empirical_dprime_full). Rebuild as a per-region mode of code/preprocessing/build_off_strata.py: same constants (BIN_SIZE .005/ MIN_OFF_BINS 8 = the observed 40 ms floor/ bin-centre onsets) but run the detector on EACH region's active fraction instead of the probe-pooled one; keep onsets >= 0 (observed range 2.5-362.5 ms); depth = min active fraction within the run (observed 0-0.4); do NOT apply EXCLUDE_STIMS (the table contains movie and usv). Feeds published fig S22,2026-10-31 JS

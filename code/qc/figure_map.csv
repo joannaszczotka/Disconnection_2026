@@ -1,0 +1,78 @@
+# Paper figure -> the code that draws it.
+#
+# Mapping matched on caption CONTENT, not on figure number: the numbering shifted
+# during revision. CONFIRMED by JS 2026-11-02, and the scripts were renamed to match on
+# 2026-10-31; the `note` column records each script's former name. Trust this table over
+# any arithmetic on the old numbers.
+#
+# confidence  certain   caption and script describe the same panel unambiguously
+#             likely    strong keyword agreement, not yet verified against the figure
+#             guess     needs a human or a look at the rendered panel
+#             none      no producer identified
+#             blender   the PANEL is rendered by hand in Blender; there is no drawing
+#                       script and there will not be one. This is NOT a free pass: the
+#                       per-region values that colour the mesh are an analysis result and
+#                       still need a producer and a place in the data release. What is
+#                       unreproducible is the picture, not the numbers in it.
+#
+# Confirmed Blender panels (JS 2026-10-31, verified against the rendered pages):
+#   S2 (A)   probe insertions on the Allen atlas       -- panel B is a notebook bar chart
+#   S4 (A-C) sagittal responder-fraction projections   -- panel D is a plot
+#   S9a      brain-wide spontaneous firing rates       -- S9b is figS9b_spontaneousFRtables.py
+#   S16a     brain-wide peak response latencies        -- S16b is figS16b_latencytables.py
+# Figures carrying an 'a'/'b' suffix in the caption split exactly this way: 'a' is the
+# render, 'b' is the scripted panel. Fig 1 A-G is unverified and probably also Blender.
+#
+# THE SHIFT (confirmed by JS, 2026-10-31 and 2026-11-02): SEVERAL figures were inserted
+# during revision, not one. fig. S1 (R1 exogeneity) went in at the FRONT, so it pushes
+# everything after it down by one; later insertions -- S21 among them -- shift only the
+# figures that follow THEM. The offset is therefore cumulative, not a uniform +1, and a
+# script that looks correctly numbered may simply sit before the next insertion point.
+# Do not try to recover the old numbering by subtracting a constant.
+#
+# The renaming of the scripts had also only ever been half done -- figS3_incr_decrFR.py
+# and figS5_S6_S8_modality_supplements.py already carried the NEW numbers while
+# figS6_trials.py .. figS20_cosine_controls.py still carried the OLD ones, which made a
+# cumulative shift look like an intermittent one. The 12 stragglers were renamed on
+# 2026-10-31 (output filenames and docstrings with them), so every script in
+# code/figures/ now carries its PAPER number.
+#
+# maker  repo-relative path, or empty when none was found
+figure,page,maker,confidence,note
+S1,46,code/figures/figS1_exogeneity.py,certain,HARVESTED 2026-10-31 from figS1_exogeneity.ipynb cell 7 (FINAL v3); reproduces the caption exactly (R=0.0197 n=42217; 1516 stimuli vs 22850 random). ADDED during revision - the cause of the renumbering. Requires DISCO_ARTIFACT=masked
+S2,47,code/figures/figS2_recording_coverage.py,certain,HARVESTED 2026-10-31 from figS2_recording_coverage.ipynb cells 2+3; panel B only (panel A is Blender). Reproduces published counts EXACTLY only under DISCO_COHORT=extended (31 animals) - this figure uses a different cohort from every analysis figure; see its docstring. Cell 1 became code/preprocessing/build_figS2_region_inventory.py
+1,5,code/figures/fig1_arousalf_glmm.py,likely,draws panel H only; A-G are anatomy/schematic and probably Blender - UNVERIFIED
+2,,code/figures/fig2_brainwide_responders_glmm.py,certain,
+3,,code/figures/fig3_psth.py,likely,PSTH+LFP panels; cortical-spread panels likely from a revision notebook
+4,,code/figures/fig4_cosine.py,certain,panel set split with fig4_popclass.py
+4,,code/figures/fig4_popclass.py,certain,population-class violins
+5,,code/figures/fig5_summary.py,certain,
+S3,,code/figures/figS3_incr_decrFR.py,certain,number matches
+S3,,code/figures/figS3b_crossmodal_suppressed.py,certain,panel b
+S4,52,(blender),blender,panels A-C rendered in Blender; the per-region responder fractions colouring them still need a producer. Panel D is a plot with no maker identified
+S5,,code/figures/figS5_S6_S8_modality_supplements.py,certain,one script draws S5 S6 S8
+S6,,code/figures/figS5_S6_S8_modality_supplements.py,certain,
+S7,,code/figures/figS7_trials.py,likely,SHIFT: script says S6 paper says S7
+S8,,code/figures/figS5_S6_S8_modality_supplements.py,certain,
+S9,57,code/figures/figS9b_spontaneousFRtables.py,certain,draws S9b only; S9a is a Blender render. SHIFT: script says S8
+S10,,code/figures/figS10_baseline_responders_vs_nonresponders.py,likely,SHIFT: script says S9 paper says S10
+S11,,code/figures/fig3_psth.py,guess,per-region evoked response panels - cortex
+S12,,code/figures/fig3_psth.py,guess,thalamus
+S13,,code/figures/fig3_psth.py,guess,brainstem
+S14,,code/figures/fig3_psth.py,guess,hippocampus
+S15,,code/figures/fig3_psth.py,guess,basal ganglia and other
+S16,70,code/figures/figS16b_latencytables.py,certain,draws S16b only; S16a is a Blender render. SHIFT: script says S15
+S17,,code/figures/figS17_crossmodal_tuning.py,likely,SHIFT: script says S16 paper says S17
+S18,,code/figures/figS18_subcortical_cosine.py,likely,number matches
+S19,,code/figures/figS19_cortex_cosine_composite.py,likely,SHIFT: script says S18 paper says S19
+S20,,code/figures/figS20_OFFonset_popclass.py,likely,SHIFT: script says S19 paper says S20
+S21,,code/figures/figS21_cosine_controls.py,likely,SHIFT: script says S20 paper says S21
+S22,78,code/figures/figS22_cortical_spread_off_strata.py,certain,HARVESTED 2026-10-31 from allen_brain_percolation.ipynb cells 1/26/36/38; runs clean and reproduces the published panel. Caption in the PDF still carries an unresolved ==replace marker
+S23,80,code/figures/figS23_cortex_arousal.py,certain,HARVESTED 2026-10-31 from fig3_psth_arousal.ipynb cells 2/4/6/8. NOT a copy of fig3_psth.py - it IMPORTS and patches it (4 patches) so supplement and main figure cannot drift. Reproduces published percentages exactly (VISp flash 67/68/46 of 712; VISpm 60/60/44 of 803)
+S24,82,code/figures/figS24_rem_headroom.py,certain,"HARVESTED 2026-11-02 from rem_ceiling_plots.ipynb (A-B), rem_intrinsic_burying.ipynb (C-D) and rem_dprime.ipynb (E); one script now draws all five panels across two output files (figS24_rem_headroom = A-B, _cont = C-E). Stars in panel E come from code/analysis/15_crowding_lmm.R, not from an inline test. Bootstraps notebooks/revision_reply/04_rem_crowding/_shared_builds.py, which is tracked for that reason."
+S25,86,code/figures/figS25_brainstem_ei_states.py,certain,HARVESTED 2026-10-31 from brainstem_ei_lozano_plots.ipynb cell 18; runs clean and reproduces the published census exactly (394 exc + 574 inh + 18 ambiguous = 986) and panel E nucleus order
+S26,88,code/figures/figS26_phasic_tonic.py,certain,HARVESTED 2026-10-31 from rem_phasic_tonic_summary.ipynb cells 1+17 (SPLIT collapsed to one page of 5 families; the notebook's own one-page cell omitted BRAINSTEM so was not the submitted variant). Thalamus/hippocampus/basal-ganglia/brainstem blocks reproduce EXACTLY. TWO DISCREPANCIES: cortex header 3757 here vs 3197 published (and the published header does not equal the sum of its own per-region panels 3732 - likely stale); panel A AUROC -0.030 here vs -0.039 published at identical n=6 and P=0.011. Every phasic/tonic input was raw-only until 2026-10-31
+S27,90,code/figures/figS27_prestim_arousal_rem.py,certain,HARVESTED 2026-10-31 from rem_occlusion_arousal_from_r.ipynb cells 1/9/11/13 (all four panels). Reproduces panel A exactly (flash 20/506 click 37/935 puff 38/505 chi2 p=0.006) and panel B per-area counts. Needs DISCOFLOW_DATA_ROOT: panel A counts arousal from the raw scoring files not a cache
+S28,92,,none,PRODUCER LOST. Not in brainstem_ei_lozano_plots.ipynb (no cell there mentions SNr) and not found anywhere by source search. Reconstructable from spontaneous per-state FR of SNr units; validation targets from the caption: n=122 REM-down and n=105 REM-up, 106/122 (87%) and 41/105 (39%) also NREM-down, medians 4.6/2.3/0.9 and 3.7/4.0/8.3
+S9a,57,(blender),blender,brain-wide spontaneous firing rates rendered in Blender; underlying per-region mean rates need a producer
+S16a,70,(blender),blender,brain-wide peak latencies rendered in Blender; underlying per-region latencies need a producer
