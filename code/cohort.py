@@ -11,7 +11,9 @@ PROVENANCE (added 2026-09-17). The cohort is no longer what the paper was publis
 `SUBJECTS_PUBLISHED` is frozen and reproduces the published analysis; `SUBJECTS_ADDED`
 holds animals recorded afterwards and folded in for the revision. `SUBJECTS` is the union
 and is what every importer iterates. Set DISCO_COHORT=published to get the frozen set
-back without editing anything, e.g. when regenerating a published figure.
+back without editing anything, e.g. when regenerating a published figure, or
+DISCO_COHORT=standard for the 28 animals that ran the standard stimulus design
+(extended minus the three FAST_ISI animals) — see the DISCO_COHORT block below.
 """
 import os
 
@@ -58,13 +60,47 @@ SUBJECTS_ADDED = [
 # 15-17 s interleaved design. Gate evoked click analyses on this.
 FAST_ISI = {"ANPIX55-Batman", "ANPIX58-Waxey", "ANPIX59-Dua"}
 
+# Sex. The published 24 are all male; five of the seven added animals are female, which is
+# what lets R3.10 be answered with data rather than a justification. Recorded here rather
+# than in a notebook so every figure can mark it -- the reviewer asks specifically about
+# cohort composition, and it should not live in one sentence of one reply.
+#
+# Reach into the analyses is uneven and worth knowing before quoting an n:
+#   Mina, Tula, Terra  multimodal -> enter the click/flash/puff analyses
+#   Tula, Terra        also yield REM
+#   Waxey, Dua         FAST_ISI, so click+omission only -> absent from df_responders
+FEMALE = {"ANPIX58-Waxey", "ANPIX59-Dua", "ANPIX60-Mina",
+          "ANPIX63-Tula", "ANPIX67-Terra"}
+
+
+def sex(subject):
+    """'F' or 'M' for a subject id (accepts a subject_expt_probe and takes the head)."""
+    return "F" if str(subject).split("_")[0] in FEMALE else "M"
+
 # DISCO_COHORT selects which cohort the ACTIVE analysis covers:
 #   extended  (default) the 31-animal revision cohort = published + added
 #   published            the frozen 24-animal set the paper was submitted on
+#   standard             the 28 animals that ran the STANDARD stimulus design, i.e.
+#                        extended minus FAST_ISI (Batman, Waxey, Dua) = the published
+#                        24 + Robin, Mina, Tula, Terra
+#
+# `standard` exists because the evoked analyses were ALREADY running on exactly this set
+# without saying so. The FAST_ISI animals' stimuli are relabelled at cache-build time
+# (click -> fast_isi_click, tone -> omission), so anything filtering on
+# {click, flash, puff} drops them silently: df_responders.parquet holds 28 subjects and
+# zero FAST_ISI rows. Selecting `standard` makes that emergent n an explicit,
+# printable choice rather than a side effect of a stimulus-label filter — and it also
+# removes those animals from SPONTANEOUS measures, which the label filter does not.
+#
+# Use `extended` for intrinsic/spontaneous measures (brainstem E/I, ceiling utilisation):
+# the FAST_ISI animals carry most of the new brainstem and every medullary unit, and
+# stimulus design is irrelevant there. Use `standard` for anything evoked where the n
+# has to be stated.
+#
 # Invalid values raise rather than silently falling back to 31 animals — a typo here
 # would put the wrong n in a rebuttal.
 COHORT = os.environ.get("DISCO_COHORT", "extended").lower()
-_VALID_COHORTS = {"extended", "published"}
+_VALID_COHORTS = {"extended", "published", "standard"}
 if COHORT not in _VALID_COHORTS:
     raise ValueError(
         f"DISCO_COHORT={COHORT!r} invalid; expected one of {sorted(_VALID_COHORTS)}"
@@ -73,6 +109,8 @@ if COHORT not in _VALID_COHORTS:
 SUBJECTS = SUBJECTS_PUBLISHED + SUBJECTS_ADDED
 if COHORT == "published":
     SUBJECTS = list(SUBJECTS_PUBLISHED)
+elif COHORT == "standard":
+    SUBJECTS = [s_ for s_ in SUBJECTS if s_ not in FAST_ISI]
 
 # Sessions belonging to a PUBLISHED animal that were added after publication. Keeping
 # these listed means "why did this animal gain probes" always has an answer.
@@ -184,6 +222,9 @@ def in_cohort(key):
         return False
     if COHORT == "published":
         return in_published(key)
+    # `standard` and `extended` both keep the added sessions of published animals
+    # (Lucius/Ernie day1); they differ only in whether FAST_ISI animals are in
+    # SUBJECTS, which the membership test below already reflects.
     return subject in SUBJECTS
 
 
@@ -224,3 +265,45 @@ def rename_stimuli(subject, stim):
     if subject not in FAST_ISI:
         return stim
     return stim.replace(STIMULUS_RENAMES)
+
+
+# ── Manifest for the R layer ────────────────────────────────────────────────
+#
+# config.R cannot import this module, and hand-copying the lists into R is exactly the
+# drift this file exists to prevent (three different SUBJECTS lists once cost 51 stale
+# per-probe outputs). So the lists are EXPORTED to a small CSV that config.R reads:
+#
+#     python code/cohort.py            # regenerates code/cohort_manifest.csv
+#
+# Generated, not hand-edited. Regenerate it whenever SUBJECTS_*/FAST_ISI/EXCLUDED or
+# ADDED_SESSIONS change; config.R applies the same in_cohort rules to its rows.
+MANIFEST_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                             "cohort_manifest.csv")
+
+
+def write_manifest(path=None):
+    """Write subject, provenance, fast_isi, added_session for the R layer."""
+    import csv
+    path = path or MANIFEST_PATH
+    added = {}
+    for subj, expt in ADDED_SESSIONS:
+        added.setdefault(subj, []).append(expt)
+    rows = []
+    for s_ in SUBJECTS_PUBLISHED + SUBJECTS_ADDED + EXCLUDED:
+        rows.append({
+            "subject": s_,
+            "provenance": provenance(s_),
+            "fast_isi": int(s_ in FAST_ISI),
+            "added_sessions": ";".join(sorted(added.get(s_, []))),
+        })
+    with open(path, "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=["subject", "provenance", "fast_isi",
+                                           "added_sessions"])
+        w.writeheader()
+        w.writerows(rows)
+    return path, len(rows)
+
+
+if __name__ == "__main__":
+    p, n = write_manifest()
+    print(f"wrote {p} ({n} subjects)")

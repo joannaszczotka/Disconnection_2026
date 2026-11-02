@@ -56,6 +56,14 @@ CORTEX_BASES = [
 # NOT brainstem, deliberately: CENT, SIM, CUL4, VeCB, IP, arb (cerebellum); MA (Allen
 # CCF places it in pallidum / basal forebrain); ICB (fibre tract); SNr, SNc, NOT (as
 # before). EW (Edinger-Westphal) is left OUT pending a call — midbrain oculomotor.
+#
+# EXCLUDED EVERYWHERE — do not add to any set:
+#   AT  anterior tegmental nucleus. brainglobe allen_mouse_25um places it at
+#       BS > MB > MBmot, so it is midbrain rather than thalamus, but the assignment is
+#       too uncertain to rely on and it is dropped from all analyses (JS, 2026-09-21).
+#       It slipped into a hand-written thalamic list once and halved the apparent
+#       thalamic effect in the REM-arousal analysis (-10% -> -4%) before being caught.
+EXCLUDE_REGIONS_ALWAYS = {"AT"}
 
 BRAINSTEM_BASES = [
     # ── midbrain ──
