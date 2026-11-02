@@ -97,16 +97,32 @@ python code/figures/fig4_cosine.py                   # Fig 4 — cortex cosine r
 python code/figures/fig4_popclass.py                 # Fig 4 — population-class fractions
 python code/figures/fig5_summary.py                  # Fig 5 — summary
 
-# Supplementary figures
-python code/figures/figS2_incr_decrFR.py             # Fig S2 — increased/decreased FR responses
-python code/figures/figS6_trials.py                  # Fig S6 — trial-count control
-python code/figures/figS8_spontaneousFRtables.py     # Fig S8 — baseline firing rates
-python code/figures/figs9_baseline_responders_vs_nonresponders.py  # Fig S9
-python code/figures/figS15_latencytables.py          # Fig S15 — latency heatmaps
-python code/figures/figS16_crossmodal_tuning.py      # Fig S16 — cross-modal overlap
-python code/figures/figS18a_cosine_split_by_cortices.py  # Fig S18a — cosine by cortex × stimulus
-python code/figures/figS18b_cos_by_OFF_onset.py      # Fig S18b — cosine by OFF onset
-python code/figures/figS19_OFFonset_popclass.py      # Fig S19 — OFF-onset class composition
+# Supplementary figures.  Every script is named for the figure it draws; the authority
+# for that mapping is code/qc/figure_map.csv, which also records the four panels that
+# are Blender renders and have no script (S4 A-C, S9a, S16a, and fig 1 A-G).
+python code/figures/figS1_exogeneity.py              # Fig S1  — stimulus exogeneity
+python code/figures/figS2_recording_coverage.py      # Fig S2b — region coverage (DISCO_COHORT=extended)
+python code/figures/figS3_incr_decrFR.py             # Fig S3  — increased/decreased FR responses
+python code/figures/figS3b_crossmodal_suppressed.py  # Fig S3b — cross-modal suppressed units
+python code/figures/figS5_S6_S8_modality_supplements.py  # Figs S5, S6, S8 — modality supplements
+python code/figures/figS7_trials.py                  # Fig S7  — trial-count control
+python code/figures/figS9b_spontaneousFRtables.py    # Fig S9b — baseline firing rates
+python code/figures/figS10_baseline_responders_vs_nonresponders.py  # Fig S10
+python code/figures/figS16b_latencytables.py         # Fig S16b — latency heatmaps
+python code/figures/figS17_crossmodal_tuning.py      # Fig S17 — cross-modal overlap
+python code/figures/figS18_subcortical_cosine.py     # Fig S18 — subcortical cosine
+python code/figures/figS19_cortex_cosine_composite.py    # Fig S19 — cortical cosine composite
+python code/figures/figS19a_cosine_split_by_cortices.py  # Fig S19a — cosine by cortex × stimulus
+python code/figures/figS19b_cos_by_OFF_onset.py      # Fig S19b — cosine by OFF onset
+python code/figures/figS20_OFFonset_popclass.py      # Fig S20 — OFF-onset class composition
+python code/figures/figS21_cosine_controls.py        # Fig S21 — cosine controls
+python code/figures/figS22_cortical_spread_off_strata.py  # Fig S22 — cortical spread by OFF stratum
+python code/figures/figS23_cortex_arousal.py         # Fig S23 — cortical PSTHs split by arousal
+python code/figures/figS24_rem_headroom.py           # Fig S24 — REM headroom and crowding (A-E)
+python code/figures/figS25_brainstem_ei_states.py    # Fig S25 — brainstem E/I across states
+python code/figures/figS26_phasic_tonic.py           # Fig S26 — phasic vs tonic REM
+python code/figures/figS27_prestim_arousal_rem.py    # Fig S27 — pre-stimulus predictors of arousal
+# Fig S28 (SNr by REM direction) has no producer; see figure_map.csv for rebuild targets.
 ```
 
 ### 4. Supplementary tables (`code/tables/`)

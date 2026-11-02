@@ -42,3 +42,20 @@ env/
 # Regenerate with: python code/qc/reconstruct_julius_curation.py
 # (derived from the archived pre-fix PSTH output; see that script for provenance)
 code/reconstructed_curation/
+
+# Manuscript PDFs kept in the tree for reference. The repo is PUBLIC; an unpublished
+# manuscript must never land in a commit, and no figure PDF is tracked here either
+# (figures/ is regenerated from code/figures/), so ignoring these outright is safe.
+notebooks/*.pdf
+*.pdf
+
+# Pipeline run logs. 2 MB of per-run output with no source value: they record WHEN a
+# build ran, not what it does, and the producers themselves are tracked. Nothing in the
+# repo reads them.
+logs/
+
+# Hand-made backups taken before an edit. Git is the backup; these are working-copy
+# scratch and would otherwise be committed as if they were a second version of record.
+*.bak
+*.bak_*
+*.orig
