@@ -1,21 +1,25 @@
 """
-Fig S2 — Increased and decreased firing rate responses to sensory stimuli.
+Fig S3 — Increased and decreased firing rate responses to sensory stimuli.
 
 Panel A: Cortical PSTHs for neurons classified as showing increased,
     decreased, or both increased+decreased firing-rate responses to flashes.
 Panel B: Butterfly balance bars — % increased / decreased / both per family
     × state, pooled across stimuli.
-Panel C: Fate of Wake responders in NREM sleep (per family). Tracks how each
+Panel C: Heatmap of % increased-FR responders per family × state × stimulus.
+Panel D: Fate of Wake responders in NREM sleep (per family). Tracks how each
     increased-FR or decreased-FR Wake responder is classified in NREM.
-Panel D: Same as C, but Wake → REM.
-Panel E: Heatmap of % increased-FR responders per family × state × stimulus.
+Panel E: Same as D, but Wake → REM.
+
+Cohort: set by DISCO_COHORT, applied via config.select_cohort in both loaders.
+    Every panel is stimulus-evoked, so run this with DISCO_COHORT=standard (28 animals)
+    unless you are regenerating the submitted version (published, 24).
 
 Inputs:
   data/processed/psth_cache/cortex/group_<REGION>.parquet
   data/processed/df_responders.parquet
 
 Outputs:
-  figures/figS2_exc_inh_responders.png + .pdf
+  figures/figS3_exc_inh_responders.png + .pdf
 """
 from pathlib import Path
 
@@ -103,6 +107,16 @@ def load_responders():
             "Run code/preprocessing/build_responder_dataframe.py first."
         )
     resp = pd.read_parquet(RESPONDERS_PATH)
+    # Cohort is a READ-TIME filter (config.select_cohort / DISCO_COHORT). Without it this
+    # figure took df_responders whole, so its n depended on when the file was last rebuilt
+    # rather than on a stated choice. Every panel here is stimulus-evoked, so `standard`
+    # (28 animals: extended minus the FAST_ISI three) is the set that makes sense;
+    # `published` reproduces the submitted version.
+    n0 = len(resp)
+    resp = _cfg.select_cohort(resp)
+    print(f"[cohort] {_cfg.describe().splitlines()[0]}")
+    print(f"[cohort] df_responders {n0:,} -> {len(resp):,} rows "
+          f"({'%d probes, %d subjects' % _cfg.cohort_counts(resp)})")
     resp = resp[resp["state"].isin(STATES) & resp["stimulus"].isin(STIMS)].copy()
     resp["family"] = resp["region_group"].map(REGION_GROUP_TO_FAMILY)
     resp = resp.dropna(subset=["family"])
@@ -141,6 +155,7 @@ def load_cortex_psth():
     if not parts:
         raise FileNotFoundError(f"No cortex parquets found in {CORTEX_CACHE}")
     cx = pd.concat(parts, ignore_index=True)
+    cx = _cfg.select_cohort(cx)          # same cohort as the responder panels
     cx["state"] = cx["state"].astype(str).str.strip()
     cx["stimulus"] = cx["stimulus"].astype(str).str.strip().str.lower()
     cx = cx[cx["state"].isin(STATES) & cx["stimulus"].isin(STIMS)].copy()
@@ -538,8 +553,8 @@ def main():
                      edgecolor="#DDD", fontsize=16, ncol=4)
 
     # Save
-    png_path = FIG_DIR / "figS2_exc_inh_responders.png"
-    pdf_path = FIG_DIR / "figS2_exc_inh_responders.pdf"
+    png_path = FIG_DIR / "figS3_exc_inh_responders.png"
+    pdf_path = FIG_DIR / "figS3_exc_inh_responders.pdf"
     fig.savefig(png_path, dpi=300, bbox_inches="tight")
     fig.savefig(pdf_path, bbox_inches="tight")
     print(f"\nSaved: {png_path}")

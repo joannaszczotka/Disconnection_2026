@@ -1,5 +1,5 @@
 """
-Fig S8: Baseline (pre-stimulus) firing rates across vigilance states.
+Fig S9b: Baseline (pre-stimulus) firing rates across vigilance states.
 
 Three-panel main figure (excluding cortical FSIs):
 
@@ -21,8 +21,11 @@ Inputs:
     data/processed/fsi_clusters.json    (subject_expt_probe -> [FSI cluster IDs])
 
 Outputs:
-    figures/figS8_baseline_fr.{png,pdf}   main 3-panel figure
-    figures/figS8_fsi.{png,pdf}           cortical FSI baseline-FR table
+    figures/figS9b_spont_fr.{png,pdf}      main 3-panel figure
+    figures/figS9b_fsi.{png,pdf}           cortical FSI baseline-FR table
+
+Cohort: set by DISCO_COHORT, applied via config.select_cohort in load_baseline_data.
+    Run with DISCO_COHORT=standard -- see the note there on the FAST_ISI baselines.
 """
 
 import json
@@ -42,7 +45,8 @@ from matplotlib.patches import FancyBboxPatch
 # ─── Paths ──────────────────────────────────────────────────────────────────
 REPO_ROOT = Path(__file__).resolve().parents[2]
 import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code"))
-from config import PSTH_CACHE, SHARED_PROCESSED, FIG_DIR, TRIAL_FILTER   # variant-aware paths
+import config as _cfg                                                   # variant-aware paths
+from config import PSTH_CACHE, SHARED_PROCESSED, FIG_DIR, TRIAL_FILTER
 FSI_PATH = SHARED_PROCESSED / "fsi_clusters.json"   # waveform-based classification: trial-invariant -> shared
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -68,7 +72,13 @@ CORTEX_REGIONS = ["VISp", "VISpm", "VISa", "VISam", "VISl", "SSp", "SSs",
 THAL_REGIONS = ["LP", "PO", "LD", "MD", "PF", "VM", "RT", "CL", "CM",
                 "LG", "MG", "TH", "VPM", "VPL", "VAL", "PCN", "PVT"]
 HIPPO_REGIONS = ["CA1", "CA2", "CA3", "DG", "SUB", "POST", "HPF", "PrOS"]
-BG_REGIONS = ["CP", "LS", "GP", "PAL", "SF", "SNr", "SNc", "STR"]
+# GP deliberately omitted (2026-10-27). It clears the inclusion thresholds only barely
+# -- 214 clusters but exactly MIN_INSERTIONS probes, from 2 animals (Julius, Madoc) --
+# and its baseline medians come out at 0.17-0.25 Hz across W/N/R, far below what
+# pallidal neurons fire. Sitting exactly on the 3-probe cutoff is also why it appears
+# in some renders and not others. Excluded pending a check of the GPe/GPi boundaries;
+# re-add it here once those are confirmed.
+BG_REGIONS = ["CP", "LS", "PAL", "SF", "SNr", "SNc", "STR"]
 BS_REGIONS = ["SC", "MRN", "PAG", "MB", "APN", "NOT", "NPC", "IC", "ZI",
               "RN", "PPT", "VTA", "CS", "CUN", "RPF", "P", "PRNc"]
 
@@ -139,6 +149,24 @@ def load_baseline_data():
         raise RuntimeError(f"No psth_cache parquets found under {PSTH_CACHE}")
 
     big = pd.concat(dfs, ignore_index=True)
+
+    # Cohort is a READ-TIME filter (config.select_cohort / DISCO_COHORT). It matters more
+    # here than in the responder figures: those filter on {click, flash, puff}, which
+    # already drops the FAST_ISI animals because their stimuli are relabelled. This
+    # loader has no stimulus filter at all, so without the line below the psth_cache
+    # superset puts all 31 animals in a figure the rest of the paper draws on 28.
+    #
+    # It is also not only a bookkeeping point. The baseline window is [-1.0, 0.0), and in
+    # Batman / Waxey / Dua the clicks arrive as a 2.087 s isochronous train, so that
+    # window sits about half an inter-stimulus interval after the previous click and
+    # carries its evoked tail. Their "pre-stimulus" rate is not comparable to the
+    # 13-17 s interleaved design's. Run this figure on DISCO_COHORT=standard.
+    n0 = len(big)
+    big = _cfg.select_cohort(big)
+    print(f"[cohort] {_cfg.describe().splitlines()[0]}")
+    print(f"[cohort] baseline rows {n0:,} -> {len(big):,} "
+          f"({'%d probes, %d subjects' % _cfg.cohort_counts(big)})")
+
     big = big.rename(columns={"fr_hz": "firing_rate"})
     big = big[big["region"].astype(str) != ""].copy()
     big["firing_rate"] = big["firing_rate"].clip(lower=1e-4)
@@ -364,7 +392,7 @@ def draw_panel_a(ax, df):
     ax.yaxis.grid(True, lw=0.3, color=GRID_COLOR)
     ax.set_axisbelow(True)
     ax.set_xlim(-0.6, x - 0.3)
-    ax.text(-0.08, 1.03, "a", transform=ax.transAxes,
+    ax.text(-0.08, 1.03, "A", transform=ax.transAxes,
             fontsize=14, fontweight="bold", va="top")
 
 
@@ -408,7 +436,9 @@ def draw_panel_b(ax, df):
             transform=ax.get_xaxis_transform())
     ax.set_yticks(y_positions)
     ax.set_yticklabels(y_labels, fontsize=8)
-    ax.set_xlabel("log\u2082(FR / Wake FR)", fontsize=9)
+    # mathtext, not a literal U+2082: the figure's sans font has no SUBSCRIPT TWO glyph
+    # and matplotlib renders it as a tofu box in both the PNG and the PDF.
+    ax.set_xlabel(r"$\log_2$(FR / Wake FR)", fontsize=9)
     ax.tick_params(axis="x", labelsize=8)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
@@ -420,7 +450,7 @@ def draw_panel_b(ax, df):
     ]
     ax.legend(handles=legend_el, frameon=False, fontsize=7,
               loc="upper left", bbox_to_anchor=(0.0, 1.35))
-    ax.text(-0.18, 1.03, "b", transform=ax.transAxes,
+    ax.text(-0.18, 1.03, "B", transform=ax.transAxes,
             fontsize=14, fontweight="bold", va="top")
 
 
@@ -429,7 +459,8 @@ def draw_chip_table(
     ax, regions_sorted, groups_for_region,
     median_v, q25_v, q75_v, n_cl, n_ins,
     norm_c, header_y, row_height,
-    panel_label="c", group_label_override=None, group_color_override=None,
+    panel_label="C", group_label_override=None, group_color_override=None,
+    row_step_mul=None, chip_h_frac=None,
 ):
     ax.axis("off")
     if panel_label is not None:
@@ -472,9 +503,15 @@ def draw_chip_table(
             fontweight="bold", color="#555", transform=ax.transAxes)
 
     prev_group = None
+    # Row geometry: global by default, overridable per table. The FSI table has few
+    # rows, so the default step leaves a visible white gap between chips where the big
+    # table reads as continuous; it passes a tighter step and taller chips.
+    _step_mul = ROW_STEP_MUL if row_step_mul is None else row_step_mul
+    _chip_h = CHIP_H_FRAC if chip_h_frac is None else chip_h_frac
+
     cumulative_y = header_y - row_height * 4.5
     row_y_list = []
-    ROW_STEP = row_height * ROW_STEP_MUL
+    ROW_STEP = row_height * _step_mul
 
     for ri, region in enumerate(regions_sorted):
         group = groups_for_region[ri]
@@ -505,7 +542,7 @@ def draw_chip_table(
         if ri % 2 == 0:
             row_bg = FancyBboxPatch(
                 (-0.005, y_row - row_height * CHIP_Y_FRAC - 0.001),
-                n_col_x + 0.09, row_height * CHIP_H_FRAC + 0.002,
+                n_col_x + 0.09, row_height * _chip_h + 0.002,
                 boxstyle="round,pad=0.003",
                 facecolor="#F5F5F5", alpha=0.4, edgecolor="none",
                 transform=ax.transAxes, clip_on=False, zorder=0,
@@ -539,7 +576,7 @@ def draw_chip_table(
                 cell_bg = FancyBboxPatch(
                     (fr_col_left + si * fr_col_width + 0.008,
                      y_row - row_height * CHIP_Y_FRAC),
-                    fr_col_width - 0.016, row_height * CHIP_H_FRAC,
+                    fr_col_width - 0.016, row_height * _chip_h,
                     boxstyle="round,pad=0.005",
                     facecolor=tint, alpha=0.9, edgecolor=edge_c,
                     linewidth=0.4,
@@ -621,8 +658,8 @@ def render_main(df_main):
     cbar.set_label("Median firing rate (Hz)", fontsize=6.5, labelpad=2)
     cbar.outline.set_linewidth(0.3)
 
-    out_png = FIG_DIR / "figS8_spont_fr.png"
-    out_pdf = FIG_DIR / "figS8_spont_fr.pdf"
+    out_png = FIG_DIR / "figS9b_spont_fr.png"
+    out_pdf = FIG_DIR / "figS9b_spont_fr.pdf"
     fig.savefig(out_png, dpi=300, bbox_inches="tight")
     fig.savefig(out_pdf, bbox_inches="tight")
     plt.close(fig)
@@ -659,12 +696,14 @@ def render_fsi(df_fsi):
     row_height = header_y / total
 
     n_rows = len(fsi_regions)
-    fig_height = max(3, 1.5 + n_rows * 0.28)
+    # Headroom for the title: it is drawn above the axes, and at top=0.92 it landed on
+    # the Region / Wake / NREM / REM header row.
+    fig_height = max(3, 2.0 + n_rows * 0.28)
     fig = plt.figure(figsize=(7.5, fig_height))
 
     outer_gs = gridspec.GridSpec(
         2, 1, height_ratios=[1.0, 0.02],
-        hspace=0.12, top=0.92, bottom=0.04, left=0.08, right=0.95,
+        hspace=0.12, top=0.86, bottom=0.04, left=0.08, right=0.95,
     )
     ax = fig.add_subplot(outer_gs[0])
     cbar_gs = gridspec.GridSpecFromSubplotSpec(
@@ -673,7 +712,11 @@ def render_fsi(df_fsi):
     )
     cbar_ax = fig.add_subplot(cbar_gs[0, 1])
 
-    ax.text(-0.02, 1.04, "Cortical fast-spiking interneurons",
+    # Panel letter drawn here rather than via draw_chip_table's panel_label, which puts
+    # it at (-0.02, 1.01) -- directly under this title.
+    ax.text(-0.07, 1.09, "D", transform=ax.transAxes,
+            fontsize=14, fontweight="bold", va="top")
+    ax.text(-0.02, 1.09, "Cortical fast-spiking interneurons",
             transform=ax.transAxes, fontsize=10, fontweight="bold",
             color=GROUP_COLORS["CORTEX"], ha="left", va="top")
 
@@ -684,6 +727,7 @@ def render_fsi(df_fsi):
         panel_label=None,
         group_label_override="CORTEX (FSI)",
         group_color_override=GROUP_COLORS["CORTEX"],
+        row_step_mul=1.05, chip_h_frac=0.95,
     )
 
     if row_y_list:
@@ -703,8 +747,8 @@ def render_fsi(df_fsi):
     cbar.set_label("Median firing rate (Hz)", fontsize=6.5, labelpad=2)
     cbar.outline.set_linewidth(0.3)
 
-    out_png = FIG_DIR / "figS8_fsi.png"
-    out_pdf = FIG_DIR / "figS8_fsi.pdf"
+    out_png = FIG_DIR / "figS9b_fsi.png"
+    out_pdf = FIG_DIR / "figS9b_fsi.pdf"
     fig.savefig(out_png, dpi=300, bbox_inches="tight")
     fig.savefig(out_pdf, bbox_inches="tight")
     plt.close(fig)

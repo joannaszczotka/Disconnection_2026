@@ -20,7 +20,7 @@ Inputs:
     data/processed/df_responders.parquet  (built by build_responder_dataframe.py)
 
 Outputs:
-    figures/figS16_crossmodal.{png,pdf}
+    figures/figS17_crossmodal.{png,pdf}
 """
 
 from pathlib import Path
@@ -29,14 +29,16 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 from matplotlib.gridspec import GridSpec
-from matplotlib.patches import Patch
+from matplotlib.patches import Patch, Rectangle
+from matplotlib.transforms import Bbox
 from statsmodels.stats.proportion import proportion_confint
 
 
 # --- Paths --------------------------------------------------------------
 REPO_ROOT = Path(__file__).resolve().parents[2]
 import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code"))
-from config import PROCESSED, FIG_DIR   # variant-aware paths
+import config as _cfg                   # variant-aware paths
+from config import PROCESSED, FIG_DIR
 RESP_PATH = PROCESSED / "df_responders.parquet"
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -75,6 +77,14 @@ CI_LEVEL = 95   # Wilson interval
 # --- Loading ------------------------------------------------------------
 def load_cortex_responders():
     df = pd.read_parquet(RESP_PATH)
+    # Cohort is a READ-TIME filter (config.select_cohort / DISCO_COHORT); without it the
+    # figure's n is whatever df_responders last held. Cross-modal identity is
+    # stimulus-evoked, so run with DISCO_COHORT=standard (28 animals).
+    n0 = len(df)
+    df = _cfg.select_cohort(df)
+    print(f"[cohort] {_cfg.describe().splitlines()[0]}")
+    print(f"[cohort] df_responders {n0:,} -> {len(df):,} rows "
+          f"({'%d probes, %d subjects' % _cfg.cohort_counts(df)})")
     df["is_excitatory"] = df["is_excitatory"].fillna(False).astype(bool)
     df = df[
         df["is_excitatory"]
@@ -320,7 +330,7 @@ def main():
     outer_gs = GridSpec(
         2, 1, figure=fig,
         height_ratios=[1.0, 2.4],
-        hspace=0.30, top=0.94, bottom=0.04,
+        hspace=0.30, top=0.90, bottom=0.04,
         left=0.08, right=0.96,
     )
 
@@ -329,23 +339,43 @@ def main():
     axes_a = [fig.add_subplot(panel_a_gs[0, j]) for j in range(3)]
     draw_panel_a(axes_a, df_props, union_sizes)
 
-    fig.text(0.05, 0.965, "A", fontsize=24, fontweight="bold")
+    _ya = axes_a[0].get_position().y1
+    fig.text(0.05, _ya + 0.012, "A", fontsize=24, fontweight="bold")
 
-    # Panel A legend
-    leg_a = [
-        Patch(facecolor=COL_F, label="F only"),
-        Patch(facecolor=COL_C, label="C only"),
-        Patch(facecolor=COL_P, label="P only"),
-        Patch(facecolor=COL_FC, label="F\u2229C only"),
-        Patch(facecolor=COL_FP, label="F\u2229P only"),
-        Patch(facecolor=COL_CP, label="C\u2229P only"),
-        Patch(facecolor=COL_ALL3, label="all 3 (F\u2229C\u2229P)"),
+    # Panel A legend — three labelled blocks (unimodal / bimodal / trimodal) rather than
+    # one undifferentiated row, so the grouping the figure is about is visible in the key
+    # itself. Anchored at the top of the figure so it sits ABOVE the Wake / NREM / REM
+    # column titles rather than crowding them; bbox_inches="tight" trims the slack.
+    leg_blocks = [
+        ("Unimodal", 0.26, [
+            Patch(facecolor=COL_F, label="F only"),
+            Patch(facecolor=COL_C, label="C only"),
+            Patch(facecolor=COL_P, label="P only")]),
+        ("Bimodal", 0.52, [
+            Patch(facecolor=COL_FC, label="F\u2229C only"),
+            Patch(facecolor=COL_FP, label="F\u2229P only"),
+            Patch(facecolor=COL_CP, label="C\u2229P only")]),
+        ("Trimodal", 0.79, [
+            Patch(facecolor=COL_ALL3, label="all 3 (F\u2229C\u2229P)")]),
     ]
-    fig.legend(
-        handles=leg_a, loc="upper center",
-        bbox_to_anchor=(0.5, 0.945), ncol=7, frameon=False,
-        fontsize=10.5, columnspacing=1.4, handlelength=1.5,
-    )
+    _legs = []
+    for _title, _x, _handles in leg_blocks:
+        _lg = fig.legend(
+            handles=_handles, loc="upper center", bbox_to_anchor=(_x, 0.995),
+            ncol=1, frameon=False, fontsize=13.5, title=_title,
+            handlelength=2.0, handleheight=1.2, labelspacing=0.55,
+        )
+        _lg.get_title().set_fontsize(15.5)
+        _lg.get_title().set_fontweight("bold")
+        _legs.append(_lg)
+
+    # One box around all three blocks, sized from what was actually drawn.
+    fig.canvas.draw()
+    _bb = Bbox.union([l.get_window_extent() for l in _legs]).transformed(
+        fig.transFigure.inverted())
+    fig.add_artist(Rectangle(
+        (_bb.x0 - 0.015, _bb.y0 - 0.010), _bb.width + 0.030, _bb.height + 0.020,
+        transform=fig.transFigure, fill=False, edgecolor="#999999", lw=1.0, zorder=5))
 
     # Panel B
     panel_b_gs = outer_gs[1].subgridspec(3, 2, wspace=0.32, hspace=0.40)
@@ -355,7 +385,10 @@ def main():
             axes_b[i, j] = fig.add_subplot(panel_b_gs[i, j])
     draw_panel_b(axes_b, k_df)
 
-    fig.text(0.05, 0.685, "B", fontsize=24, fontweight="bold")
+    # Anchored to the real axes top: panel A's height now changes with the legend band,
+    # and a hardcoded y here would drift off the panel.
+    _yb = axes_b[0, 0].get_position().y1
+    fig.text(0.05, _yb + 0.030, "B", fontsize=24, fontweight="bold")
 
     # Panel B legend
     leg_b = [
@@ -366,12 +399,12 @@ def main():
     ]
     fig.legend(
         handles=leg_b, loc="upper center",
-        bbox_to_anchor=(0.5, 0.675), ncol=4, frameon=False,
+        bbox_to_anchor=(0.5, _yb + 0.026), ncol=4, frameon=False,
         fontsize=11, columnspacing=2.0, handlelength=1.5,
     )
 
-    out_png = FIG_DIR / "figS16_crossmodal.png"
-    out_pdf = FIG_DIR / "figS16_crossmodal.pdf"
+    out_png = FIG_DIR / "figS17_crossmodal.png"
+    out_pdf = FIG_DIR / "figS17_crossmodal.pdf"
     fig.savefig(out_png, dpi=300, bbox_inches="tight")
     fig.savefig(out_pdf, bbox_inches="tight")
     plt.close(fig)

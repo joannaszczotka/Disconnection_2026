@@ -156,6 +156,12 @@ def load_responders():
             "Run code/preprocessing/build_responder_dataframe.py first."
         )
     resp = pd.read_parquet(RESPONDERS_PATH)
+    # Cohort is a READ-TIME filter (config.select_cohort / DISCO_COHORT); without it
+    # the figure's n is whatever the staged input last held.
+    _n0 = len(resp)
+    resp = _cfg.select_cohort(resp)
+    print(f"[cohort] {_cfg.describe().splitlines()[0]}")
+    print(f"[cohort] df_responders {_n0:,} -> {len(resp):,} rows")
     resp = resp[resp["state"].isin(STATES_TO_LOAD)]
     resp = resp[~resp["stimulus"].isin(SKIP_STIMS)]
     resp = resp[resp["is_excitatory"] == True]

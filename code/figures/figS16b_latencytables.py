@@ -1,5 +1,5 @@
 """
-Fig S15: Latency heatmaps for excitatory and inhibitory sensory responders.
+Fig S16b: Latency heatmaps for excitatory and inhibitory sensory responders.
 
 Two figures, each with two side-by-side panels (onset + peak/trough latency).
 Each panel shows region × (3 stimuli × 3 states) chip-style cells, colored by
@@ -42,7 +42,8 @@ except ImportError:
 # ─── Paths ──────────────────────────────────────────────────────────────────
 REPO_ROOT = Path(__file__).resolve().parents[2]
 import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code"))
-from config import PROCESSED, FIG_DIR   # variant-aware paths
+import config as _cfg                   # variant-aware paths
+from config import PROCESSED, FIG_DIR
 RESP_PATH = PROCESSED / "df_responders.parquet"
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -82,6 +83,14 @@ X_REGION_LABEL, X_FAM_BAR, X_FAM_LABEL = -0.40, -2.75, -3.25
 # ─── Loading ────────────────────────────────────────────────────────────────
 def load_responders():
     df = pd.read_parquet(RESP_PATH)
+    # Cohort is a READ-TIME filter (config.select_cohort / DISCO_COHORT); without it the
+    # figure's n is whatever df_responders last held. Latencies are stimulus-evoked, so
+    # run with DISCO_COHORT=standard (28 animals).
+    n0 = len(df)
+    df = _cfg.select_cohort(df)
+    print(f"[cohort] {_cfg.describe().splitlines()[0]}")
+    print(f"[cohort] df_responders {n0:,} -> {len(df):,} rows "
+          f"({'%d probes, %d subjects' % _cfg.cohort_counts(df)})")
     df = df[df["state"].isin(KEEP_STATES) &
             df["stimulus"].isin(STIM_ORDER)].copy()
     return df

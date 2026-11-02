@@ -1,5 +1,5 @@
 """
-Figure S9: Baseline firing rate of sensory-responsive vs non-responsive clusters.
+Figure S10: Baseline firing rate of sensory-responsive vs non-responsive clusters.
 
 Top 3x3: violin plots, one panel per (state, stimulus) combination, showing
         baseline FR distributions for responders vs non-responders within
@@ -22,12 +22,12 @@ This version is matched to the updated 5_baselineslog_lmm.R:
       <= 0.05 Hz), signalling that the log2 transform is amplifying
       sampling noise for that family.
 
-Inputs:  data/r_stats/baseline/baseline_fr_{state}_{stim}.csv
+Inputs:  data/r_stats/<artifact>/baseline/baseline_fr_{state}_{stim}.csv
          data/r_stats/baseline/pvalues_baseline_{state}_{stim}.csv
             (must include the floor_flag column from the updated R script)
 
-Outputs: figures/figS9_baseline_fr.png
-         figures/figS9_baseline_fr.pdf
+Outputs: figures/figS10_baseline_fr.png
+         figures/figS10_baseline_fr.pdf
 """
 
 from pathlib import Path
@@ -107,6 +107,17 @@ def load_panel_data(state, stim):
     if not path.exists():
         return None
     d = pd.read_csv(path)
+    # Cohort: READ-TIME filter (config.select_cohort / DISCO_COHORT). These files key the
+    # probe as `session` ("ANPIX27-Julius_discoflow-day1_imec0"); the `subject` column
+    # carries a "_discoflow" suffix and will NOT match the cohort lists, so pass session.
+    #
+    # baseline_hz itself is artifact-INVARIANT (verified 2026-10-28: 0 of 26,974 click
+    # values differ raw vs masked, likewise puff and flash -- the baseline window is
+    # pre-stimulus and the mask is post-stimulus behind a causal kernel). `is_responder`
+    # in the same file is NOT: 1,074 click and 1,064 puff neurons flip, 0 for flash.
+    # This figure splits ON is_responder, so it must still run masked.
+    _n0 = len(d); d = _cfg.select_cohort(d, "session")
+    print(f"[cohort] baseline_fr_{state}_{stim} {_n0:,} -> {len(d):,} rows")
     d["baseline_hz"] = pd.to_numeric(d["baseline_hz"], errors="coerce")
     d = d[np.isfinite(d["baseline_hz"])].copy()
     d["is_responder"] = d["is_responder"].astype(bool)
@@ -372,8 +383,8 @@ def main():
         fontsize=22, fontweight="bold", y=1.04,
     )
 
-    out_png = FIG_DIR / "figS9_baseline_fr.png"
-    out_pdf = FIG_DIR / "figS9_baseline_fr.pdf"
+    out_png = FIG_DIR / "figS10_baseline_fr.png"
+    out_pdf = FIG_DIR / "figS10_baseline_fr.pdf"
     fig.savefig(out_png, dpi=300, bbox_inches="tight")
     fig.savefig(out_pdf, bbox_inches="tight")
     print(f"Saved {out_png}")

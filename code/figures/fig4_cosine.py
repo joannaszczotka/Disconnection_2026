@@ -83,6 +83,9 @@ def time_to_half_peak(t_ms, y):
 # ─── Load ───────────────────────────────────────────────────────────────────
 def load_curves(path, time_path):
     df = pd.read_csv(path)
+    # Cohort: READ-TIME filter (config.select_cohort / DISCO_COHORT).
+    _n0 = len(df); df = _cfg.select_cohort(df)
+    print(f"[cohort] cosine_curves {_n0:,} -> {len(df):,} rows")
     tg = pd.read_csv(time_path)
     cos_cols = [c for c in df.columns if c.startswith("cos_")]
     t_ms = tg["time_s"].values * 1000.0

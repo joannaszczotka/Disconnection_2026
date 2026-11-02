@@ -1,5 +1,5 @@
 """
-Fig S6: Trial count does not explain REM responder suppression.
+Fig S7: Trial count does not explain REM responder suppression.
 
 Two-panel control figure:
 
@@ -24,7 +24,7 @@ Inputs:
     data/r_stats/pvalues_figS6_matched.csv    (built by 3_trialcountB_glmm.R)
 
 Outputs:
-    figures/figS6_trial_count.{png,pdf}
+    figures/figS7_trial_count.{png,pdf}
 """
 
 from pathlib import Path
@@ -64,6 +64,12 @@ TRIAL_FLOOR = 20
 # ─── Loading ────────────────────────────────────────────────────────────────
 def load_responders():
     df = pd.read_parquet(RESP_PATH)
+    # Cohort is a READ-TIME filter (config.select_cohort / DISCO_COHORT); without it
+    # the figure's n is whatever the staged input last held.
+    _n0 = len(df)
+    df = _cfg.select_cohort(df)
+    print(f"[cohort] {_cfg.describe().splitlines()[0]}")
+    print(f"[cohort] df_responders {_n0:,} -> {len(df):,} rows")
     df = df[df["state"].isin(STATES)].copy()
     df["stimulus"] = df["stimulus"].astype(str).str.lower()
     df = df[df["stimulus"].isin(STIMS)]
@@ -261,8 +267,8 @@ def main():
 
     plt.tight_layout(w_pad=1.5)
 
-    out_png = FIG_DIR / "figS6_trial_count.png"
-    out_pdf = FIG_DIR / "figS6_trial_count.pdf"
+    out_png = FIG_DIR / "figS7_trial_count.png"
+    out_pdf = FIG_DIR / "figS7_trial_count.pdf"
     fig.savefig(out_png, dpi=300, bbox_inches="tight")
     fig.savefig(out_pdf, bbox_inches="tight")
     plt.close(fig)

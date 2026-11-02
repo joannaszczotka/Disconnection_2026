@@ -31,7 +31,8 @@ import pandas as pd
 # ─── Paths ────────────────────────────────────────────────────────────────
 REPO_ROOT = Path(__file__).resolve().parents[2]
 import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code"))
-from config import PROCESSED, R_STATS as R_STATS_DIR, FIG_DIR   # variant-aware paths
+import config as _cfg                                            # variant-aware paths
+from config import PROCESSED, R_STATS as R_STATS_DIR, FIG_DIR
 DATA_PATH = PROCESSED / "df_responders.parquet"
 
 # ─── Constants ────────────────────────────────────────────────────────────
@@ -109,7 +110,14 @@ def load_glmm_stars(stim):
 
 
 # ─── Panel plot (2×3 region families) ─────────────────────────────────────
-def make_panel_plot(df_data, fig_title):
+def make_panel_plot(df_data, fig_title, fig=None, subplot_spec=None,
+                    legend=True, title=True):
+    """Six region-family panels of responder %.
+
+    Standalone by default. Pass fig + subplot_spec to draw into an existing figure
+    (used by figS5_S6_S8_modality_supplements.py to stack this as panel A); the
+    caller then owns the legend and title and should pass legend=False, title=False.
+    """
     neuron_resp = (
         df_data.groupby(
             ["subject", "subject_expt_probe", "cluster_ids",
@@ -153,8 +161,13 @@ def make_panel_plot(df_data, fig_title):
     state_offsets = {"W": -0.15, "N": 0.0, "R": 0.15}
     state_seeds = {"W": 0, "N": 1, "R": 2}
 
-    fig = plt.figure(figsize=(14, 6.5))
-    gs = gridspec.GridSpec(2, 12, figure=fig, hspace=0.35, wspace=0.3)
+    _standalone = fig is None
+    if _standalone:
+        fig = plt.figure(figsize=(14, 6.5))
+        gs = gridspec.GridSpec(2, 12, figure=fig, hspace=0.35, wspace=0.3)
+    else:
+        gs = gridspec.GridSpecFromSubplotSpec(2, 12, subplot_spec=subplot_spec,
+                                              hspace=0.35, wspace=0.3)
     subplot_specs = [
         gs[0, 0:4],   gs[0, 4:9],   gs[0, 9:12],
         gs[1, 0:4],   gs[1, 4:10],  gs[1, 10:12],
@@ -224,20 +237,26 @@ def make_panel_plot(df_data, fig_title):
                    markersize=8, markeredgewidth=0.8)
         for s in KEEP_STATES
     ]
-    fig.legend(
-        handles, [STATE_LABELS[s] for s in KEEP_STATES],
-        loc="center left", bbox_to_anchor=(1.01, 0.5),
-        frameon=False, fontsize=10,
-    )
+    if legend:
+        fig.legend(
+            handles, [STATE_LABELS[s] for s in KEEP_STATES],
+            loc="center left", bbox_to_anchor=(1.01, 0.5),
+            frameon=False, fontsize=10,
+        )
 
-    fig.text(0.5, 1.02, fig_title, ha="center", va="bottom",
-             fontsize=15, fontweight="bold", transform=fig.transFigure)
-    plt.subplots_adjust(right=0.95, top=0.92, bottom=0.08)
+    if title:
+        fig.text(0.5, 1.02, fig_title, ha="center", va="bottom",
+                 fontsize=15, fontweight="bold", transform=fig.transFigure)
+    if _standalone:
+        plt.subplots_adjust(right=0.95, top=0.92, bottom=0.08)
     return fig
 
 
 # ─── Change-from-wake plot ────────────────────────────────────────────────
-def make_change_from_wake_plot(stim, stim_label):
+def make_change_from_wake_plot(stim, stim_label, ax=None, title=True):
+    """Per-region change from wake, with GLMM stars.
+
+    Standalone by default; pass ax to draw into an existing axes."""
     counts_path = R_STATS_DIR / f"session_counts_{stim}.csv"
     if not counts_path.exists():
         print(f"  {stim}: session_counts not found, skipping")
@@ -300,7 +319,11 @@ def make_change_from_wake_plot(stim, stim_label):
     n_reg = len(ordered_regions)
     xpos = {r: i for i, r in enumerate(ordered_regions)}
 
-    fig, ax = plt.subplots(figsize=(14, 4.5), dpi=300)
+    _standalone = ax is None
+    if _standalone:
+        fig, ax = plt.subplots(figsize=(14, 4.5), dpi=300)
+    else:
+        fig = ax.figure
     ax.set_facecolor("white")
     ax.axhline(0, color="gray", lw=0.8, ls="--", zorder=1)
     ax.grid(True, axis="y", alpha=0.15, lw=0.5, color="gray", zorder=0)
@@ -369,8 +392,10 @@ def make_change_from_wake_plot(stim, stim_label):
     ax.legend(handles, ["NREM", "REM"], loc="lower right",
               frameon=True, fontsize=10, edgecolor="#DDDDDD")
 
-    ax.set_title(stim_label, fontsize=13, fontweight="bold", pad=8)
-    plt.tight_layout()
+    if title:
+        ax.set_title(stim_label, fontsize=13, fontweight="bold", pad=8)
+    if _standalone:
+        plt.tight_layout()
     return fig
 
 
@@ -386,6 +411,19 @@ def main(save=True, show=True):
     FIG_DIR.mkdir(parents=True, exist_ok=True)
 
     df = pd.read_parquet(DATA_PATH)
+    # Cohort is a READ-TIME filter (config.select_cohort / DISCO_COHORT). Without it the
+    # figure's n was whatever df_responders last happened to hold. Every panel here is
+    # stimulus-evoked, so run with DISCO_COHORT=standard (28 animals).
+    #
+    # NB this filters the DOTS AND MEANS ONLY. The significance stars come from
+    # pvalues_{stim}_neuron.csv, fitted by code/analysis/2_responders_glmm.R, which
+    # carries its own cohort. If the two disagree the stars will not match the points
+    # they sit above -- re-run the R script under the same DISCO_COHORT.
+    n0 = len(df)
+    df = _cfg.select_cohort(df)
+    print(f"[cohort] {_cfg.describe().splitlines()[0]}")
+    print(f"[cohort] df_responders {n0:,} -> {len(df):,} rows "
+          f"({'%d probes, %d subjects' % _cfg.cohort_counts(df)})")
     print(f"Loaded {len(df):,} rows from {DATA_PATH.name}")
     print(f"  {df['subject'].nunique()} subjects, "
           f"{df['cluster_ids'].nunique()} clusters")

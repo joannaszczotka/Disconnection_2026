@@ -1,5 +1,6 @@
 """
-Figure S19: OFF-onset stratified class composition (NREM cortex).
+
+Figure S20: OFF-onset stratified class composition (NREM cortex).
 
 One figure, two sections:
   A. Sankey: 3 stims (rows) x 3 OFF onset bins (cols).
@@ -14,12 +15,12 @@ Inputs:
       off_truncation_aligned/per_trial.csv
 
 Outputs:
-  figures/figS19_off_onset_class_composition[_<threshold>].{png,pdf}
+  figures/figS20_off_onset_class_composition[_<threshold>].{png,pdf}
 
 Usage:
-  python code/figures/figS19_OFFonset_popclass.py
-  python code/figures/figS19_OFFonset_popclass.py --threshold p95
-  python code/figures/figS19_OFFonset_popclass.py --no-show
+  python code/figures/figS20_OFFonset_popclass.py
+  python code/figures/figS20_OFFonset_popclass.py --threshold p95
+  python code/figures/figS20_OFFonset_popclass.py --no-show
 """
 
 import argparse
@@ -157,10 +158,18 @@ def draw_sankey(ax, no_vals, has_vals, class_keys):
 def load_class_off(threshold):
     print(f"Reading {PC_PATH.name} (threshold={threshold})...")
     pc_all = pd.read_csv(PC_PATH)
+    # popclass per_trial.csv is keyed by subject_expt_probe and has NO subject/
+    # experiment columns, so select_cohort_by raised KeyError here (both figS19
+    # scripts, fixed 2026-10-28). The probe-keyed select_cohort is the right one.
+    _n0 = len(pc_all); pc_all = _cfg.select_cohort(pc_all)
+    print(f"[cohort] popclass {_n0:,} -> {len(pc_all):,} rows")
     pc_thr = pc_all[pc_all["threshold"] == threshold]
 
     print(f"Reading {PATH_ALIGNED.name}...")
     off_df = pd.read_csv(PATH_ALIGNED, on_bad_lines="skip")
+    # Cohort: READ-TIME filter (config.select_cohort / DISCO_COHORT).
+    _n0 = len(off_df); off_df = _cfg.select_cohort_by(off_df, "subject", "experiment")
+    print(f"[cohort] off_per_trial {_n0:,} -> {len(off_df):,} rows")
 
     cols = KEY_COLS + metrics + extra_pc_cols
     merged = off_df.merge(pc_thr[cols], on=KEY_COLS, how="inner")
@@ -247,11 +256,6 @@ def make_fig19(nrem, threshold_label):
     ax_a_label.text(-0.03, 1.04, "A",
                     transform=ax_a_label.transAxes,
                     fontsize=20, fontweight="bold", ha="left", va="bottom")
-    ax_a_label.text(0.0, 1.02,
-                    "  Class composition by stimulus \u00d7 OFF onset",
-                    transform=ax_a_label.transAxes,
-                    fontsize=13, fontweight="bold", ha="left", va="bottom",
-                    color="0.15")
 
     # Section B: Class trajectories
     gs_b = outer[1].subgridspec(n_stims, 4, hspace=0.45, wspace=0.28)
@@ -323,15 +327,9 @@ def make_fig19(nrem, threshold_label):
     ax_b_label.text(-0.03, 1.04, "B",
                     transform=ax_b_label.transAxes,
                     fontsize=20, fontweight="bold", ha="left", va="bottom")
-    ax_b_label.text(0.0, 1.02,
-                    "  Class trajectories across OFF onset bins",
-                    transform=ax_b_label.transAxes,
-                    fontsize=13, fontweight="bold", ha="left", va="bottom",
-                    color="0.15")
 
-    fig.suptitle(f"OFF-onset stratified class composition "
-                 f"(NREM cortex)   |   threshold: {threshold_label}",
-                 fontsize=16, fontweight="bold", y=0.995)
+    # No suptitle / section subtitles (2026-10-28): they collided with the panel
+    # letters and the column titles. The manuscript caption carries this text.
     return fig
 
 
@@ -362,8 +360,8 @@ def main():
     fig = make_fig19(nrem, threshold_label=thr)
 
     if do_save:
-        p_png = FIG_DIR / f"figS19_off_onset_class_composition{thr_suffix}.png"
-        p_pdf = FIG_DIR / f"figS19_off_onset_class_composition{thr_suffix}.pdf"
+        p_png = FIG_DIR / f"figS20_off_onset_class_composition{thr_suffix}.png"
+        p_pdf = FIG_DIR / f"figS20_off_onset_class_composition{thr_suffix}.pdf"
         fig.savefig(p_png, dpi=300, bbox_inches="tight")
         fig.savefig(p_pdf,            bbox_inches="tight")
         print(f"\u2713 Saved {p_png}")

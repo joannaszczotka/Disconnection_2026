@@ -1,4 +1,11 @@
 """
+
+SUPERSEDED (2026-10-28) by figS19b_v2_cos_by_OFF_stratum.py. Kept as the producer of record for the
+grouping the first submission used; it is NOT maintained or rendered. The figure that
+ships is the v2 one: its reference is `clean + pre_only` (no OFF from the stimulus
+onward) rather than `~has_truncating_off`, which carried ~19,000 NREM trials that do
+have OFFs, merely outside the 50-200 ms window.
+
 Figure S18b: Cosine trajectory by OFF onset (NREM cortex).
 
 One figure, one panel per stimulus in a uniform 2-column grid (A = all pooled).
@@ -18,11 +25,11 @@ Inputs:
       cosine_hybrid_per_trial/time_grid.csv
 
 Outputs:
-  figures/figS18b_cosine_by_off_onset.{png,pdf}
+  figures/figS19b_cosine_by_off_onset.{png,pdf}
 
 Usage:
-  python code/figures/figS18b_cos_by_OFF_onset.py
-  python code/figures/figS18b_cos_by_OFF_onset.py --no-show
+  python code/figures/figS19b_cos_by_OFF_onset.py
+  python code/figures/figS19b_cos_by_OFF_onset.py --no-show
 """
 
 import argparse
@@ -79,6 +86,9 @@ mpl.rcParams.update({
 def load_cosine_off():
     print(f"Reading {COS_CURVES.name}...")
     cos_df = pd.read_csv(COS_CURVES)
+    # Cohort: READ-TIME filter (config.select_cohort / DISCO_COHORT).
+    _n0 = len(cos_df); cos_df = _cfg.select_cohort(cos_df)
+    print(f"[cohort] cosine_curves {_n0:,} -> {len(cos_df):,} rows")
     TIME = pd.read_csv(COS_TIME)["time_s"].to_numpy()
     cos_cols = sorted(
         [c for c in cos_df.columns if c.startswith("cos_")],
@@ -88,6 +98,9 @@ def load_cosine_off():
 
     print(f"Reading {PATH_ALIGNED.name}...")
     off_aligned = pd.read_csv(PATH_ALIGNED, on_bad_lines="skip")
+    # Cohort: READ-TIME filter (config.select_cohort / DISCO_COHORT).
+    _n0 = len(off_aligned); off_aligned = _cfg.select_cohort_by(off_aligned, "subject", "experiment")
+    print(f"[cohort] off_per_trial {_n0:,} -> {len(off_aligned):,} rows")
 
     cos_aligned = off_aligned.merge(
         cos_df[KEY_COLS + cos_cols], on=KEY_COLS, how="inner"
@@ -109,21 +122,25 @@ def probe_mean_trace(sub, cos_cols):
 
 def plot_cosine_panel(ax, w_sub, n_sub, cos_cols, TIME, title,
                       show_ylabel=True, show_xlabel=True,
-                      legend_fontsize=11, panel_letter=None):
+                      legend_fontsize=11, panel_letter=None,
+                      title_fontsize=16, letter_fontsize=19, lw_scale=1.0,
+                      label_fontsize=None, legend_loc="upper right"):
+    """Sizes are parameterised (2026-10-28) so the composite can shrink this panel
+    into a narrow column; the defaults reproduce the standalone figure exactly."""
     bin_colors = plt.cm.Reds(np.linspace(0.85, 0.45, len(ONSET_BINS)))
 
     mn, se, n = probe_mean_trace(w_sub, cos_cols)
     if mn is not None:
         ax.fill_between(TIME * 1000, mn - se, mn + se,
                         color=COL_WAKE, alpha=0.15, lw=0)
-        ax.plot(TIME * 1000, mn, color=COL_WAKE, lw=3.0,
+        ax.plot(TIME * 1000, mn, color=COL_WAKE, lw=3.0 * lw_scale,
                 label=f"wake (n = {n:,} trials)", zorder=10)
 
     mn, se, n = probe_mean_trace(n_sub[~n_sub["has_truncating_off"]], cos_cols)
     if mn is not None:
         ax.fill_between(TIME * 1000, mn - se, mn + se,
                         color=COL_NO, alpha=0.22, lw=0)
-        ax.plot(TIME * 1000, mn, color=COL_NO, lw=2.4,
+        ax.plot(TIME * 1000, mn, color=COL_NO, lw=2.4 * lw_scale,
                 label=f"NREM no OFF (n = {n:,} trials)")
 
     for (lo, hi), color in zip(ONSET_BINS, bin_colors):
@@ -135,23 +152,25 @@ def plot_cosine_panel(ax, w_sub, n_sub, cos_cols, TIME, title,
             continue
         ax.fill_between(TIME * 1000, mn - se, mn + se,
                         color=color, alpha=0.18, lw=0)
-        ax.plot(TIME * 1000, mn, color=color, lw=2.2,
+        ax.plot(TIME * 1000, mn, color=color, lw=2.2 * lw_scale,
                 label=f"OFF {lo}\u2013{hi} ms (n = {n:,} trials)")
 
     ax.axvline(0, color="k", lw=0.8, ls="--")
     ax.set_xlim(-50, 400)
     if show_xlabel:
-        ax.set_xlabel("Time from template peak (ms)")
-    ax.set_title(title, fontweight="bold", fontsize=16, pad=8)
-    ax.legend(loc="upper right", fontsize=legend_fontsize, framealpha=0.9,
+        ax.set_xlabel("Time from template peak (ms)",
+                      **({} if label_fontsize is None else {"fontsize": label_fontsize}))
+    ax.set_title(title, fontweight="bold", fontsize=title_fontsize, pad=8)
+    ax.legend(loc=legend_loc, fontsize=legend_fontsize, framealpha=0.9,
               edgecolor="0.75", handlelength=1.5, borderpad=0.6,
               labelspacing=0.4)
     if show_ylabel:
-        ax.set_ylabel("Within-state cosine similarity")
+        ax.set_ylabel("Within-state cosine similarity",
+                      **({} if label_fontsize is None else {"fontsize": label_fontsize}))
 
     if panel_letter is not None:
         ax.text(-0.11, 1.04, panel_letter, transform=ax.transAxes,
-                fontsize=19, fontweight="bold", ha="left", va="bottom")
+                fontsize=letter_fontsize, fontweight="bold", ha="left", va="bottom")
 
 
 # ── Figure builder ────────────────────────────────────────────────────────
@@ -218,8 +237,8 @@ def main():
     fig = make_fig18(nrem_ca, wake_ca, cos_cols, TIME)
 
     if do_save:
-        p_png = FIG_DIR / "figS18b_cosine_by_off_onset.png"
-        p_pdf = FIG_DIR / "figS18b_cosine_by_off_onset.pdf"
+        p_png = FIG_DIR / "figS19b_cosine_by_off_onset.png"
+        p_pdf = FIG_DIR / "figS19b_cosine_by_off_onset.pdf"
         fig.savefig(p_png, dpi=300, bbox_inches="tight")
         fig.savefig(p_pdf,            bbox_inches="tight")
         print(f"\u2713 Saved {p_png}")

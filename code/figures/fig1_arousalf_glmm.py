@@ -292,6 +292,12 @@ def main(save=True, show=True):
 
     # Load trials (same parquet 1_arousal_glmm.R reads) — descriptive bars/dots only
     df_trials = pd.read_parquet(DATA_PATH)
+    # Cohort is a READ-TIME filter (config.select_cohort / DISCO_COHORT); without it
+    # the figure's n is whatever the staged input last held.
+    _n0 = len(df_trials)
+    df_trials = _cfg.select_cohort_by(df_trials, "animal", "session")
+    print(f"[cohort] {_cfg.describe().splitlines()[0]}")
+    print(f"[cohort] df_trials {_n0:,} -> {len(df_trials):,} rows")
     df_trials = df_trials[df_trials["stimulus"].isin(STIMULI)].copy()
     df_nr = df_trials[df_trials["state"].isin(STATE_ORDER)].copy()
     animals = sorted(df_trials["animal"].unique())

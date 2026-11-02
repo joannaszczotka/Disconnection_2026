@@ -210,6 +210,12 @@ def main():
                            f"Run 8_unit_classes_glmm.R first.")
 
     pop = pd.read_csv(DATA_PATH)
+    # Cohort is a READ-TIME filter (config.select_cohort / DISCO_COHORT); without it
+    # the figure's n is whatever the staged input last held.
+    _n0 = len(pop)
+    pop = _cfg.select_cohort_by(pop, "subject", "experiment")
+    print(f"[cohort] {_cfg.describe().splitlines()[0]}")
+    print(f"[cohort] popclass_data {_n0:,} -> {len(pop):,} rows")
     contrasts = pd.read_csv(CONTRASTS_PATH)
     print(f"Pop data:  {len(pop)} rows")
     print(f"Contrasts: {len(contrasts)} rows, "

@@ -37,8 +37,13 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code")); import config as _cfg  # variant-aware paths
 DATA_DIR = _cfg.PROCESSED
 PSTH_CACHE = _cfg.PSTH_CACHE
+# Artifact-AWARE. An earlier fix pointed this at SHARED_PROCESSED on the belief that a
+# spike-band mask could not reach the LF band. Measurement disproved that: the transient is
+# in the bipolar evoked LFP too, so there is now a corrected product written by
+# preprocessing/mask_lfp_artifact.py and this must follow DISCO_ARTIFACT like everything
+# else. Under raw, PROCESSED == SHARED_PROCESSED, so the published figure is unchanged.
 LFP_PATH = DATA_DIR / "evoked_lfps.parquet"
-RESPONDERS_PATH = DATA_DIR / "df_responders.parquet"
+RESPONDERS_PATH = DATA_DIR / "df_responders.parquet"   # artifact-aware, must NOT be shared
 FIG_DIR = _cfg.FIG_DIR
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -133,6 +138,12 @@ def load_responder_keys(stims_norm):
                  from the non-responder grey trace, so grey = truly neither.
     """
     r = pd.read_parquet(RESPONDERS_PATH)
+    # Cohort is a READ-TIME filter (config.select_cohort / DISCO_COHORT); without it
+    # the figure's n is whatever the staged input last held.
+    _n0 = len(r)
+    r = _cfg.select_cohort(r)
+    print(f"[cohort] {_cfg.describe().splitlines()[0]}")
+    print(f"[cohort] df_responders {_n0:,} -> {len(r):,} rows")
     r["state"] = _nst(r["state"])
     r["stimulus"] = _ns(r["stimulus"])
     r = r[r["state"].isin(STATES) & r["stimulus"].isin(list(stims_norm))]
@@ -162,6 +173,12 @@ def load_lfp_aggregated():
         ])
 
     lfp = pd.read_parquet(LFP_PATH)
+    # Cohort is a READ-TIME filter (config.select_cohort / DISCO_COHORT); without it
+    # the figure's n is whatever the staged input last held.
+    _n0 = len(lfp)
+    lfp = _cfg.select_cohort(lfp, session_col="file_id")
+    print(f"[cohort] {_cfg.describe().splitlines()[0]}")
+    print(f"[cohort] evoked_lfps {_n0:,} -> {len(lfp):,} rows")
     if "readout" in lfp.columns:
         lfp = lfp[lfp["readout"] == LFP_READOUT].copy()
     lfp = lfp[(lfp["time"] >= XLIM[0]) & (lfp["time"] <= XLIM[1])].copy()
