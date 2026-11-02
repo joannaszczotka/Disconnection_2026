@@ -159,6 +159,18 @@ for (oc in c("AUROC", "dprime")) {
 }
 
 # ── part 2: does crowding predict the REM loss? ────────────────────────────
+# Panel B must see the SAME d' as panel A. Until 2026-11-02 the SD floor and the
+# winsorisation above were applied to `long` only, so this fit ran on raw dR/dW, where
+# dW reaches 3.9e6. z(dW) was then a near-constant -- 99.7% of rows inside |z| = 0.1 --
+# and the wake-discriminability covariate did no work at all. That covariate is in the
+# model precisely so C cannot stand in for wake responsiveness, so its collapse made the
+# reported C slope unadjusted while it was presented as adjusted. Same mask, same bounds
+# as panel A, so the two panels are on identical footing rather than merely similar.
+d$dR[.bad] <- NA_real_; d$dW[.bad] <- NA_real_
+d$dR <- pmin(pmax(d$dR, .lo), .hi); d$dW <- pmin(pmax(d$dW, .lo), .hi)
+cat(sprintf("  panel B d': %d rows floored out, winsorised to [%.2f, %.2f]\n",
+            sum(.bad), .lo, .hi))
+
 d <- d[d$in_crowding == 1, ]      # C >= 0, for the reason in the staging script
 cat(sprintf("  crowding subset: %d of %d rows\n", nrow(d), .n0))
 for (sp in list(list(y = "aR", w = "aW", lab = "AUROC"),
