@@ -47,14 +47,16 @@ KEY = ["subject_expt_probe", "stimulus", "state", "trial_idx"]
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--detector", default="quantile_fixed")
+    ap.add_argument("--detector", default="oo_threshold_v4")
     ap.add_argument("--lo", type=float, default=0.0, help="window start, ms")
     ap.add_argument("--hi", type=float, default=600.0, help="window end, ms")
     ap.add_argument("--variant", default="off0600")
     ap.add_argument("--psth-dir", default="/Volumes/npx_nfs/shared_s3/disco-per-cl/psths")
     args = ap.parse_args()
 
-    src = Path(args.psth_dir) / f"off_truncation_aligned__{args.detector}_v2"
+    # --detector takes the full suffix, e.g. "oo_threshold_v4" or "quantile_fixed_v3";
+    # the run version is part of the name, not appended here.
+    src = Path(args.psth_dir) / f"off_truncation_aligned__{args.detector}"
     per_trial = pd.read_csv(src / "per_trial.csv")
     per_off   = pd.read_csv(src / "per_off.csv")
     print(f"  source   {src.name}")
@@ -82,6 +84,42 @@ def main():
     out["first_off_onset_ms"] = out["first_off_onset_ms_win"]
     out = out.drop(columns=["first_off_onset_ms_win"])
 
+    # ── stratum: the full picture of where this trial's OFFs sit ────────────
+    # The legacy has_truncating_off/first_off_onset_ms pair cannot express the two
+    # distinctions that matter: a trial with NO OFF at all vs one whose OFFs merely fall
+    # outside the window (only 4-20% of the "no OFF" reference is genuinely clean), and
+    # an OFF that has released before the response vs one still covering it (+2.23 Hz vs
+    # -0.52 Hz in NREM -- opposite signs, currently pooled).
+    RESP_LO = 50.0                                   # start of the response window
+    o = per_off
+    def _f(sub, name):
+        return sub.drop_duplicates(KEY).assign(**{name: True})[KEY + [name]]
+    marks = [
+        _f(o[o.ongoing_at_stim & (o.offset_ms <  RESP_LO)], "_released"),
+        _f(o[o.ongoing_at_stim & (o.offset_ms >= RESP_LO)], "_spanning"),
+        _f(o[(~o.ongoing_at_stim) & (o.onset_ms >= 0) & (o.onset_ms < RESP_LO)], "_on0_50"),
+        _f(o[(~o.ongoing_at_stim) & (o.onset_ms >= RESP_LO) & (o.onset_ms < 200)], "_on50_200"),
+        _f(o[(~o.ongoing_at_stim) & (o.onset_ms >= 200)], "_post"),
+        _f(o[o.offset_ms <= 0], "_pre"),
+    ]
+    for m in marks:
+        out = out.merge(m, on=KEY, how="left")
+    FLAGS = ["_released","_spanning","_on0_50","_on50_200","_post","_pre"]
+    for c in FLAGS:
+        out[c] = out[c].fillna(False).astype(bool)
+    # Order matters: a trial can carry several, and the earliest-acting OFF is the one
+    # that determines what the response could do.
+    out["stratum"] = np.select(
+        [out.n_offs_total == 0, out._spanning, out._released,
+         out._on0_50, out._on50_200, out._post, out._pre],
+        ["clean", "at_onset_spanning", "at_onset_released",
+         "onset_0_50", "onset_50_200", "onset_post200", "pre_only"],
+        default="other")
+    out = out.drop(columns=FLAGS)
+    print("\n  stratum (NREM):")
+    _n = out[out.state == "N"].drop_duplicates(KEY)
+    print(_n.stratum.value_counts().to_string().replace("\n", "\n    ").rjust(4))
+
     print(f"\n  window {args.lo:.0f}-{args.hi:.0f} ms, ongoing-at-stim held out separately:")
     t = out.groupby("state").agg(
         n=("has_truncating_off", "size"),
@@ -91,7 +129,10 @@ def main():
     print(t.round(1).to_string())
 
     # ── stage ────────────────────────────────────────────────────────────
-    rs = _cfg.REPO / "data" / "r_stats"
+    # _cfg.R_STATS, not REPO/"data"/"r_stats": the hardcoded form ignores DISCO_ARTIFACT,
+    # so a masked restage would have written over the PUBLISHED raw staging. Under
+    # DISCO_ARTIFACT=raw this resolves to the identical path.
+    rs = _cfg.R_STATS
     dst = rs / args.variant / "off_lmm" / "inputs"
     (dst / "off_truncation_aligned").mkdir(parents=True, exist_ok=True)
     out.to_csv(dst / "off_truncation_aligned" / "per_trial.csv", index=False)

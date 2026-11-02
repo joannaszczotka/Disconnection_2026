@@ -70,8 +70,10 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "code"))
 import config as _cfg
 
-PSTH_DIR     = Path(os.environ.get("DISCO_PSTH_DIR",
-                                   "/Volumes/npx_nfs/shared_s3/disco-per-cl/psths"))
+# Was hardcoded to the RAW psths tree, which silently pinned this control to raw data
+# even under DISCO_ARTIFACT=masked (found 2026-10-28). Resolve through config so the
+# artifact switch reaches the inputs AND the output dir.
+PSTH_DIR     = Path(os.environ.get("DISCO_PSTH_DIR", _cfg.PSTH_DIR))
 CORTEX_CACHE = Path(os.environ.get("DISCO_CORTEX_CACHE",
                                    _cfg.PSTH_CACHE / "cortex"))
 KR_GLOB      = str(PSTH_DIR / "*_perCL_trials.parquet")
@@ -98,11 +100,28 @@ YVAR_AVG, YVAR_KR = "fr_bs", "fr_hz"
 KR_USECOLS = ["trial_time", "cluster_ids", "bin_time", "state",
               "stimulus", "fr_hz", "region_base"]
 
+# match_trials added 2026-10-28. R3.7 (iii) is answered by `shuffle_units`, but that
+# answer exposed a second question: the chance level falls as more trials are averaged
+# into the curve, and REM curves average ~10 trials against ~87 in wake, so the three
+# states are not being compared against the same null. Selecting cells by trial count
+# cannot fix it -- wake's MINIMUM is 13 trials while REM's MEDIAN is 10, so only 5 of
+# 551 wake cells fall in REM's range. The fix has to be subsampling: draw MATCH_N trials
+# from every cell and recompute, so each state's statistic rests on the same n by
+# construction. Cells already at or below MATCH_N are used whole.
+#
+# MATCH_REPS independent draws are averaged, because a single draw of 10 from 87 is
+# itself noisy and would add variance of its own to the comparison.
+MATCH_N = int(os.environ.get("DISCO_COSCTRL_MATCH_N", "10"))
+MATCH_REPS = int(os.environ.get("DISCO_COSCTRL_MATCH_REPS", "5"))
+
 VARIANTS = ["observed", "shuffle_units", "phase_random",
-            "base_100", "base_50", "base_none", "drop_phasic"]
+            "base_100", "base_50", "base_none", "drop_phasic",
+            "match_trials", "match_shuffle"]
 BASE_FOR = {"observed": BASE_WIN, "shuffle_units": BASE_WIN, "phase_random": BASE_WIN,
             "base_100": (-0.100, 0.0), "base_50": (-0.050, 0.0), "base_none": None,
-            "drop_phasic": BASE_WIN}
+            "drop_phasic": BASE_WIN,
+            # its own chance level, so the MARGIN can be read at matched n too
+            "match_trials": BASE_WIN, "match_shuffle": BASE_WIN}
 
 _SH = os.environ.get("DISCO_COSCTRL_SHARD")
 SHARD_I, SHARD_N = (int(x) for x in _SH.split("/")) if _SH else (0, 1)
@@ -222,7 +241,7 @@ def peaks_for_group(trial_df, bin_times, tmpl_info, rng, phasic_times):
             keep_tr = ~np.isin(trials, phasic_times)
             if keep_tr.sum() < MIN_TRIALS:
                 continue
-        if var == "shuffle_units":
+        if var in ("shuffle_units", "match_shuffle"):
             tv = tmpl_full[rng.permutation(len(tmpl_full))]
         elif var == "phase_random":
             Xv = phase_randomise(X, rng)
@@ -233,6 +252,21 @@ def peaks_for_group(trial_df, bin_times, tmpl_info, rng, phasic_times):
             if bidx.sum() == 0:
                 continue
             Xv = Xv - Xv[:, :, bidx].mean(axis=2, keepdims=True)
+
+        if var in ("match_trials", "match_shuffle"):
+            # subsample to MATCH_N trials, MATCH_REPS times, and average the peaks
+            idx_all = np.where(keep_tr)[0]
+            if len(idx_all) < MIN_TRIALS:
+                continue
+            peaks = []
+            for _rep in range(MATCH_REPS):
+                sel = (idx_all if len(idx_all) <= MATCH_N
+                       else rng.choice(idx_all, MATCH_N, replace=False))
+                cv = np.stack([safe_cosine(tv, Xv[:, k, resp_idx]) for k in sel])
+                peaks.append(float(np.nanmax(np.nanmean(cv, axis=0))))
+            out[var] = (float(np.mean(peaks)),
+                        int(min(len(idx_all), MATCH_N)), int(len(tv)))
+            continue
 
         curves = np.stack([safe_cosine(tv, Xv[:, k, resp_idx])
                            for k in np.where(keep_tr)[0]])
@@ -316,7 +350,9 @@ def main():
     todo = [f for f in files if _sep_of(Path(f).name) not in done]
     if args.limit:
         todo = todo[:args.limit]
+    print(f"  {_cfg.describe().splitlines()[0]}")
     print(f"  cortex cache: {CORTEX_CACHE}")
+    print(f"  kr/out tree : {PSTH_DIR}")
     print(f"  worker {SHARD_I}/{SHARD_N}: {len(todo)} probes to do")
 
     pt_lookup = load_phasic_lookup()
