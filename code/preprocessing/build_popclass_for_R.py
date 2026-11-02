@@ -24,17 +24,21 @@ from pathlib import Path
 
 import pandas as pd
 
+import sys as _sys; from pathlib import Path as _P
+_sys.path.insert(0, str(_P(__file__).resolve().parents[1]))   # put code/ on path
+from config import PSTH_DIR, PSTH_SIBLINGS, R_STATS   # DISCO_ARTIFACT switches these
+
 # ─── Paths ──────────────────────────────────────────────────────────────────
 DATA_ROOT = Path(os.environ.get("DISCOFLOW_DATA_ROOT", "/Volumes/npx_nfs/shared_s3"))
 POPCLASS_DIR = Path(os.environ.get(
     "POPCLASS_DIR",
-    DATA_ROOT / "disco-per-cl" / "psths" / "population_classes_v14_200ms_per_trial",
+    PSTH_DIR / "population_classes_v14_200ms_per_trial",
 ))
 INPUT_AGG    = POPCLASS_DIR / "aggregate.csv"
 INPUT_NEURON = POPCLASS_DIR / "per_neuron.parquet"
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-OUTPUT_DIR = REPO_ROOT / "data" / "r_stats" / "popclass"
+OUTPUT_DIR = R_STATS / "popclass"
 OUT_AGG    = OUTPUT_DIR / "popclass_data.csv"
 OUT_NEURON = OUTPUT_DIR / "popclass_neuron_data.csv"
 

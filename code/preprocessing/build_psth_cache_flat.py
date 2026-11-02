@@ -5,7 +5,7 @@ Flat psth_cache parquet -> revision/outputs/psth_cache.parquet
 Recovered producer. This file had NO script on disk (written from an inline session
 heredoc on 2026-08-31, i.e. PRE stim-time fix) yet it is read by
 `Disconnection/notebooks/{mechanisms,rem_dprime,rem_signal_detection_heatmaps}.ipynb`
-and by `code/figures/{figS2_incr_decrFR,figS8_spontaneousFRtables}.py`.
+and by `code/figures/{figS3_incr_decrFR,figS9b_spontaneousFRtables}.py`.
 
 It is NOT the same artifact as `data/processed/psth_cache/` (the sharded per-tier cache
 built by build_psth_cache.py). Differences that matter:
@@ -26,12 +26,16 @@ Source is the POST-fix per-CL avg parquets written by prep_PSTHs.py.
 Run:  OMP_NUM_THREADS=4 nice -n 10 python code/preprocessing/build_psth_cache_flat.py
 """
 from pathlib import Path
-import sys, glob, json, time
+import os, sys, glob, json, time
 import pandas as pd
 
+import sys as _sys; from pathlib import Path as _P
+_sys.path.insert(0, str(_P(__file__).resolve().parents[1]))   # put code/ on path
+from config import PSTH_DIR, PSTH_SIBLINGS, REVISION_OUT   # DISCO_ARTIFACT switches these
+
 DATA_ROOT = Path("/Volumes/npx_nfs/shared_s3")
-PSTH_DIR  = DATA_ROOT / "disco-per-cl" / "psths"
-OUT_DIR   = Path(__file__).resolve().parents[3] / "revision" / "outputs"
+
+OUT_DIR   = REVISION_OUT
 OUT_PQ    = OUT_DIR / "psth_cache.parquet"
 MANIFEST  = OUT_DIR / "psth_cache.manifest.json"
 
@@ -64,20 +68,32 @@ def main():
     log(f"flattening {len(files)} post-fix per-CL avg parquets")
     log(f"  states {STATES} | bin_time [{BIN_LO}, {BIN_HI})")
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    parts, failed, skipped, t0 = [], [], [], time.time()
-    for i, fp in enumerate(files, 1):
-        name = Path(fp).name
-        try:
-            d = one_probe(fp)
-            if d is None:
-                skipped.append(name)
-            else:
-                parts.append(d)
+    # Map/reduce: one_probe() is independent per file, so the reads and filtering
+    # parallelise; only the concat and the single write stay in the parent. Arithmetic
+    # is unchanged -- the parts are re-sorted by filename below so the concatenation
+    # order matches the serial run exactly.
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+    WORKERS = int(os.environ.get("DISCO_FLAT_WORKERS", 16))
+    parts_by_name, failed, skipped, t0 = {}, [], [], time.time()
+    log(f"  {WORKERS} workers")
+    with ProcessPoolExecutor(max_workers=WORKERS) as ex:
+        futs = {ex.submit(one_probe, fp): Path(fp).name for fp in files}
+        for i, fut in enumerate(as_completed(futs), 1):
+            name = futs[fut]
+            try:
+                d = fut.result()
+                if d is None:
+                    skipped.append(name)
+                else:
+                    parts_by_name[name] = d
+            except Exception as e:
+                failed.append((name, repr(e))); log(f"  !! {name}: {e!r}")
             if i % 25 == 0 or i == len(files):
-                log(f"  [{i:>3}/{len(files)}] {sum(len(p) for p in parts):>12,} rows "
+                log(f"  [{i:>3}/{len(files)}] "
+                    f"{sum(len(p) for p in parts_by_name.values()):>12,} rows "
                     f"({time.time()-t0:.0f}s)")
-        except Exception as e:
-            failed.append((name, repr(e))); log(f"  !! {name}: {e!r}")
+    # deterministic order, independent of completion order
+    parts = [parts_by_name[n] for n in sorted(parts_by_name)]
     if not parts:
         log("FATAL: nothing collected"); return 1
     df = pd.concat(parts, ignore_index=True)

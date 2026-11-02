@@ -17,10 +17,15 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+import sys as _sys; from pathlib import Path as _P
+_sys.path.insert(0, str(_P(__file__).resolve().parents[1]))   # put code/ on path
+from config import R_STATS, PSTH_CACHE        # DISCO_ARTIFACT switches these
+
 REPO_ROOT  = Path(__file__).resolve().parents[2]
-PSTH_CACHE = REPO_ROOT / "data" / "processed" / "psth_cache"
+# PSTH_CACHE now comes from config (artifact-aware). Hardcoded, a masked run read the
+# RAW cache. Under DISCO_ARTIFACT=raw it resolves to the same path as before.
 FSI_PATH   = REPO_ROOT / "data" / "processed" / "fsi_clusters.json"
-OUT_PATH   = REPO_ROOT / "data" / "r_stats" / "baseline_fr.csv"
+OUT_PATH   = R_STATS / "baseline_fr.csv"
 
 STATE_ORDER = ["W", "N", "R"]
 MIN_INSERTIONS, MIN_CLUSTERS = 3, 20

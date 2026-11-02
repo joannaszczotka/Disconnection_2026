@@ -37,7 +37,9 @@ DATA_ROOT = Path(os.environ.get(
     "DISCOFLOW_DATA_ROOT",
     "/Volumes/npx_nfs/shared_s3",
 ))
-PSTH_DIR = DATA_ROOT / "disco-per-cl" / "psths"
+import sys as _sys; from pathlib import Path as _P
+_sys.path.insert(0, str(_P(__file__).resolve().parents[1]))   # put code/ on path
+from config import PSTH_DIR, PSTH_SIBLINGS, PROCESSED   # DISCO_ARTIFACT switches these
 # ── responder variant selection ───────────────────────────────────────────────
 # detect_responders.py writes one lookup per variant, suffixed the same way:
 #   DISCO_SIGNAL = fr_hz (default) | spike_count      -> "" | "_raw"
@@ -52,7 +54,7 @@ RESPONDERS_PQ = PSTH_DIR / f"unified_responder_lookup{_SUFFIX}.parquet"
 AVG_GLOB = str(PSTH_DIR / "*_perCL_avg.parquet")
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-OUTPUT_PATH = REPO_ROOT / "data" / "processed" / f"df_responders{_SUFFIX}.parquet"
+OUTPUT_PATH = PROCESSED / f"df_responders{_SUFFIX}.parquet"
 
 import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code"))   # noqa: E402
 import cohort                                                      # noqa: E402

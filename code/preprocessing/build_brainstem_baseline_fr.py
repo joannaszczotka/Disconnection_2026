@@ -45,9 +45,12 @@ import cohort                                                    # noqa: E402
 from regions import BRAINSTEM_SET                                # noqa: E402
 
 DATA_ROOT = Path(os.environ.get("DISCOFLOW_DATA_ROOT", "/Volumes/npx_nfs/shared_s3"))
-PSTH_DIR  = DATA_ROOT / "disco-per-cl" / "psths"
+
+import sys as _sys; from pathlib import Path as _P
+_sys.path.insert(0, str(_P(__file__).resolve().parents[1]))   # put code/ on path
+from config import PSTH_DIR, PSTH_SIBLINGS, REVISION_OUT   # DISCO_ARTIFACT switches these
 AVG_GLOB  = str(PSTH_DIR / "*_perCL_avg.parquet")
-OUT_DIR   = REPO_ROOT.parent / "revision" / "outputs"
+OUT_DIR   = REVISION_OUT
 OUT_PATH  = OUT_DIR / "brainstem_baseline_fr.parquet"
 META_PATH = OUT_DIR / "brainstem_baseline_fr.meta.json"
 

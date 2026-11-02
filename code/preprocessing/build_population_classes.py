@@ -40,14 +40,19 @@ EARLY_END_MS = float(os.environ.get("DISCO_EARLY_END_MS", "100"))
 # Default output dir keeps its historical name at 100 ms so existing figure scripts and
 # r_stats inputs resolve unchanged; any other boundary gets its own directory so a sweep
 # can never overwrite the reference run.
-_DEFAULT_OUT = ("/Volumes/npx_nfs/shared_s3/disco-per-cl/psths/"
+import sys as _sys; from pathlib import Path as _P
+_sys.path.insert(0, str(_P(__file__).resolve().parents[1]))   # put code/ on path
+import config as _cfg            # artifact_bins()
+from config import PSTH_DIR, PSTH_SIBLINGS                    # DISCO_ARTIFACT switches this
+
+_DEFAULT_OUT = (str(PSTH_DIR) + "/"
                 "population_classes_v14_200ms_per_trial/" if EARLY_END_MS == 100 else
-                "/Volumes/npx_nfs/shared_s3/disco-per-cl/psths/"
+                str(PSTH_DIR) + "/"
                 f"population_classes_v14_200ms_per_trial_early{int(EARLY_END_MS)}ms/")
 OUT_DIR = os.environ.get("OUT_DIR", _DEFAULT_OUT)
 os.makedirs(OUT_DIR, exist_ok=True)
 
-DATA_DIR = "/Volumes/npx_nfs/shared_s3/disco-per-cl/psths/"
+DATA_DIR = str(PSTH_DIR) + "/"
 
 OUT_AGG_PATH    = os.path.join(OUT_DIR, "aggregate.csv")
 OUT_PT_PATH     = os.path.join(OUT_DIR, "per_trial.csv")
@@ -264,6 +269,7 @@ def process_probe(csv_path):
                     bi = t2i.get(round(float(row.bin_time), 6))
                     if ui is not None and ti is not None and bi is not None:
                         tensor[ui, ti, bi] = float(row.fr_hz)
+                _art_resp = _cfg.artifact_bins(stimulus, bt[idx_resp])
                 nan_frac = np.isnan(tensor).mean(axis=(1, 2))
                 if (nan_frac < 0.20).sum() < MIN_UNITS: continue
                 tensor = np.nan_to_num(tensor, nan=0.0)
@@ -283,6 +289,14 @@ def process_probe(csv_path):
 
                         above_ong = trace[:, idx_ong_run] > thr[:, None]
                         above = trace[:, idx_resp] > thr[:, None]
+                        # Stimulus-offset mask: fr_hz there is an estimate, so a unit is
+                        # not counted active on the strength of those bins. idx_resp ends
+                        # at 200 ms so only the 197.5 ms bin is affected, at the very edge
+                        # of the window -- classify()'s run-length sees a boundary gap,
+                        # not a hole mid-run. idx_ong_run (-200..100 ms) and idx_base
+                        # (-1000..0 ms) are entirely before the mask and untouched.
+                        if _art_resp.any():
+                            above[:, _art_resp] = False
                         active = np.any(above, axis=1)
                         n_active = active.sum()
                         if n_active < MIN_ACTIVE: continue

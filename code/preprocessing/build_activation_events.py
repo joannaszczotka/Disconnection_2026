@@ -45,11 +45,15 @@ import os, sys, glob, json, re, time
 import numpy as np
 import pandas as pd
 
+import sys as _sys; from pathlib import Path as _P
+_sys.path.insert(0, str(_P(__file__).resolve().parents[1]))   # put code/ on path
+from config import PSTH_DIR, PSTH_SIBLINGS, REVISION_OUT   # DISCO_ARTIFACT switches these
+
 DATA_ROOT = Path("/Volumes/npx_nfs/shared_s3")
-PSTH_DIR  = DATA_ROOT / "disco-per-cl" / "psths"
+
 # parents[2] is Disconnection/, which created a stray Disconnection/revision/.
 # The real revision tree is a SIBLING of Disconnection, i.e. parents[3].
-OUT_DIR   = Path(__file__).resolve().parents[3] / "revision" / "outputs" / "activation_events"
+OUT_DIR   = REVISION_OUT / "activation_events"
 STATES    = ["W", "N", "R"]
 EXCLUDE_STIMS   = {"movie", "usv"}
 CORTEX_BASES = {"VISp","VISpm","VISa","VISam","VISl","SSp","SSs","MOp","MOs","AUD",

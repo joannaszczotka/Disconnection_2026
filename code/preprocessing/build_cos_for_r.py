@@ -25,14 +25,17 @@ import pandas as pd
 # ─── Paths ──────────────────────────────────────────────────────────────────
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DATA_ROOT = Path(os.environ.get("DISCOFLOW_DATA_ROOT", "/Volumes/npx_nfs/shared_s3"))
-PSTH_DIR = DATA_ROOT / "disco-per-cl" / "psths"
 
+
+import sys as _sys; from pathlib import Path as _P
+_sys.path.insert(0, str(_P(__file__).resolve().parents[1]))   # put code/ on path
+from config import PSTH_DIR, PSTH_SIBLINGS, R_STATS   # DISCO_ARTIFACT switches these
 WS_CURVES = PSTH_DIR / "cosine_hybrid" / "cosine_curves.csv"
 WS_TIME = PSTH_DIR / "cosine_hybrid" / "time_grid.csv"
 WT_CURVES = PSTH_DIR / "cosine_wake_template_crossstate" / "cosine_curves.csv"
 WT_TIME = PSTH_DIR / "cosine_wake_template_crossstate" / "time_grid.csv"
 
-OUT_DIR = REPO_ROOT / "data" / "r_stats" / "cosine"
+OUT_DIR = R_STATS / "cosine"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 OUT_SUMMARY = OUT_DIR / "cosine_summary.csv"
 OUT_LONG = OUT_DIR / "cosine_curves_long.csv"

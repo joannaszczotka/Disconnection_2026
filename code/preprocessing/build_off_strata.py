@@ -64,7 +64,7 @@ probes=218, published = the frozen 24, probes=179). It previously did neither.
 Outputs: <psths>/off_truncation_aligned__<detector>/{per_trial,time_courses,time_grid}.csv
 Each detector writes its own directory so arms can be compared side by side; point the
 consumers at whichever wins code/qc/compare_off_detectors.py.
-Consumed by: figS18b_cos_by_OFF_onset.py, figS19_OFFonset_popclass.py,
+Consumed by: figS19b_cos_by_OFF_onset.py, figS20_OFFonset_popclass.py,
              11_OFF_class_BH_slope_lmm.R  (staged into data/r_stats/off_lmm/inputs/)
 
 NOTE: depends on stimulus times, so it MUST be re-run after the stim-time correction.
@@ -80,7 +80,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # put code/ on sy
 import config as _cfg                                          # noqa: E402
 
 # ── Paths ─────────────────────────────────────────────────────────────────
-PSTH_DIR = Path("/Volumes/npx_nfs/shared_s3/disco-per-cl/psths")
+import sys as _sys; from pathlib import Path as _P
+_sys.path.insert(0, str(_P(__file__).resolve().parents[1]))   # put code/ on path
+from config import PSTH_DIR, PSTH_SIBLINGS                    # DISCO_ARTIFACT switches this
 KR_GLOB  = str(PSTH_DIR / "*_perCL_trials.parquet")   # was *_perCL_kr.csv
 DETECTOR = os.environ.get("DISCO_OFF_DETECTOR", "quantile_fixed")
 _VALID = ("quantile_pertrial", "quantile_fixed", "oo_threshold")
@@ -197,9 +199,26 @@ def _runs_from_mask(mask):
     return runs
 
 
-def active_fraction(trial_mat):
-    """Smoothed fraction of units above ACTIVE_FR_THRESH_HZ, per bin."""
-    return smooth_1d((trial_mat > ACTIVE_FR_THRESH_HZ).mean(axis=0), SMOOTH_BINS)
+def active_fraction(trial_mat, masked_bins=None):
+    """Smoothed fraction of units above ACTIVE_FR_THRESH_HZ, per bin.
+
+    masked_bins marks the stimulus-offset artifact window (mask_offset_artifact.py),
+    which is NaN in every unit and trial. `NaN > thresh` is False, so left alone those
+    bins read as SILENCE and the detector manufactures an OFF — verified: click OFF
+    onsets piled up 3-4x at 185-195 ms and vanished at 210-230, while flash stayed flat.
+    OFF_GAP_BINS (2) is too narrow to bridge a 5-bin mask, so bridging cannot save it.
+
+    Instead the fraction is linearly interpolated across the masked bins, BEFORE
+    smoothing so the zeros never leak into neighbours. A genuine OFF spanning the window
+    stays OFF (both sides low), a non-OFF stays non-OFF (both sides high): the detector
+    neither invents nor splits an OFF over bins we deliberately removed."""
+    frac = (trial_mat > ACTIVE_FR_THRESH_HZ).mean(axis=0)
+    if masked_bins is not None and masked_bins.any() and (~masked_bins).sum() >= 2:
+        idx = np.arange(len(frac))
+        good = ~masked_bins
+        frac = frac.copy()
+        frac[masked_bins] = np.interp(idx[masked_bins], idx[good], frac[good])
+    return smooth_1d(frac, SMOOTH_BINS)
 
 
 # ── Detectors ─────────────────────────────────────────────────────────────
@@ -284,7 +303,13 @@ class OOThreshold:
             return out
         res = res[res["state"] == "off"]
         for _, r in res.iterrows():
-            ti = int(np.searchsorted(trials, r.start_time, side="right") - 1)
+            # Assign each OFF to the trial whose WINDOW contains it. Searching `trials`
+            # (the stimulus times) was wrong: every window starts at trials[i]+lo, i.e.
+            # ~1 s BEFORE its own stimulus, so an OFF beginning pre-stimulus has
+            # start_time < trials[i], landed on trial i-1, and was then silently dropped
+            # by the rel_s >= hi guard below. That removed EVERY pre-stimulus OFF --
+            # measured: onsets began at +2.5 ms and ongoing_at_stim was 0 everywhere.
+            ti = int(np.searchsorted(trials + lo, r.start_time, side="right") - 1)
             if ti < 0 or ti >= n_tr:
                 continue
             rel_s, rel_e = r.start_time - trials[ti], r.end_time - trials[ti]
@@ -336,7 +361,7 @@ if TGRID is not None:
 
 # ── Assembly ──────────────────────────────────────────────────────────────
 # DISCO_OFF_ASSEMBLE=1 concatenates the per-probe shards into the canonical CSVs.
-# per_trial.csv is the contract: figS18b_cos_by_OFF_onset.py, figS19_OFFonset_popclass.py
+# per_trial.csv is the contract: figS19b_cos_by_OFF_onset.py, figS20_OFFonset_popclass.py
 # and 11_OFF_class_BH_slope_lmm.R all read <psths>/off_truncation_aligned/per_trial.csv.
 if os.environ.get("DISCO_OFF_ASSEMBLE"):
     import json
@@ -465,20 +490,32 @@ for fi, fpath in enumerate(remaining):
             keep = nan_frac < MAX_NAN_FRAC
             X = X[:, keep, :]
             unit_region_kept = unit_region.iloc[np.where(keep)[0]]
+            # Bins that are NaN in EVERY unit and trial are the deliberately masked
+            # artifact window, not missing data. Record them before zero-filling so
+            # active_fraction can interpolate rather than read them as silence.
+            masked_bins = np.isnan(X).all(axis=(0, 1))
             X = np.nan_to_num(X, nan=0.0)
 
             if X.shape[1] < MIN_UNITS_POOL_OFF:
                 skip_nan += 1; del X; continue
 
-            af = np.vstack([active_fraction(X[ti]) for ti in range(X.shape[0])])
+            af = np.vstack([active_fraction(X[ti], masked_bins)
+                            for ti in range(X.shape[0])])
 
             counts = None
             if DET.needs_counts:
                 kept_ids = units[keep]
                 km = np.isin(grp["cluster_ids"].to_numpy(), kept_ids)
                 counts = np.zeros((len(trials), len(TGRID)), dtype=np.float64)
-                np.add.at(counts, (ti[km], bi[km]),
-                          grp["spike_count"].to_numpy(dtype=np.float64)[km])
+                sc = grp["spike_count"].to_numpy(dtype=np.float64)[km]
+                np.add.at(counts, (ti[km], bi[km]), np.nan_to_num(sc, nan=0.0))
+                # masked bins carry no counts; interpolate so a counts-based detector
+                # sees the same continuity active_fraction does.
+                if masked_bins.any() and (~masked_bins).sum() >= 2:
+                    gi = np.arange(counts.shape[1]); gd = ~masked_bins
+                    for _t in range(counts.shape[0]):
+                        counts[_t, masked_bins] = np.interp(gi[masked_bins], gi[gd],
+                                                            counts[_t, gd])
 
             # per-region baseline-subtracted population response (detection-independent)
             regions = {}
@@ -492,7 +529,11 @@ for fi, fpath in enumerate(remaining):
 
             recs.append(dict(stim=str(stim), state=str(state), trials=trials,
                              af=af, counts=counts, n_units=int(X.shape[1]),
-                             regions=regions))
+                             regions=regions,
+                             # TGRID bins the stimulus-offset mask covers for THIS
+                             # stimulus, so each emitted OFF can report whether it
+                             # overlaps bins whose active fraction was interpolated.
+                             art_bins=_cfg.artifact_bins(str(stim), TGRID)))
             del X
             gc.collect()
 
@@ -535,6 +576,13 @@ for fi, fpath in enumerate(remaining):
                         off_idx=int(oi),
                         onset_ms=on_ms, offset_ms=off_ms, duration_ms=off_ms - on_ms,
                         in_post_stim_win=bool(bin_lo <= sb < bin_hi),
+                        # True when this OFF overlaps the stimulus-offset mask, where the
+                        # active fraction was interpolated rather than measured. The event
+                        # is kept -- excluding the bins would split OFFs into sub-threshold
+                        # fragments and silently delete real ones -- but its onset/offset
+                        # can be uncertain by up to the mask width (25 ms), so downstream
+                        # can drop these as a sensitivity check.
+                        spans_artifact=bool(rec["art_bins"][sb:max(eb, sb + 1)].any()),
                         ongoing_at_stim=bool(sb < np.searchsorted(TGRID, 0.0) <= eb),
                         n_units_pool=rec["n_units"],
                         base_af=float(base_af[ti]),
@@ -587,6 +635,14 @@ for fi, fpath in enumerate(remaining):
             pd.DataFrame(tc_rows).to_parquet(
                 SHARD_TC / f"{sep}.parquet", compression="zstd", index=False)
         if per_off_rows:
+            # Fail loudly if an arm reports nothing pre-stimulus: that is not a quirk,
+            # it is a trial-assignment bug (see OOThreshold.detect).
+            _on = np.array([r["onset_ms"] for r in per_off_rows])
+            if len(_on) > 200 and (_on < 0).sum() == 0:
+                raise RuntimeError(
+                    f"{sep}: {len(_on)} OFFs, none before the stimulus "
+                    f"(onsets {_on.min():.1f}..{_on.max():.1f} ms) -- "
+                    f"detector {DETECTOR} is dropping pre-stimulus OFFs")
             pd.DataFrame(per_off_rows).to_parquet(
                 SHARD_OFF / f"{sep}.parquet", compression="zstd", index=False)
         if not per_trial_rows:

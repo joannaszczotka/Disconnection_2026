@@ -43,7 +43,9 @@ DATA_ROOT = Path(os.environ.get(
     "DISCOFLOW_DATA_ROOT",
     "/Volumes/npx_nfs/shared_s3",
 ))
-PSTH_DIR = DATA_ROOT / "disco-per-cl" / "psths"
+import sys as _sys; from pathlib import Path as _P
+_sys.path.insert(0, str(_P(__file__).resolve().parents[1]))   # put code/ on path
+from config import PSTH_DIR, PSTH_SIBLINGS, R_STATS   # DISCO_ARTIFACT switches these
 
 # ── responder variant selection ───────────────────────────────────────────────
 # detect_responders.py writes one lookup per variant, suffixed the same way:
@@ -57,10 +59,10 @@ _SUFFIX = ("" if _SIGNAL == "fr_hz" else "_raw") + ("" if _FDR == "bh" else "_no
 
 RESPONDERS_PQ = PSTH_DIR / f"unified_responder_lookup{_SUFFIX}.parquet"
 AVG_GLOB = str(PSTH_DIR / "*_perCL_avg.parquet")
-FSI_PATH = PSTH_DIR / "fsi_clusters.json"
+FSI_PATH = PSTH_SIBLINGS / "fsi_clusters.json"   # static input, not regenerated
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-OUTPUT_DIR = REPO_ROOT / "data" / "r_stats" / "baseline"
+OUTPUT_DIR = R_STATS / "baseline"
 
 # ─── Constants ──────────────────────────────────────────────────────────────
 STATES = ["W", "N", "R", "Arousal from N", "Arousal from R"]   # SUPERSET: keep native arousal states

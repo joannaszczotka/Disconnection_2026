@@ -30,11 +30,26 @@ DATA_ROOT = Path(os.environ.get(
     "DISCOFLOW_DATA_ROOT",
     "/Volumes/npx_nfs/shared_s3",
 ))
-LFP_BASE_DIR = DATA_ROOT / "disco-per-cl" / "psths" / "evoked_lfps_bipolar"
+import sys as _sys; from pathlib import Path as _P
+_sys.path.insert(0, str(_P(__file__).resolve().parents[1]))   # put code/ on path
+from config import PSTH_DIR, PSTH_SIBLINGS, SHARED_PROCESSED   # DISCO_ARTIFACT switches these
+# The per-probe bipolar LFP is produced once, from the LF band, and the spike-band
+# mask does not touch it -- so it is read from PSTH_SIBLINGS (always the raw psths/
+# tree) rather than from PSTH_DIR.
+LFP_BASE_DIR = PSTH_SIBLINGS / "evoked_lfps_bipolar"
 LFP_GLOB = str(LFP_BASE_DIR / "evoked_lfps_*.csv")
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-OUTPUT_PATH = REPO_ROOT / "data" / "processed" / "evoked_lfps.parquet"
+# This is the RAW staging, hence SHARED_PROCESSED rather than PROCESSED.
+#
+# NB "artifact-invariant" was the old justification for that choice and it is WRONG --
+# the solenoid turn-off transient IS present in the bipolar evoked LFP (biphasic at
+# 208 -> 210 ms, significant per-animal in click and puff, flat in flash; bipolar
+# attenuates it to 2-5% of the evoked response but does not remove it). The corrected
+# copy under PROCESSED/artifact_masked/ is made from THIS file by
+# preprocessing/mask_lfp_artifact.py, so the order is: build_lfp_cache -> mask_lfp_artifact.
+# Re-running this script alone leaves the masked copy stale.
+OUTPUT_PATH = SHARED_PROCESSED / "evoked_lfps.parquet"
 
 # ─── Constants ────────────────────────────────────────────────────────────
 STATES = ["W", "N", "R"]

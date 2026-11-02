@@ -44,9 +44,13 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # put code/ on sys.path
 from cohort import SUBJECTS, EXPERIMENTS, rename_stimuli        # noqa: E402
 
+import sys as _sys; from pathlib import Path as _P
+_sys.path.insert(0, str(_P(__file__).resolve().parents[1]))   # put code/ on path
+from config import PROCESSED                    # DISCO_ARTIFACT switches these
+
 DATA_ROOT = Path(os.environ.get("DISCOFLOW_DATA_ROOT", "/Volumes/npx_nfs/shared_s3"))
 REPO_ROOT = Path(__file__).resolve().parents[2]
-OUTPUT_PATH = REPO_ROOT / "data" / "processed" / "df_trials.parquet"
+OUTPUT_PATH = PROCESSED / "df_trials.parquet"
 
 # Sleep states this analysis covers. W is deliberately excluded — the question is arousal
 # FROM sleep, so wake trials have no arousal to measure.

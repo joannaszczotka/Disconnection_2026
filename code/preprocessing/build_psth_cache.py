@@ -48,11 +48,13 @@ DATA_ROOT = Path(os.environ.get(
     "DISCOFLOW_DATA_ROOT",
     "/Volumes/npx_nfs/shared_s3",
 ))
-PSTH_DIR = DATA_ROOT / "disco-per-cl" / "psths"
+import sys as _sys; from pathlib import Path as _P
+_sys.path.insert(0, str(_P(__file__).resolve().parents[1]))   # put code/ on path
+from config import PSTH_DIR, PSTH_SIBLINGS, PSTH_CACHE   # DISCO_ARTIFACT switches these
 AVG_GLOB = str(PSTH_DIR / "*_perCL_avg.parquet")
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-CACHE_DIR = REPO_ROOT / "data" / "processed" / "psth_cache"
+CACHE_DIR = PSTH_CACHE
 
 FORCE_REBUILD = False
 
@@ -116,6 +118,33 @@ SUBCORT_RULES = {
 }
 
 TIERS = {"cortex": CORTEX_RULES, "subcort": SUBCORT_RULES}
+
+# Subcortical FAMILY, one level coarser than region_group. 10_subcx_cos_lmm.R filters on it
+# (THAL_FAMS = Thal_FO/Thal_HO, BS_FAMS = BS), so the cosine producers must emit it: the
+# pre-2026 out-of-repo producer did, the DISCO_COSINE_TIER port did not, and the LMM failed
+# with "'match' requires vector arguments" -- R resolving the absent column to stats::family.
+#
+# Membership is identical to figures/fig3_psth.py FAMILIES, which orders the per-family fig3
+# panels; only the labels differ (fig3 uses filename ids). Verified against the pre-fix
+# product: Thal_FO, Thal_HO and CB match exactly, BG/BS/Other are supersets with no region
+# reassigned. Keep the two in step. Note CUN is BRAINSTEM here, despite sitting under the
+# "thalamus" comment in SUBCORT_RULES above.
+SUBCORT_FAMILIES = {
+    "HPF":     ["CA1", "CA2", "CA3", "DG", "SUB", "POST", "HPF"],
+    "BG":      ["CP", "SNr", "SNc", "LS", "GP", "PAL", "SF"],
+    "Thal_HO": ["LP", "MD", "VAL", "PO", "PF", "CL", "CM", "VM", "LD", "PCN", "PVT", "RT"],
+    "Thal_FO": ["LG", "MG", "VPM", "VPL"],
+    "BS":      ["SC", "MRN", "PAG", "IC", "APN", "VTA", "RN", "NPC", "MB",
+                "PPT", "RPF", "CS", "PRNc", "P", "NOT", "CUN"],
+    "CB":      ["CUL", "CENT", "CB"],
+    "Other":   ["ZI", "LH", "MH"],
+}
+FAMILY_OF = {r: f for f, rs in SUBCORT_FAMILIES.items() for r in rs}
+
+
+def assign_family(region_series):
+    """region_group -> subcortical family, '' where unmapped (cortex regions, blanks)."""
+    return region_series.astype(str).str.strip().map(FAMILY_OF).fillna("")
 
 
 # ─── Region assignment ────────────────────────────────────────────────────

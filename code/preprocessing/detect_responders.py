@@ -22,13 +22,18 @@
 import os, glob, time, gc, sys
 import numpy as np
 import pandas as pd
+import sys as _s; from pathlib import Path as _P
+_s.path.insert(0, str(_P(__file__).resolve().parents[1]))
+import config as _cfg            # artifact_bins(): one definition of the mask
 from scipy.stats import mannwhitneyu
 import warnings
 warnings.filterwarnings('ignore', message='invalid value encountered in sqrt')
 
 # ──────────────── CONFIG ────────────────
-BASE_PATH   = os.environ.get("DISCOFLOW_PSTH_OUT",
-                             "/Volumes/npx_nfs/shared_s3/disco-per-cl/psths")
+import sys as _sys; from pathlib import Path as _P
+_sys.path.insert(0, str(_P(__file__).resolve().parents[1]))   # put code/ on path
+from config import PSTH_DIR, PSTH_SIBLINGS                    # DISCO_ARTIFACT switches this
+BASE_PATH   = os.environ.get("DISCOFLOW_PSTH_OUT", str(PSTH_DIR))
 # Multiple-comparison handling across the 50 response bins.
 #   "bh"   Benjamini-Hochberg FDR at Q_BH, then the run-length filter  (published)
 #   "none" raw p < ALPHA, then the run-length filter                   (comparison)
@@ -210,6 +215,12 @@ def process_one_file(path):
 
         base_mask = (times >= BASE_WIN[0]) & (times < BASE_WIN[1])
         test_mask = (times >= RESP_WIN[0]) & (times <= RESP_WIN[1])
+        # Bins inside the stimulus-offset mask. Their fr_hz is an ESTIMATE (the kernel
+        # renormalised over surviving taps), not a measurement, so they are excluded from
+        # the test. The bins are NOT dropped from `times`: MIN_RUN_MS is 12 ms and
+        # BRIDGE_MS 4 ms, so removing a 25 ms hole would make 192.5 and 222.5 adjacent
+        # and let the run-length filter invent a continuous run across it.
+        art_by_time = _cfg.artifact_bins(sm, times)
         if not np.any(test_mask) or not np.any(base_mask):
             continue
 
@@ -240,10 +251,21 @@ def process_one_file(path):
             if k is not None:
                 M[t2row[r.trial_time], k] = float(r.sig)
 
-        # Keep only complete trials
-        M = M[~np.isnan(M).any(axis=1)]
+        # Keep only complete trials.
+        #
+        # A column that is NaN in EVERY trial is a deliberately masked bin (the
+        # stimulus-offset artifact window, see mask_offset_artifact.py), not missing
+        # data. Testing completeness against those would discard every trial of every
+        # masked stimulus and silently report zero responders — which it did, until
+        # this was fixed. Sporadic NaN still means a genuinely incomplete trial and
+        # still drops that trial.
+        masked_cols = np.isnan(M).all(axis=0)
+        M = M[~np.isnan(M[:, ~masked_cols]).any(axis=1)]
         if M.shape[0] < 2:
             continue
+        # Masked columns stay NaN from here: mannwhitneyu returns NaN for them, and
+        # bh_fdr_mask / significant_bins treat non-finite p as not significant, so a
+        # masked bin is excluded from the run-length filter rather than tested.
 
         bcols = np.where(base_mask[need_idx])[0]
         tcols = np.where(test_mask[need_idx])[0]
@@ -262,6 +284,7 @@ def process_one_file(path):
             except Exception:
                 p_exc[i] = np.nan
 
+        p_exc[art_by_time[tcols]] = np.nan      # masked bins: excluded, not tested
         sig_exc = longest_runs_mask(significant_bins(p_exc), min_len_bins, bridge_bins)
 
         if sig_exc.any():
@@ -285,6 +308,7 @@ def process_one_file(path):
             except Exception:
                 p_inh[i] = np.nan
 
+        p_inh[art_by_time[tcols]] = np.nan      # masked bins: excluded, not tested
         sig_inh = longest_runs_mask(significant_bins(p_inh), min_len_bins, bridge_bins)
 
         if sig_inh.any():
@@ -318,6 +342,27 @@ def process_one_file(path):
     ])
 
 
+
+def _run_one(path):
+    """One probe, start to finish. Returns (name, status, n_exc, n_inh).
+
+    Probes are independent and each writes only its own parquet, so this
+    parallelises with no shared state and no locking. The arithmetic is unchanged.
+    """
+    session = os.path.basename(path).replace("_perCL_trials.parquet", "")
+    out_file = os.path.join(RESULTS_DIR, f"{session}_responders.parquet")
+    if RESUME and os.path.exists(out_file):
+        return (session, "skip", 0, 0)
+    try:
+        df = process_one_file(path)
+        if df is None:
+            return (session, "empty", 0, 0)
+        df.to_parquet(out_file, index=False, compression="zstd")
+        return (session, "ok", int(df["is_excitatory"].sum()), int(df["is_inhibitory"].sum()))
+    except Exception as e:
+        return (session, f"ERR {type(e).__name__}: {e}", 0, 0)
+
+
 # ──────────────── MAIN ────────────────
 if __name__ == "__main__":
     files = sorted(glob.glob(os.path.join(BASE_PATH, "*_perCL_trials.parquet")))
@@ -349,44 +394,25 @@ if __name__ == "__main__":
             + f"\nThese are from an earlier run and would be merged into {os.path.basename(OUT_PATH)}. "
               f"Move the directory aside first.")
 
-    n_ok = 0
-    n_err = 0
-    n_skip = 0
 
-    for i, path in enumerate(files, 1):
-        fname = os.path.basename(path)
-        session_name = fname.replace("_perCL_trials.parquet", "")
-
-        out_file = os.path.join(RESULTS_DIR, f"{session_name}_responders.parquet")
-        if RESUME and os.path.exists(out_file):
-            n_skip += 1
-            continue
-
-        try:
-            log(f"[{i}/{len(files)}] {fname} ...")
-            result_df = process_one_file(path)
-
-            if result_df is None:
-                log("  ✓ No results")
-                continue
-
-            # Save per-session
-            result_df.to_parquet(out_file, index=False, compression="zstd")
-            n_exc = result_df['is_excitatory'].sum()
-            n_inh = result_df['is_inhibitory'].sum()
-            n_tot = len(result_df)
-            log(f"  ✓ {n_tot} rows ({n_exc} exc, {n_inh} inh) → {os.path.basename(out_file)}")
-
-            del result_df
-            n_ok += 1
-
-        except Exception as e:
-            log(f"  ✗ ERROR: {e}")
-            import traceback; traceback.print_exc()
-            n_err += 1
-
-        gc.collect()
-
+    WORKERS = int(os.environ.get("DISCO_RESP_WORKERS", 24))
+    log(f"{len(files)} probes, {WORKERS} workers")
+    n_ok = n_err = n_skip = 0
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+    with ProcessPoolExecutor(max_workers=WORKERS) as ex:
+        futs = {ex.submit(_run_one, f): f for f in files}
+        for k, fut in enumerate(as_completed(futs), 1):
+            session, status, n_exc, n_inh = fut.result()
+            if status == "ok":
+                n_ok += 1
+                log(f"[{k}/{len(files)}] {session}  ✓ {n_exc} exc, {n_inh} inh")
+            elif status == "skip":
+                n_skip += 1
+            elif status == "empty":
+                log(f"[{k}/{len(files)}] {session}  ✓ No results")
+            else:
+                n_err += 1
+                log(f"[{k}/{len(files)}] {session}  {status}")
     log("────────────────────────────────────────────────────────────")
     log(f"Processed: {n_ok} | Skipped: {n_skip} | Errors: {n_err}")
 

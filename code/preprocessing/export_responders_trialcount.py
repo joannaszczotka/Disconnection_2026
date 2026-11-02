@@ -18,9 +18,19 @@ Writes: data/r_stats/neuron_responders_trialcount.csv
 from pathlib import Path
 import pandas as pd
 
+import sys as _sys; from pathlib import Path as _P
+_sys.path.insert(0, str(_P(__file__).resolve().parents[1]))   # put code/ on path
+from config import R_STATS, PROCESSED         # DISCO_ARTIFACT switches these
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
-RESP_PATH = REPO_ROOT / "data" / "processed" / "df_responders.parquet"
-OUT_PATH  = REPO_ROOT / "data" / "r_stats" / "neuron_responders_trialcount.csv"
+# df_responders is ARTIFACT-AWARE: build_responder_dataframe.py writes it to
+# config.PROCESSED, which is data/processed under DISCO_ARTIFACT=raw (identical to the
+# old hardcoded path, so published output is unchanged) and .../artifact_masked under
+# masked. This read the raw file unconditionally while writing into r_stats/
+# artifact_masked/ -- correctly-named outputs with raw content, which nothing
+# downstream can detect.
+RESP_PATH = PROCESSED / "df_responders.parquet"
+OUT_PATH  = R_STATS / "neuron_responders_trialcount.csv"
 
 STATES = ["W", "N", "R"]
 STIMS = ["click", "flash", "puff"]

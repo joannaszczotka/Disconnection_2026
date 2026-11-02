@@ -3,7 +3,7 @@
 Per-trial cosine retention, one row per trial.  HARVESTED INTO THE REPO.
 
 Provenance: main_scripts/cpt_hybrid.py (JS working copy). It had no in-repo producer, so
-figS18b_cos_by_OFF_onset.py and 11_OFF_class_BH_slope_lmm.R both read
+figS19b_cos_by_OFF_onset.py and 11_OFF_class_BH_slope_lmm.R both read
 cosine_hybrid_per_trial/ with no way to regenerate it from a clone. The numerical logic
 below (template construction, cosine, interpolation onto T_REF) is UNCHANGED.
 
@@ -48,8 +48,10 @@ WHAT CHANGED vs the original, all plumbing:
             unified here -- that would change which trials enter figS18b -- but it is a
             one-line change if parity is wanted.
 
-Outputs: <psths>/cosine_hybrid_per_trial/{per_trial_cosine.csv,time_grid.csv}
-Consumed by: figS18b_cos_by_OFF_onset.py, 11_OFF_class_BH_slope_lmm.R
+Outputs: <psths>/cosine_hybrid_per_trial[_wtemplate]/{per_trial_cosine.csv,time_grid.csv}
+         DISCO_CPT_TEMPLATE=W scores every trial against the WAKE template instead of its
+         own state's, writing to the _wtemplate directory so the two never collide.
+Consumed by: figS19b_cos_by_OFF_onset.py, 11_OFF_class_BH_slope_lmm.R
 
 Run:  DISCO_CPT_SHARD=0/8 python code/preprocessing/build_cosine_per_trial.py
       DISCO_CPT_ASSEMBLE=1 python code/preprocessing/build_cosine_per_trial.py
@@ -63,12 +65,32 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # put code/ on sy
 import cohort                                                   # noqa: E402
 
 REPO_ROOT    = Path(__file__).resolve().parents[2]
-PSTH_DIR     = Path("/Volumes/npx_nfs/shared_s3/disco-per-cl/psths")
-CORTEX_CACHE = Path(os.environ.get(
-    "DISCO_CORTEX_CACHE", REPO_ROOT / "data" / "processed" / "psth_cache" / "cortex"))
+import sys as _sys; from pathlib import Path as _P
+_sys.path.insert(0, str(_P(__file__).resolve().parents[1]))   # put code/ on path
+import config as _cfg            # artifact_bins()
+from config import PSTH_DIR, PSTH_SIBLINGS, PSTH_CACHE        # DISCO_ARTIFACT switches these
+# The cortex region cache is ARTIFACT-AWARE: config.PSTH_CACHE resolves to
+# data/processed/psth_cache under DISCO_ARTIFACT=raw (identical to the old hardcoded
+# path, so published output is unchanged) and to .../artifact_masked/psth_cache under
+# masked. It was hardcoded to the raw path, so a masked run silently built its
+# templates from unmasked fr_hz. build_psth_cache.py writes it -- it MUST complete
+# before this script starts. Override with DISCO_CORTEX_CACHE.
+# TIER (env DISCO_COSINE_TIER): "cortex" (default, unchanged) or "brainstem". The same
+# analysis on a different region set, mirroring build_cosine_wake_template.py's switch.
+# brainstem reads the SUBCORT cache and keeps only regions in regions.BRAINSTEM_SET;
+# cortex keeps the hardcoded CORTEX_BASES, so existing runs are bit-identical.
+TIER = os.environ.get("DISCO_COSINE_TIER", "cortex").strip().lower()
+if TIER not in ("cortex", "brainstem"):
+    raise SystemExit(f"DISCO_COSINE_TIER must be cortex|brainstem, got {TIER!r}")
+_CACHE_TIER = "cortex" if TIER == "cortex" else "subcort"
+CORTEX_CACHE = Path(os.environ.get("DISCO_CORTEX_CACHE", PSTH_CACHE / _CACHE_TIER))
 KR_GLOB      = str(PSTH_DIR / "*_perCL_trials.parquet")
 
-OUT_DIR = Path(os.environ.get("DISCO_CPT_OUT", PSTH_DIR / "cosine_hybrid_per_trial"))
+TEMPLATE_STATE = os.environ.get("DISCO_CPT_TEMPLATE", "").strip()   # "" = own-state (original)
+_SUF = "" if not TEMPLATE_STATE else f"_{TEMPLATE_STATE.lower()}template"
+_TSUF = "" if TIER == "cortex" else f"_{TIER}"
+OUT_DIR = Path(os.environ.get("DISCO_CPT_OUT",
+                              PSTH_DIR / f"cosine_hybrid_per_trial{_SUF}{_TSUF}"))
 SHARD_DIR = OUT_DIR / "shards"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 SHARD_DIR.mkdir(parents=True, exist_ok=True)
@@ -91,6 +113,18 @@ MIN_UNITS, MIN_TRIALS = 5, 3
 CORTEX_BASES = ["VISp","VISpm","VISa","VISam","VISl","SSp","SSs",
                 "MOp","MOs","AUD","ACA","RSP"]
 EXCLUDE_REGIONS = {"VISl"}
+if TIER == "brainstem":
+    # enumerate from the cache rather than hardcoding, as the wake-template builder does
+    import sys as _sys
+    _sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "revision"))
+    from regions import BRAINSTEM_SET as _BS
+    CORTEX_BASES = sorted(r for r in
+                          (p.stem.replace("group_", "") for p in
+                           CORTEX_CACHE.glob("group_*.parquet"))
+                          if r in _BS)
+    EXCLUDE_REGIONS = set()
+    if not CORTEX_BASES:
+        raise SystemExit(f"no brainstem groups in {CORTEX_CACHE}")
 EXCLUDE_STIMS   = {"movie", "usv"}
 # "D" added on harvest -- see header. IS also exists in the cache if wanted.
 STATES = ["W", "N", "R", "D"]
@@ -148,6 +182,12 @@ def build_template(avg_df, region, state, stimulus):
     if len(times) < 8: return None
     early_mask = (times >= EARLY_WIN[0]) & (times <= EARLY_WIN[1])
     resp_mask  = (times >= RESP_WIN[0])  & (times <= RESP_WIN[1])
+    # Exclude the stimulus-offset bins: their fr_hz is an estimate from the surviving
+    # kernel taps, not a measurement, so neither the template peak nor the unit-quality
+    # filter should be decided on them. Safe to simply drop here -- the cosine is a
+    # per-bin dot product with no run-length logic, so removing bins cannot invent
+    # continuity the way it would in detect_responders or build_off_strata.
+    resp_mask &= ~_cfg.artifact_bins(stimulus, times)
     if early_mask.sum() == 0 or resp_mask.sum() == 0: return None
     t2i = {float(t): i for i, t in enumerate(times)}
     units = sorted(df_grp["cluster_ids"].unique())
@@ -274,6 +314,7 @@ if __name__ == "__main__":
 
     print("=" * 70)
     print(f"PER-TRIAL COSINE -> {SHARD_DIR}")
+    print(f"  tier         : {TIER}  ({len(CORTEX_BASES)} regions)")
     print(f"  cortex cache : {CORTEX_CACHE}")
     print(f"  states       : {STATES} + {AROUSAL_STATES} (base-state templates)")
     print(f"  cohort       : {os.environ.get('DISCO_COHORT','extended')}")
@@ -336,7 +377,14 @@ if __name__ == "__main__":
             for region in regions:
                 for stimulus in stimuli:
                     for state in STATES + AROUSAL_STATES:
-                        tmpl_state = state.split("Arousal from ")[-1]   # no-op for W/N/R/D
+                        # WAKE-TEMPLATE VARIANT. The original scores each trial against its
+                        # OWN state template (is the response still stereotyped within this
+                        # state?). With DISCO_CPT_TEMPLATE=W every trial is scored against the
+                        # WAKE template instead (does it still look like waking?). Those are
+                        # different questions and the two outputs are deliberately NOT
+                        # interchangeable -- see the note at the top of the original file.
+                        tmpl_state = (TEMPLATE_STATE if TEMPLATE_STATE
+                                      else state.split("Arousal from ")[-1])
                         tmpl = build_template(avg_df, region, tmpl_state, stimulus)
                         if tmpl is None: continue
                         trial_df = df[(df["region_base"] == region)

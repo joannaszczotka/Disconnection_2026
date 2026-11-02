@@ -18,6 +18,63 @@ thresholds pooled across insertions.
 
 Only ~6% of neurons are CCG-typable; the rest are unlabelled rather than discarded.
 
+TWO REMAINING DEVIATIONS FROM LOZANO, both in how the 99th-percentile thresholds are
+built. MEASURED 2026-10-30 on 8,985 sampled pairs from 3 insertions at N_JITTER=50,
+comparing all four constructions on the SAME peaks (so jitter noise cancels):
+
+    scheme                                       pos     neg
+    A  as implemented here                     24.92    8.27
+    B  fix dev 2 only                          20.19    5.21
+    C  fix dev 1 only                          23.57    6.57
+    D  fix both = Lozano's construction        18.27    4.29
+       Lozano et al. report                     7.04    5.00
+
+  1. ONE PEAK PER PAIR, NOT TWO. `prominence()` takes argmax(|z|) over the +/-20 ms
+     window, so each pair contributes a single peak, to whichever tail won. Lozano
+     determine the 99th percentile "across all positive and negative peaks ... separately",
+     i.e. each pair contributes its positive peak to the positive distribution AND its
+     negative peak to the negative one.
+  2. THE +/-6 ms CUT IS APPLIED BEFORE THE PERCENTILE, NOT AFTER. pass1_corr() drops
+     |lag| > 6 ms before writing, so the pool the threshold is taken from is already
+     restricted to short lags, where |z| is much larger (99th pct 22.3 at 0-1 ms, 9.9 at
+     2-3 ms, 6.2 at 5-6 ms). Lozano threshold first and restrict to +/-6 ms afterwards.
+
+WHAT THE MEASUREMENT SHOWS. The two deviations fully account for the NEGATIVE threshold:
+8.27 -> 4.29 against Lozano's 5.00. They do NOT account for the positive one, which stays
+at 18.27 against their 7.04 even with both fixed. So the positive gap is NOT a construction
+artefact -- our positive peaks really are ~2.6x more prominent in SD units than theirs.
+
+WHY THAT IS EXPECTED, AND WHY IT ARGUES AGAINST ADOPTING THEIR ABSOLUTE NUMBERS. A z-scored
+prominence is not scale-free: it grows with the number of spikes, hence with recording
+duration. These are whole multi-hour recordings of high-rate brainstem units; theirs are
+different structures and durations. Comparing our absolute z to theirs is therefore not
+meaningful whatever the percentile construction, which is the argument FOR the percentile
+rule used here and AGAINST reading controls/ccg_absolute_thresholds.py as the more faithful
+version -- it applies a cut calibrated on another dataset's SNR.
+
+NOT FIXED, AND NOT NEEDING TO BE, for the result: the inhibitory majority is not an artefact
+of the asymmetric threshold. The percentile run (+19.44/-9.68, pos/neg ratio 2.01) gives
+59.3% inhibitory; the absolute run (+7.04/-5.00, ratio 1.41 -- relatively MORE permissive on
+positive) gives 61.5%, with the per-region ordering preserved (MRN 79->77%, VTA 73->74%,
+APN 36->38%). If positive-strictness were manufacturing the inhibitory majority, relaxing it
+would shrink that majority; it does not. Fixing the deviations is a Methods-accuracy matter
+-- the percentile here is not built as ref. 44 build theirs, and the connection yield is
+therefore not comparable to theirs as an independent quantity.
+
+  If it is ever fixed: pass 1 stores neither the non-dominant peak nor lags > 6 ms, so the
+  discarded values cannot be recovered from the existing *_corr_*.parquet -- it means
+  recomputing the CCGs, not re-thresholding.
+
+FAITHFUL AND VERIFIED against the Lozano Methods text: 1 ms bins over the whole
+recording; 30 ms interval jitter; corrected = raw - jittered, normalised by the geometric
+mean sqrt(Na*Nb) of total spike counts; peak sought within +/-20 ms; z-scored by the
+flanks outside +/-20 ms; >=50 um separation; inhibitory half-width >= 1.5 ms; excitatory
+common-input rejection at |CCG0|/|CCGpeak| > 1/4; peak within +/-6 ms; thresholds pooled
+across insertions. NO COHORT FILTER, deliberately and in agreement with Lozano, who
+"included for the functional connectivity analysis the mice from all cohorts" because the
+coupled-pair yield is low (<1% in cortex). Downstream merges filter by cohort naturally,
+since labels are keyed (sep, source).
+
 STIMULUS-TIME INDEPENDENT: computed from whole-recording spike trains, so it does NOT
 need re-running after the stim-time correction.
 
@@ -43,16 +100,21 @@ from regions import BRAINSTEM_SET      # one definition; SC included
 # key, so stale entries are simply not hit.
 _REGKEY = hashlib.sha1(','.join(sorted(BRAINSTEM_SET)).encode()).hexdigest()[:8]
 
-DATA_ROOT = "/Volumes/npx_nfs/shared_s3"
+import config as _cfg
+
+DATA_ROOT = str(_cfg._DATA_ROOT)
+# E/I labels are artifact-INVARIANT (whole-recording spike trains, see header), so they
+# use SHARED_REVISION_OUT rather than REVISION_OUT: a DISCO_ARTIFACT=masked run must not
+# fork these into a second copy. The default was an absolute path under one user's home
+# directory, which no checkout but that one could resolve.
 OUT_DIR   = Path(os.environ.get("EI_OUT_DIR",
-    "/Users/szczotka@ad.wisc.edu/projects/ece2/discoflow/analysis/manuscript/"
-    "revision/outputs/brainstem_ei_lozano_v2"))   # keeps the existing cache/outputs
+    _cfg.SHARED_REVISION_OUT / "brainstem_ei_lozano_v2"))   # keeps the existing outputs
 OUT_DIR.mkdir(parents=True, exist_ok=True)
-CACHE_DIR = Path("/Volumes/npx_nfs/shared_s3/disco-ccg/rev_lozano_cache")   # shared with v1
+CACHE_DIR = Path(os.environ.get("EI_CACHE_DIR",
+    _cfg._DATA_ROOT / "disco-ccg" / "rev_lozano_cache"))
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
 CENSUS    = Path(os.environ.get("EI_CENSUS",
-    Path(__file__).resolve().parents[3] / "revision" / "outputs" /
-    "brainstem_census.csv"))
+    _cfg.SHARED_REVISION_OUT / "brainstem_census.csv"))   # preprocessing/build_brainstem_census.py
 CORTEX = ["VISp","VISpm","VISa","VISam","VISl","SSp","SSs","MOp","MOs","AUD","ACA","RSP"]
 INSERTION = os.environ.get("INSERTION", "")
 MIN_CENSUS_UNITS = 10

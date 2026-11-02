@@ -20,11 +20,33 @@ from pathlib import Path
 import json
 
 # ──────────── PATHS ────────────
-PSTH_DIR = Path("/Volumes/npx_nfs/shared_s3/disco-per-cl/psths")
-CORTEX_CACHE = PSTH_DIR / "_cache_cortex"
+import sys as _sys; from pathlib import Path as _P
+_sys.path.insert(0, str(_P(__file__).resolve().parents[1]))   # put code/ on path
+import config as _cfg            # artifact_bins()
+from config import PSTH_DIR, PSTH_SIBLINGS, PSTH_CACHE        # DISCO_ARTIFACT switches these
+# The cortex region cache is ARTIFACT-AWARE: config.PSTH_CACHE resolves to
+# data/processed/psth_cache under DISCO_ARTIFACT=raw (identical to the old hardcoded
+# path, so published output is unchanged) and to .../artifact_masked/psth_cache under
+# masked. It was hardcoded to the raw path, so a masked run silently built its
+# templates from unmasked fr_hz. build_psth_cache.py writes it -- it MUST complete
+# before this script starts. Override with DISCO_CORTEX_CACHE.
+# NOTE: this read PSTH_DIR/_cache_cortex, a mount mirror NOTHING in code/ writes. Under
+# masked that directory is empty, so this script skipped all 218 probes and wrote 0
+# curves while exiting 0 -- a silent no-op the chain recorded as success. The sibling
+# cosine scripts moved to the repo cache on 2026-09-18; this one was missed.
+# TIER (env DISCO_COSINE_TIER): cortex or subcort. Same analysis, different region set --
+# see the note in build_cosine.py for why this is a branch and not a fourth near-copy.
+TIER = os.environ.get("DISCO_COSINE_TIER", "cortex")
+if TIER not in ("cortex", "subcort"):
+    raise SystemExit(f"DISCO_COSINE_TIER={TIER!r}; expected 'cortex' or 'subcort'")
+CORTEX_CACHE = Path(os.environ.get("DISCO_CORTEX_CACHE", PSTH_CACHE / TIER))
 KR_GLOB = str(PSTH_DIR / "*_perCL_trials.parquet")
 
-OUT_DIR = PSTH_DIR / "cosine_wake_template_crossstate"
+_TSUF = "" if TIER == "cortex" else "_subcort"
+# OUT_DIR overridable like build_cosine's -- without it there is no way to dry-run this
+# script into a scratch dir, so a parity check silently reads the real output instead.
+_DEF_OUT = "cosine_wake_template_crossstate" if TIER == "cortex" else "cosine_wake_template_subcort"
+OUT_DIR = Path(os.environ.get("OUT_DIR", str(PSTH_DIR / _DEF_OUT)))
 OUT_DIR.mkdir(exist_ok=True)
 
 CURVES_CSV    = OUT_DIR / "cosine_curves.csv"
@@ -68,7 +90,29 @@ DT = 0.005
 T_REF = np.arange(PLOT_WIN[0], PLOT_WIN[1] + 1e-6, DT)
 
 KR_USECOLS = ["trial_time", "cluster_ids", "bin_time", "state",
-              "stimulus", "fr_hz", "region_base", "subject_expt_probe"]
+              "stimulus", "fr_hz", "region_base", "subject_expt_probe", "histology"]
+
+# Subcortical grouping comes from `histology` via build_psth_cache's authoritative rules,
+# NOT region_base (which collapses CA1/CA2/CA3/DG to CA and leaves LSc/LSr unpooled).
+if TIER == "subcort":
+    from build_psth_cache import (assign_region_group as _assign_rg, TIERS as _TIERS,
+                                  FAMILY_OF as _FAMILY_OF)
+else:
+    # cortex rows carry an empty family -- the column exists in both tiers so the
+    # schema does not depend on DISCO_COSINE_TIER.
+    _FAMILY_OF = {}
+
+
+def tier_region(df):
+    if TIER == "cortex":
+        return df["region_base"].astype(str).str.strip()
+    return _assign_rg(df["histology"], _TIERS["subcort"])
+
+
+def tier_regions_in_cache():
+    if TIER == "cortex":
+        return [r for r in CORTEX_BASES if r not in EXCLUDE_REGIONS]
+    return sorted(p.stem.replace("group_", "") for p in CORTEX_CACHE.glob("group_*.parquet"))
 
 # ──────────── HELPERS ────────────
 def safe_cosine(template, vectors):
@@ -95,9 +139,7 @@ def mark_completed(filename):
 def load_cortex_cache_for_sep(sep):
     """Load all cortex cache parquets, filter to one probe."""
     parts = []
-    for region in CORTEX_BASES:
-        if region in EXCLUDE_REGIONS:
-            continue
+    for region in tier_regions_in_cache():
         pq = CORTEX_CACHE / f"group_{region}.parquet"
         if not pq.exists():
             continue
@@ -131,6 +173,12 @@ def build_wake_template(avg_df, region, stimulus):
 
     early_mask = (times >= EARLY_WIN[0]) & (times <= EARLY_WIN[1])
     resp_mask  = (times >= RESP_WIN[0])  & (times <= RESP_WIN[1])
+    # Exclude the stimulus-offset bins: their fr_hz is an estimate from the surviving
+    # kernel taps, not a measurement, so neither the template peak nor the unit-quality
+    # filter should be decided on them. Safe to simply drop here -- the cosine is a
+    # per-bin dot product with no run-length logic, so removing bins cannot invent
+    # continuity the way it would in detect_responders or build_off_strata.
+    resp_mask &= ~_cfg.artifact_bins(stimulus, times)
     if early_mask.sum() < 2 or resp_mask.sum() < 5:
         return None
 
@@ -276,6 +324,7 @@ def result_to_row(res, sep, region, stimulus, measure_state):
         "probe": probe,
         "subject_expt_probe": sep,
         "region": region,
+        "family": _FAMILY_OF.get(region, ""),
         "stimulus": stimulus,
         "template_state": "W",
         "measure_state": measure_state,
@@ -306,12 +355,21 @@ if __name__ == "__main__":
 
     completed = load_completed()
     remaining = [f for f in all_files if Path(f).name not in completed]
+    # Worker sharding. This script APPENDS to one CSV (mode="a"), which is not
+    # concurrency-safe, so shards must not share an OUT_DIR: run each worker with its own
+    # OUT_DIR and concatenate afterwards. Cortex took 333 min serial; subcortex has 52
+    # region groups against cortex's 11, so serial there is many hours.
+    _sh = os.environ.get("DISCO_COS_SHARD")
+    if _sh:
+        _i, _n = (int(x) for x in _sh.split("/"))
+        remaining = remaining[_i::_n]
+        print(f"worker {_i}/{_n}: {len(remaining)} of this worker's files -> {OUT_DIR}")
     print(f"Already completed: {len(completed)}")
     print(f"Remaining: {len(remaining)}")
 
     n_t = len(T_REF)
     meta_cols = ["subject", "experiment", "probe", "subject_expt_probe",
-                 "region", "stimulus", "template_state", "measure_state",
+                 "region", "family", "stimulus", "template_state", "measure_state",
                  "n_units", "n_trials", "t_peak_wake"]
     cos_cols = [f"cos_{i}" for i in range(n_t)]
     sem_cols = [f"sem_{i}" for i in range(n_t)]
@@ -366,16 +424,16 @@ if __name__ == "__main__":
             df = df[~df["stimulus"].isin(EXCLUDE_STIMS)]
             df["state"] = df["state"].astype(str).str.strip()
             df = df[df["state"].isin(MEASURE_STATES)]
-            df["region_base"] = df["region_base"].astype(str).str.strip()
-            df = df[df["region_base"].isin(set(CORTEX_BASES) - EXCLUDE_REGIONS)]
+            df["_rg"] = tier_region(df)
+            df = df[df["_rg"].isin(set(tier_regions_in_cache()))]
 
             if df.empty:
-                print("  No cortical trial data, skip")
+                print(f"  No {TIER} trial data, skip")
                 mark_completed(fname)
                 continue
 
             bin_times = np.sort(df["bin_time"].unique())
-            regions = sorted(set(df["region_base"].unique()) & set(avg_df["_region_group"].unique()))
+            regions = sorted(set(df["_rg"].unique()) & set(avg_df["_region_group"].unique()))
             stimuli = sorted(set(df["stimulus"].unique()) & set(avg_df["stimulus"].unique()))
 
             rows = []
@@ -388,7 +446,7 @@ if __name__ == "__main__":
 
                     # Measure cosine in each state
                     for measure_state in MEASURE_STATES:
-                        mask = ((df["region_base"] == region) &
+                        mask = ((df["_rg"] == region) &
                                 (df["stimulus"] == stimulus) &
                                 (df["state"] == measure_state))
                         trial_df = df[mask]

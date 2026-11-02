@@ -51,9 +51,13 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "code"))
 import cohort                                                        # noqa: E402
 
+import sys as _sys; from pathlib import Path as _P
+_sys.path.insert(0, str(_P(__file__).resolve().parents[1]))   # put code/ on path
+from config import PSTH_DIR, PSTH_SIBLINGS, REVISION_OUT   # DISCO_ARTIFACT switches these
+
 DATA_ROOT = Path(os.environ.get("DISCOFLOW_DATA_ROOT", "/Volumes/npx_nfs/shared_s3"))
-PSTH_DIR  = DATA_ROOT / "disco-per-cl" / "psths"
-OUT_DIR   = REPO_ROOT.parent / "revision" / "outputs"
+
+OUT_DIR   = REVISION_OUT
 OUT_PATH  = OUT_DIR / "prestim_activity.parquet"
 META_PATH = OUT_DIR / "prestim_activity.meta.json"
 
@@ -76,6 +80,9 @@ def subjects():
     return list(cohort.SUBJECTS)
 
 
+_src_lo = []          # earliest bin_time seen in any source parquet, for the coverage check
+
+
 def one_session(subject, experiment):
     """Pooled cortical active fraction per (trial, bin) for one session."""
     files = sorted(glob.glob(str(PSTH_DIR / f"{subject}_{experiment}_*_perCL_trials.parquet")))
@@ -91,21 +98,33 @@ def one_session(subject, experiment):
             d = d[d.region_base.isin(CORTEX)]
             if not len(d):
                 continue
+            # Record what the SOURCE can actually supply before filtering. A requested
+            # window wider than the parquets' pre-stimulus extent used to be truncated
+            # silently while meta.json still reported the request, so a 2 s window was
+            # claimed on 1 s of data.
+            _src_lo.append(float(d.bin_time.min()))
             d = d[(d.bin_time >= WIN[0]) & (d.bin_time < WIN[1])]
             if not len(d):
                 continue
             # bin to the requested resolution; the parquets are 5 ms
             d["bin_time"] = (np.floor(d.bin_time / BIN) * BIN).round(4)
+            # NOTE the denominator. Coarsening 5 ms source bins to BIN puts
+            # BIN/0.005 rows PER CLUSTER in each output bin, so `act` and `fr_sum`
+            # are sums over unit x sub-bin while `tot` counts units only. Dividing
+            # one by the other inflated both measures by exactly that ratio (5x at
+            # BIN=25 ms) and let `af` exceed 1. Divide by the row count; keep `tot`
+            # solely as the unit count for MIN_UNITS and the n_units column.
             g = (d.assign(act=(d.fr_hz > ACT_HZ).astype(np.int32))
                    .groupby(["trial_idx", "bin_time"], observed=True)
                    .agg(act=("act", "sum"), fr_sum=("fr_hz", "sum"),
+                        n_rows=("fr_hz", "size"),
                         tot=("cluster_ids", "nunique")))
             acc = g if acc is None else acc.add(g, fill_value=0)
     if acc is None:
         return None
     A = acc.reset_index()
-    A["af"] = A.act / A.tot                 # thresholded, for comparability with OFF work
-    A["fr_mean"] = A.fr_sum / A.tot         # threshold-free, the primary measure
+    A["af"] = A.act / A.n_rows              # true fraction in [0, 1]
+    A["fr_mean"] = A.fr_sum / A.n_rows      # mean rate per unit; threshold-free, primary
     if A.tot.max() < MIN_UNITS:
         return None
 
@@ -146,7 +165,17 @@ def main():
     res.to_parquet(OUT_PATH, index=False, compression="zstd")
 
     n_sess = res.groupby(["subject", "experiment"]).ngroups
-    meta = dict(built=time.strftime("%Y-%m-%d %H:%M:%S"), window_s=list(WIN),
+    # Report the window actually delivered, not the one asked for.
+    actual = [float(res.bin_time.min()), float(res.bin_time.max() + BIN)]
+    if _src_lo and min(_src_lo) > WIN[0] + 1e-9:
+        print(f"\n  WARNING: requested window {tuple(WIN)} s exceeds the source parquets, "
+              f"which start at {min(_src_lo):+.3f} s.\n"
+              f"           delivered window is {tuple(round(a, 4) for a in actual)} s. "
+              f"A wider pre-stimulus window needs a source with more pre-stimulus data.")
+    meta = dict(built=time.strftime("%Y-%m-%d %H:%M:%S"),
+                window_s=actual, window_s_requested=list(WIN),
+                window_truncated=bool(_src_lo and min(_src_lo) > WIN[0] + 1e-9),
+                source_earliest_bin_s=(min(_src_lo) if _src_lo else None),
                 bin_s=BIN, act_hz=ACT_HZ,
                 primary_measure="fr_mean (threshold-free); af is the 0.5 Hz convention",
                 states=STATES, cortex=sorted(CORTEX),
