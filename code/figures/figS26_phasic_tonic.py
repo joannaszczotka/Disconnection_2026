@@ -16,9 +16,12 @@ contributing units, regions and animals.
 
 Only units recorded in ALL THREE of wake, tonic REM and phasic REM enter, so every
 comparison is within-neuron and a unit lost to one sub-state cannot shift another.
-Statistics are animal-level Wilcoxon signed-rank, or exact sign tests when fewer than
-five animals contribute - which is why panel E (basal ganglia, 5 animals) carries a
-visibly weaker P than the rest.
+Statistics are the mixed models in code/analysis/13_phasic_tonic_lmm.R, read back from
+phasic_tonic_contrasts.csv; the panel draws a MARKER and never a number. This file still
+computes a one-sample t and an animal-level Wilcoxon, but only as a console diagnostic
+printed alongside the fitted result - nothing drawn on the figure comes from them. The
+docstring described those tests as the statistics until 2026-11-02, which was true before
+the models were wired in and false after.
 
 PHASIC AND TONIC ARE ONE STATE AT TWO INTENSITIES, so the palette is a single-hue
 light-to-dark ramp rather than two hues: two equally light hues would imply unrelated
