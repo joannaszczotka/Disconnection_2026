@@ -3,17 +3,26 @@
 
 suppressPackageStartupMessages({ library(dplyr); library(lme4); library(lmerTest); library(emmeans); library(here) })
 
-source(here::here("code", "config.R")); .dp <- disco_paths(here::here())  # variant-aware paths
+# Same half-applied cohort shim as 1_arousal_glmm.R: disco_cohort(REPO_ROOT) was added
+# without REPO_ROOT ever being defined, so this died with "object 'REPO_ROOT' not found"
+# under every artifact. Defined once and reused, so the two calls cannot drift.
+REPO_ROOT <- here::here()
+source(file.path(REPO_ROOT, "code", "config.R")); .dp <- disco_paths(REPO_ROOT)  # variant-aware paths
 .dc <- disco_cohort(REPO_ROOT)
 IN_CSV  <- file.path(.dp$R_STATS, "latency_cortex", "cells_latency.csv")
 OUT_CSV <- file.path(.dp$R_STATS, "latency_cortex", "latency_contrasts.csv")
 
 STATES <- c("W","N","R")
+# The cohort filter was previously spliced INTO this %>% pipeline, between read.csv and
+# mutate, which left `nrow(cells)` running before `cells` existed and an orphaned mutate
+# below it. The script therefore died with "object 'cells' not found" every time it ran.
+# Read and shape first, THEN filter.
 cells <- read.csv(IN_CSV, stringsAsFactors = FALSE) %>%
+  mutate(logmed = log(cell_med), state = factor(state, levels = STATES))  # W = reference
+
 # Cohort: READ-TIME filter (DISCO_COHORT; see disco_cohort in config.R).
 .n0 <- nrow(cells); cells <- cells[.dc$in_cohort_sub(cells$subject), ]
 cat(sprintf("[cohort] %s  latency: %d -> %d rows\n", .dc$COHORT, .n0, nrow(cells)))
-  mutate(logmed = log(cell_med), state = factor(state, levels = STATES))  # W = reference
 
 RE_LADDER <- list(
   "subject+region+sep" = "(1|subject) + (1|region_group) + (1|sep)",
