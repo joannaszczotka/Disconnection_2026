@@ -5,12 +5,22 @@ The Fig 5 paragraph makes six single-trial claims. This stages one tidy CSV per 
 family so `code/analysis/12_fig5_mechanism_lmm.R` can fit them with the same random
 structure the rest of the paper uses (subject -> session -> sep -> region).
 
-  NREM, OFF timing          tau_ms, cos_win  ~ off_onset_ms      fig5_cos_off.csv
-                            reach_bs         ~ off_onset_ms      fig5_reach.csv  (state N)
-  REM, crowding             tau_ms, cos_win  ~ frac50            fig5_cos_crowd.csv
-                            reach_bs         ~ frac50            fig5_reach.csv  (state R)
-  arousal                   aroused          ~ swa_log (N)       fig5_arousal.csv
-                            aroused          ~ pre_rate (R)      fig5_arousal.csv
+  NREM, OFF timing   tau_ms, cos_win ~ off_onset_ms   fig5_cos_off.csv
+                     d_active_pct    ~ off_onset_ms   fig5_neurons_active.csv  (state N)
+  REM, crowding      tau_ms, cos_win ~ frac50         fig5_cos_crowd.csv
+                     d_active_pct    ~ frac50         fig5_neurons_active.csv  (state R)
+  arousal            aroused         ~ swa_log (N)    fig5_arousal.csv
+                     aroused         ~ pre_rate (R)   fig5_arousal.csv
+
+OUTCOME CHANGE, 2026-11-02 -- M2 and M4 no longer fit "cortical reach".
+Panels C and H used to plot reach_per_trial, which counts RECRUITED REGIONS (ns is 3 to 7
+per trial), so a 0-7 region count was being modelled as a population measure. The outcome
+is now `d_active_pct` = "delta neurons active (%)": per trial, the % of that trial's
+cortical units crossing 1 SD above their own baseline at any point in 0-190 ms, minus the
+same count over the 190 ms BEFORE the stimulus, so each trial carries its own chance level.
+It is staged by code/preprocessing/stage_neurons_active_per_trial.py from
+active_timecourse (the notebook's `cum_ch`), and reach_per_trial.parquet is a DEAD input
+that nothing in this chain reads any more. M2/M4 numbers are NOT comparable to the old ones.
 
 tau_ms is the SAME quantity as in build_cos_for_r.py -- time from peak to the first
 crossing below half-peak -- applied per trial rather than per averaged curve. It is the
@@ -20,7 +30,8 @@ measure the text's "how long the pattern lasts" claim needs; a mean cosine over 
 Cosine is scored against the WAKE template throughout (cosine_hybrid_per_trial_wtemplate),
 so NREM and REM rows are commensurable.
 
-Outputs: data/r_stats/fig5/inputs/*.csv
+Outputs: <r_stats>/fig5/inputs/*.csv          (artifact-aware; see config.R_STATS)
+         <r_stats>/fig5/inputs/PROVENANCE.json   which tree each cache came from
 """
 import sys
 from pathlib import Path
@@ -30,15 +41,36 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "code"))
 import config as cfg
+import cohort as _cohort
 sys.path.insert(0, str(ROOT / "notebooks"))
 from nbpaths import R_STATS, PSTH_DIR, REVISION_OUT
 
 WT    = Path(PSTH_DIR) / "cosine_hybrid_per_trial_wtemplate"
 OFFP  = Path(R_STATS) / "off_qf/off_lmm/inputs/off_truncation_aligned/per_trial.csv"
 CACHE = Path(REVISION_OUT) / "rebuttal_cache"
+RAW_CACHE = Path(cfg.SHARED_REVISION_OUT) / "rebuttal_cache"
 OUT   = Path(R_STATS) / "fig5" / "inputs"
 OUT.mkdir(parents=True, exist_ok=True)
 CHUNK = 200_000
+
+# rebuttal_cache is MIXED: most products exist only in the raw tree. A bare
+# CACHE/<name> therefore resolves to a nearly empty directory under
+# DISCO_ARTIFACT=masked, and a bare RAW path would silently feed raw data into a run
+# labelled masked. _cache() prefers the masked build where one exists, falls back to raw
+# where none does, and RECORDS which -- so the fallback is visible in PROVENANCE.json
+# rather than implied by the flag. Same pattern as the mechanism-figure notebook.
+PROV = {}
+
+
+def _cache(name):
+    m, r = CACHE / name, RAW_CACHE / name
+    if m.exists():
+        PROV[name] = "masked" if m != r else "raw"
+        return m
+    if not r.exists():
+        raise FileNotFoundError(f"{name} missing from both {CACHE} and {RAW_CACHE}")
+    PROV[name] = "raw (NO masked build)"
+    return r
 
 
 def time_to_half_peak(t_ms, y):
@@ -104,10 +136,24 @@ def main():
     print(f"  {len(cos):,} region-trials | tau finite: {cos.tau_ms.notna().mean():.1%}")
 
     off = off_onsets()
-    crowd = pd.read_parquet(CACHE / "crowding_per_trial.parquet")
+    crowd = pd.read_parquet(_cache("crowding_per_trial.parquet"))
     crowd["state"] = crowd.state.astype(str); crowd["tt"] = crowd.trial_time.round(1)
-    reach = pd.read_parquet(CACHE / "reach_per_trial.parquet")
-    reach["state"] = reach.state.astype(str); reach["tt"] = reach.trial_time.round(1)
+
+    # "delta neurons active (%)" replaces reach_per_trial as the M2/M4 outcome. The
+    # cohort is baked into the filename because it must be applied at PROBE level,
+    # before probes are summed into one trial-level count (see the staging script).
+    try:
+        act = pd.read_parquet(_cache(f"neurons_active_per_trial_{_cohort.COHORT}.parquet"))
+    except FileNotFoundError as e:
+        raise SystemExit(
+            f"{e}\n\nStage it first:\n"
+            f"  DISCO_ARTIFACT={cfg.ARTIFACT} DISCO_COHORT={_cohort.COHORT} \\\n"
+            "      python code/preprocessing/stage_neurons_active_per_trial.py\n"
+            "which needs active_timecourse*.parquet under REVISION_OUT. Those exist only "
+            "under artifact_masked today (build_active_timecourse.py has not been run on "
+            "the raw tree), so a DISCO_ARTIFACT=raw run of this chain stops here. Do NOT "
+            "point it at the masked copy to get past this.")
+    act["state"] = act.state.astype(str); act["tt"] = act.trial_time.round(1)
 
     ID = ["subject", "experiment", "subject_expt_probe", "region", "stimulus", "trial_time"]
 
@@ -121,27 +167,37 @@ def main():
     b[ID + ["frac50", "tau_ms", "cos_win"]].to_csv(OUT / "fig5_cos_crowd.csv", index=False)
     print(f"fig5_cos_crowd.csv    {len(b):,} region-trials  {b.subject.nunique()} subjects")
 
-    rn = (reach[reach.state == "N"].merge(off, on=["sess", "stimulus", "tt"], how="inner")
+    # M2 / M4. Joins mirror dose_measure / dose_measure_rem exactly: NREM on
+    # (sess, stimulus, tt) against OFF onset, REM on the same key against crowding
+    # frac50, one row per trial after drop_duplicates.
+    an = (act[act.state == "N"].merge(off, on=["sess", "stimulus", "tt"], how="inner")
+          .drop_duplicates(["sess", "stimulus", "tt"])
           .assign(predictor=lambda x: x.off_onset_ms, pred_name="off_onset_ms"))
-    rr = (reach[reach.state == "R"].merge(crowd[crowd.state == "R"][["sess","stimulus","tt","frac50"]],
-                                          on=["sess", "stimulus", "tt"], how="inner")
+    ar = (act[act.state == "R"].merge(crowd[crowd.state == "R"][["sess","stimulus","tt","frac50"]],
+                                      on=["sess", "stimulus", "tt"], how="inner")
+          .drop_duplicates(["sess", "stimulus", "tt"])
           .assign(predictor=lambda x: x.frac50, pred_name="frac50"))
-    R = pd.concat([rn, rr], ignore_index=True)
-    R["subject"] = R.sess.str.split("_discoflow").str[0]
+    R = pd.concat([an, ar], ignore_index=True)
     R["experiment"] = R.sess.str.split("_", n=1).str[1]
+    # NAMED d_active_pct, never "reach": the outcome is a % of UNITS, not a count of
+    # regions, and a column still called reach_bs would read as the old 0-7 region count.
     R[["subject", "experiment", "sess", "state", "stimulus", "trial_time",
-       "pred_name", "predictor", "p_bs"]].rename(columns={"p_bs": "reach_bs"}) \
-        .to_csv(OUT / "fig5_reach.csv", index=False)
-    print(f"fig5_reach.csv        {len(R):,} trials  "
-          + ", ".join(f"{k}={v:,}" for k, v in R.state.value_counts().items()))
+       "pred_name", "predictor", "n_units", "cum_ch", "cum"]] \
+        .rename(columns={"cum_ch": "d_active_pct", "cum": "active_pct_raw"}) \
+        .to_csv(OUT / "fig5_neurons_active.csv", index=False)
+    print(f"fig5_neurons_active.csv {len(R):,} trials  "
+          + ", ".join(f"{k}={v:,}" for k, v in R.state.value_counts().items())
+          + f"  | {R.subject.nunique()} subjects")
 
-    d = pd.read_parquet(CACHE / "prestim_delta_windows.parquet")
+    d = pd.read_parquet(_cache("prestim_delta_windows.parquet"))
     d["swa_log"] = np.log10(d.abs_w4) - np.log10(d.groupby("subject").abs_w4.transform("median"))
     An = d.rename(columns={"arousal": "aroused"})[["subject", "sess", "trial_time",
                                                    "aroused", "swa_log"]].copy()
     An["state"] = "N"; An["predictor"] = An.swa_log; An["pred_name"] = "swa_log"
 
-    pop = pd.read_parquet(CACHE / "arousal_from_r_trials.parquet")
+    # NO PRODUCER anywhere in the tree (built 2026-08-24, 15 animals); _cache() falls
+    # back to the raw copy and records that, so M6 cannot be claimed as a masked fit.
+    pop = pd.read_parquet(_cache("arousal_from_r_trials.parquet"))
     for c in ("sep", "region", "state"):
         pop[c] = pop[c].astype(str)
     pop["subject"] = pop.sep.str.split("_discoflow").str[0]
@@ -160,6 +216,15 @@ def main():
     A2.to_csv(OUT / "fig5_arousal.csv", index=False)
     print(f"fig5_arousal.csv      {len(A2):,} trials  "
           + ", ".join(f"{k}={v:,}" for k, v in A2.state.value_counts().items()))
+    import json
+    (OUT / "PROVENANCE.json").write_text(json.dumps({
+        "artifact": cfg.ARTIFACT, "cohort": _cohort.COHORT,
+        "psth_dir": str(PSTH_DIR), "r_stats": str(R_STATS),
+        "cache_sources": PROV,
+        "m2_m4_outcome": "d_active_pct (delta neurons active, %) -- NOT cortical reach",
+        "reach_per_trial": "DEAD INPUT, not read by this chain any more",
+    }, indent=2))
+    print("\ncache provenance: " + ", ".join(f"{k}={v}" for k, v in sorted(PROV.items())))
     print(f"\nwritten to {OUT}")
 
 

@@ -1,0 +1,101 @@
+# In-text figure / table citation audit of the submitted manuscript PDF.
+# Audited 2026-11-02, READ-ONLY: the manuscript was not edited and nothing else was changed.
+#
+# Source PDF : notebooks/Disconnection final as submitted whole nS2 noS4_JSOct31.pdf (115 pp, pdftotext)
+# Authority  : the figure/table CAPTIONS inside that same PDF (what each figure now IS),
+#              cross-checked against code/qc/figure_map.csv. Every row below was decided by
+#              matching the cited sentence to the caption CONTENT, never by applying arithmetic.
+# page       : PDF page index, 1-based, as a viewer shows it. Printed page number = PDF page - 1.
+#
+# THE SHIFT. The supplement now runs S1..S28 (plus the a/b splits S3a/b, S9a/b, S16a/b). Most of
+# the body text still numbers against the pre-revision set, which ran S1..S20 and is still what the
+# supplementary title page announces (PDF p30, "Figs. S1 to S20"). Two insertions happened and they
+# do NOT compose into one uniform offset:
+#   (1) fig. S1 (stimulus exogeneity) was inserted at the FRONT, moving the whole old set +1:
+#       old S1..S19 -> new S2..S20.
+#   (2) seven revision figures were inserted after the cosine section as new S21..S27 (cosine
+#       controls, cortical spread by OFF strata, cortex arousal, REM headroom, brainstem E/I,
+#       tonic/phasic REM, REM-arousal pre-stimulus firing). The last figure of the old set, the SNr
+#       panel, therefore landed at new S28 -- that one citation is EIGHT low, not one.
+# So the "S6-S19 are one low" symptom is real but it is neither the start nor the end of the drift:
+# it begins at the p22 citation of old S2 (suppressed firing) and it does not apply to the single
+# old-S20 citation on p25.
+#
+# NOT EVERY CITATION IS WRONG. Passages written during the revision already use the NEW numbering
+# and were verified correct: fig. S1 and fig. S2 (p3); fig. S3a, fig. S3b (p6); fig. S21 (p13, the
+# 10-trial subsample = panel S21D); fig. S19B (p16, cosine grouped by OFF onset); fig. S22 and
+# fig S23 (p16); fig. S24A/B/C-D/E (pp16-17); fig S25 (p17); fig. S26 and fig. S27 (p18); all Fig.
+# 1-5 main-figure calls; and tables S1, S3, S5, S6, S7a/S7d/S7e, S8, S9. Do not blanket +1 the text.
+#
+# SCOPE NOTE. The brief asked for body text, not captions. Two caption/footnote rows are included
+# anyway because they are wrong and cheap to fix: p55 (the fig. S7 caption sends the reader to
+# "table S6" for statistics that are in table S3 -- S7B's n = 66 probe x stimulus, 7 subjects is
+# Table S3 panel B) and p101 (the Table S6 footnote cites "Fig. S15" for the latency quantity, now
+# Fig. S16). The Fig. 2 caption's own "table S2" (p8) is listed under the unresolved rows.
+#
+# CONFIDENCE. certain = the cited sentence matches exactly one caption and no other.
+#   high = p22 "fig. S2" -> S3a: old S2 split into S3a/S3b during revision; the sentence is about
+#          increased vs suppressed firing, which is S3a, but S3b covers the cross-modal part.
+#   high = p25 "fig. S20" -> S28: content is unmistakable (SNr split by REM modulation, "a minority
+#          show the opposite pattern" is the S28 caption verbatim, n = 122 down / n = 105 up). Only
+#          the provenance is murky: figure_map.csv implies old S20 was the cosine-controls figure
+#          (producer figS20_cosine_controls.py -> paper S21), which would make this a plain
+#          mis-citation rather than a stale number. Either reading points at S28.
+#
+# UNRESOLVED (should_be left empty, confidence = unresolved):
+#   table S2 (pp6, 8, 42) and table S4 (pp8, 42) are cited but DO NOT EXIST in this PDF: the
+#     supplementary tables run S1, S3, S5, S6, S7a-e, S8, S9. I cannot tell from the PDF alone
+#     whether the tables were dropped (which would force a table renumbering) or simply left out of
+#     this build -- the file name itself says "nS2 noS4". Every other table citation matches the
+#     EXISTING numbers by content, so nothing in the text implies a renumbering; the likely reading
+#     is two missing tables. Needs a human.
+#   Table S7f (pp102, 103) is referenced twice in table footnotes as holding the per-fit
+#     random-effects structure, but no Table S7f exists (S7a-e only).
+#   "Tables S1 to S9" (p30) is right for what should be there and wrong for what is there; it
+#     cannot be settled until the S2/S4/S7f question above is settled.
+#
+# ALSO SEEN, not a citation (no row): PDF p9 carries an editing marker "OLD FIG3" in the running
+# text just before the Fig. 3 caption.
+#
+page,cited_as,should_be,kind,confidence,sentence
+6,fig. S3A-C,fig. S4A-C,figure,certain,"After a click, the percentage of responding neurons was similar in NREM sleep and wake across all brain regions, from brainstem to cortex, with only a few areas showing fewer responders in NREM sleep relative to wake (Fig. 2A,B; fig. S3A-C)."
+6,fig. S3D,fig. S4D,figure,certain,"Also, in cortex, responder counts during NREM sleep decreased only slightly when the stimulus was delivered during an OFF period (fig. S3D)."
+6,fig. S6,fig. S7,figure,certain,"The low number of responders in REM sleep reflected a genuine suppression of evoked firing rather than reduced statistical power from fewer trials, as it was maintained across the full range of trial counts (fig. S6, table S3)."
+6,fig. S7,fig. S8,figure,certain,"Finally, in the few trials that induced arousals from NREM sleep, the responder counts usually matched those in wake (fig. S7; arousals from REM were too few to analyze)."
+6,figs. S3-5,figs. S4-S6,figure,certain,"This pattern of responder counts (wake ≈ NREM >> REM) held also for flashes and puffs, with a few modality-specific distinctions (Fig. 2B–D; figs. S3-5; table S2)."
+6,table S2,,table,unresolved,"By contrast, REM sleep showed a robust, brain-wide decrease in responders relative to both wake and NREM sleep, evident at every level of the sensory hierarchy (Fig. 2A,B; table S2). This pattern of responder counts (wake ≈ NREM >> REM) held also for flashes and puffs, with a few modality-specific distinctions (Fig. 2B–D; figs. S3-5; table S2)."
+8,fig. S10-14,figs. S11-S15,figure,certain,"Evoked LFPs, by contrast, were broadly similar in NREM sleep and wake across areas and stimulus types (Fig. 3A; fig. S10-14), indicating that the input signal reaches the cortex largely intact even when the unit output is curtailed."
+8,"fig. S8a,b","fig. S9a,b",figure,certain,"Consistent with previous electrophysiological recordings (e.g. (14-18)), firing rates in baseline (in the absence of stimuli) were highest in REM sleep in many areas of brainstem, thalamus, and cortex, including in cortical fast spiking units, but not in hippocampus and basal ganglia (fig. S8a,b, table S4)."
+8,fig. S9,fig. S10,figure,certain,"During both wake and NREM sleep, sensory-responsive neurons tended to have higher baseline firing rates than non-responsive neurons, a pattern that held for all three stimulus types and after excluding putative cortical fast-spiking interneurons (fig. S9, table S5)."
+8,fig. S9,fig. S10,figure,certain,"Notably, this relationship was mostly reversed or absent in REM sleep, when the few neurons that did respond tended to systematically fire less at baseline than the non-responding majority (fig. S9, table S5)."
+8,figs. S10-14,figs. S11-S15,figure,certain,"In wake, evoked firing was monophasic and sustained across nearly the entire sensory hierarchy, from brainstem through thalamus to cortex (Fig. 3A for selected areas; figs. S10-14 for all examined areas)."
+8,figs. S10-14,figs. S11-S15,figure,certain,"LFP deflections were reduced or absent across brain regions and stimulus types, and the few neurons that did respond produced highly heterogeneous profiles, with responses that were either early but small, or large but delayed (Fig. 3A; figs. S10-14). Also, in select cases, strikingly wake-like (i.e. sustained and monophasic) responses were found scattered across the brain, including parts of"
+8,figs. S10–14,figs. S11-S15,figure,certain,"Critically, this truncation followed a caudo-rostral gradient: minimal in the brainstem, intermediate in the thalamus, and maximal in the cortex (Fig. 3A; figs. S10–14)."
+8,table S2,,table,unresolved,"... Per-region binomial GLMMs (one fit per region per stimulus); p-values were Benjamini–Hochbergcorrected within contrast type across regions. *P < 0.05, **P < 0.01, ***P < 0.001, table S2. Evoked responses are wake-like but short lived in NREM sleep, sparse and heterogenous in REM sleep We asked first whether responders differ from non-responders in their b ..."
+8,table S4,,table,unresolved,"... (in the absence of stimuli) were highest in REM sleep in many areas of brainstem, thalamus, and cortex, including in cortical fast spiking units, but not in hippocampus and basal ganglia (fig. S8a,b, table S4). During both wake and NREM sleep, sensory-responsive neurons tended to have higher baseline firing rates than non-responsive neurons, a pattern that held for all three st ..."
+9,"fig. S15a,b","fig. S16a,b",figure,certain,"Response latencies showed a similar pattern (fig. S15a,b, table S6)."
+10,fig. S16A,fig. S17A,figure,certain,"In REM sleep, the composition shifted toward almost exclusively unimodal responding (fig. S16A)."
+10,fig. S16B,fig. S17B,figure,certain,"Tracking the fate of individual wake responders across states confirmed this result: in NREM sleep, most neurons maintained or only modestly reduced their modality breadth, whereas in REM sleep most wake responders became unimodal or nonresponders, regardless of their original modality selectivity (fig. S16B)."
+12,fig. S17,fig. S18,figure,certain,"Similar results were obtained in thalamus and brainstem (fig. S17, table S8)."
+13,fig. S17,fig. S18,figure,certain,"... Similar patterns (transient wake-like response in NREM sleep, low similarity to wake template in REM sleep at all times) were also seen in brainstem and thalamus (fig. S17). This did not follow from how the measure was constructed: it was essentially unchanged by shortening or removing the pre-stimulus baseline window, it exceeded a unit-ide ..."
+13,fig. S18A,fig. S19A,figure,certain,did not differ across states both in terms of pattern decay and a match to the wake-like template (fig. S18A; table S8F).
+21,fig. S16,fig. S17,figure,certain,"... rebellum, the majority showed significant proportions of neurons responding to clicks, flashes, or air puffs, and many of these neurons were multimodal, responding to two or all three stimulus types (fig. S16). This finding complements the bulk of rodent literature that has largely focused on primary sensory cortices or their immediately adjacent areas, typically recording from ..."
+22,fig. S2,fig. S3a,figure,high,"Although the great majority of sensory-responsive neurons increased their firing rate after stimulus onset, a small but consistent fraction showed suppressed firing (fig. S2). Stimulus-evoked suppression in cortex is generally attributed to the recruitment of local inhibitory interneurons, which are activated at short latency by both thalamic feedforward and intracortical pathways (29, 30)."
+23,fig. S18-19,figs. S19-S20,figure,certain,"Moreover, after the first OFF period, the rebound ensemble recruits newcomer neurons and cosine similarity drops and stays low (fig. S18-19)."
+23,fig. S3D,fig. S4D,figure,certain,"Third, evoked latencies remain close to waking values—and in several cortical regions are modestly shortened—consistent with a relay that transits intact from the periphery to cortex and arrives, preferentially, during depolarizing ON states (fig. S3D)."
+25,fig. S20,fig. S28,figure,high,"A notable exception are neurons in the substantia nigra pars reticulata, which decrease their firing from a peak in wake to near silence in REM sleep, and may mediate the disinhibition of their brainstem targets (a minority of neurons show the opposite pattern, fig. S20, (46))."
+30,Figs. S1 to S20,Figs. S1 to S28,figure,certain,"Catharines, ON, L2S 3A1, Canada ● Corresponding authors: gtononi@wisc.edu, ccirelli@wisc.edu The PDF file includes: Materials and Methods Figs. S1 to S20 Tables S1 to S9 References"
+30,Tables S1 to S9,,table,unresolved,"Catharines, ON, L2S 3A1, Canada ● Corresponding authors: gtononi@wisc.edu, ccirelli@wisc.edu The PDF file includes: Materials and Methods Figs. S1 to S20 Tables S1 to S9 References"
+42,fig. S6,fig. S7,figure,certain,"... In fig. S6 (table S3), the response variable is single-neuron responder status, the fixed effects are state and a log2-scaled trial-count covariate (full sample, panel A) or state alo ..."
+42,figs. S3-S5,figs. S4-S6,figure,certain,"In Fig. 2B-D (figs. S3-S5, table S2), the response variable is single-neuron responder status, the fixed effect is state (wake as reference), and the randomeffects structure is a by-neuron intercept (tying the wake, NREM, and REM observations of each neuron together) plus a by-animal intercept, fit separately for each region and stimulus and reduced along the recorded ladder on singular fits."
+42,figs. S8a-b,figs. S9a-b,figure,certain,"... In figs. S8a-b (table S4), the response variable is log2 baseline firing rate (one value per neuron per state, from a 1-second pre-stimulus window), the fixed effect is state (wake as ..."
+42,table S2,,table,unresolved,"In Fig. 2B-D (figs. S3-S5, table S2), the response variable is single-neuron responder status, the fixed effect is state (wake as reference), and the randomeffects structure is a by-neuron intercept (tying the wake, NREM, and REM observations of each neuron together) plus a by-animal intercept, fit separately for each region and stimulus and reduced along the recorded ladder on singular fits."
+42,table S4,,table,unresolved,"... In figs. S8a-b (table S4), the response variable is log2 baseline firing rate (one value per neuron per state, from a 1-second pre-stimulus window), the fixed effect is state (wake as reference), ..."
+43,fig. S15,fig. S16,figure,certain,"In fig. S15 (table S6), the response variable is the log-transformed median latency per region, animal, probe-session, and state (computed where at least five responders were available, separately for onset and peak), the fixed effect is state, and the random-effects structure is by-animal, by-region, and by-probe-session intercepts, reduced where singular."
+43,fig. S9,fig. S10,figure,certain,"... In fig. S9 (table S5), the response variable is log2 baseline firing rate (one value per neuron, cortical fast-spiking units excluded), the fixed effect is responder status, and the r ..."
+43,figs. S17-S18,figs. S18-S19,figure,certain,"... In Fig. 4C-D (figs. S17-S18, table S8), the response variables are the peak cosine similarity of the sleep response to the wake-evoked template (connectedness) and the time for the within-state ..."
+43,figs. S18B and S19,figs. S19B and S20,figure,certain,"In figs. S18B and S19 (table S9), the response variables are the per-trial fraction of cortical neurons in each class (panel A) and the per-trial cosine similarity to the wake template over 50-200 ms post-stimulus (panel B), compared between NREM trials with versus without a truncating OFF period spanning stimulus onset, the fixed effect is OFF"
+55,table S6,table S3,table,certain,Full statistics in table S6.
+101,Fig. S15,Fig. S16,figure,certain,"The model is fit on median latencies: for each region × subject × probe-session × state cell with ≥5 responders the median latency was computed (the quantity in Fig. S15), and these medians were modeled in R (lme4/lmerTest) as log(median) ~ state + (1|subject) + (1|region) + (1|probe-session)."
+102,Table S7f,,table,unresolved,"The richest converging structure was kept from a fixed ladder (correlated slope → uncorrelated slope → slope-on-subject → interceptonly fallbacks); the structure retained for each fit, and whether the state slope converged, are reported in Table S7f. β, log-odds contrast (test state minus wake on the linear predictor scale); positive β = higher fraction of neurons in that class."
+103,Table S7f,,table,unresolved,"... state:stimulus 43.517 <0.001 *** Binomial GLMM with state × stimulus fixed effects and the same random-effects approach as Table S7a (by-(probe × stimulus) random slope for state; perfit structure in Table S7f). Type III Wald χ² tests from car::Anova on the fitted glmer object. *, P < 0.05; **, P < 0.01; ***, P < 0.001. ..."
