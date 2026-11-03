@@ -33,7 +33,12 @@ suppressMessages({ library(arrow); library(lme4); library(emmeans); library(blme
 # one-time, if needed:  install.packages("blme", repos="https://cloud.r-project.org")
 
 # ---- load + recode ----------------------------------------------------------
-source(here::here("code", "config.R")); .dp <- disco_paths(here::here())  # variant-aware paths
+# REPO_ROOT was referenced by disco_cohort() below but never defined, so this script
+# failed with "object 'REPO_ROOT' not found" under EVERY artifact -- which is why it had
+# no masked output at all. Defined once here and used for both calls, so the two cannot
+# drift apart again.
+REPO_ROOT <- here::here()
+source(file.path(REPO_ROOT, "code", "config.R")); .dp <- disco_paths(REPO_ROOT)  # variant-aware paths
 .dc <- disco_cohort(REPO_ROOT)
 df <- read_parquet(file.path(.dp$PROCESSED, "df_trials.parquet"))
 # Cohort: READ-TIME filter (DISCO_COHORT; see disco_cohort in config.R).
