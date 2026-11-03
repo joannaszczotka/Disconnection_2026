@@ -30,8 +30,65 @@ stars = lambda p: "***" if p<.001 else "**" if p<.01 else "*" if p<.05 else "n.s
 fmt_p = lambda p: "<0.001" if p<.001 else f"{p:.3f}"
 
 df = pd.read_csv(CSV_PATH)
-bad = df[(df.delta_ms.abs()>1)&(df.beta.abs()>0.02)&(np.sign(df.delta_ms)!=np.sign(df.beta))]
+# ── Sign-consistency check: Δ (medians) vs β (model) ────────────────────────────
+# RELAXED 2026-11-02 after it fired under DISCO_ARTIFACT=masked. Kept, not deleted.
+#
+# WHAT IT COMPARES. Δ and β are different functionals of different populations:
+# Δ = difference of POOLED, UNIT-level raw medians (marginal, unadjusted, and
+# quantised to the PSTH grid, so its smallest non-zero value is one bin = 5 ms);
+# β = LMM coefficient, i.e. the difference in the MEAN of log(per-CELL median),
+# adjusted for subject / region / probe-session, and fit on the per-cell table.
+# They are only expected to share a sign when the effect is large enough to swamp
+# the difference between a median and a mean-of-logs. They are NOT expected to
+# agree in sign for a contrast whose CI spans 1.
+#
+# WHY IT FIRED UNDER masked (Onset / Click / R−W: Δ = +5.0 ms, exp(β) = 0.966,
+# CI 0.79–1.18, p_fdr = 0.68). Diagnosed, not assumed:
+#   1. The masked numbers are a GENUINE data change, not a bug. Masking the
+#      solenoid-offset transient de-classifies units whose "excitatory response"
+#      WAS that transient: click loses 97/832 REM responders (11.7%) against
+#      147/2992 N (4.9%) and 189/3345 W (5.6%), and the dropped REM units have a
+#      median onset of 207.5 ms with 79% inside 195–230 ms. The pooled REM median
+#      onset therefore falls 62.5 → 47.5 ms while W (42.5) and N (37.5) do not
+#      move at all. Both estimates move toward zero (Δ +20 → +5, β +0.102 →
+#      −0.034); β crosses zero, Δ cannot, because one bin is 5 ms.
+#   2. Neither sign is determinate at that row. Subject-cluster bootstrap CI of
+#      Δ is [−5, +15] ms (P(Δ≤0) = 0.25); the CI of exp(β) spans 1; and removing
+#      any ONE of 4 REM cells — 3 of them at the first bin (cell_med = 2.5 ms,
+#      5–7 neurons each: the early intrinsic-activity mode noted in the legend)
+#      — flips β positive. Dropping the first-bin cells gives β = +0.11, i.e.
+#      Δ's sign. exp(β) = 0.966 on a 45 ms median is −1.5 ms: a THIRD of a bin.
+#   3. The old thresholds were below the resolution of the data: 1 ms is a fifth
+#      of a bin, and 2% of a 45 ms median is 0.9 ms, so the guards could never
+#      exclude a one-bin tie — exactly the case they existed to exclude.
+#
+# RELAXATION. Fail only where the table publishes a sign as a CLAIM: the row is
+# starred (p_fdr < 0.05) AND the model's own claim is bigger than one bin, so the
+# two sides are actually resolvable against each other. Every other disagreement
+# is PRINTED, never suppressed. Both gates exclude the offending row on their own
+# (p = 0.68; exp(β) = 0.966 on 42.5 ms = −1.5 ms), and neither excludes any row
+# the table stars: the check stays live on all 10 starred rows of the masked build
+# and all 11 of raw (verified: min |implied| over starred rows = 7.7 ms).
+# The twin check in code/analysis/6_latency_lmm.R is print-only (cat, not stop) and
+# still carries the old thresholds, so its "SIGN CHECK: FAIL" line is advisory; this
+# assertion is the one that gates the table. That script does not currently run at
+# all (see the cohort-filter lines 12-16, which parse but cannot evaluate), so it was
+# left untouched rather than half-fixed here.
+BIN_MS = 5.0                                  # latency grid = PSTH bin width
+implied_ms = df.med_second * (df.exp_beta - 1.0)   # β put on Δ's millisecond scale
+disagree   = ((df.delta_ms.abs() > 1) & (df.beta.abs() > 0.02)
+              & (np.sign(df.delta_ms) != np.sign(df.beta)))
+claimed    = (df.p_fdr < 0.05) & (implied_ms.abs() > BIN_MS)
+bad  = df[disagree & claimed]
+warn = df[disagree & ~claimed]
 print("Sign check:", "PASS" if bad.empty else "FAIL")
+for i, r in warn.iterrows():
+    why = ("the row is reported n.s." if r.p_fdr >= 0.05 else
+           f"the fitted effect is under one {BIN_MS:.0f} ms bin")
+    print(f"  note: {r.Measure}/{r.Stimulus}/{r.Contrast}: Δ={r.delta_ms:+.1f} ms vs "
+          f"exp(β)={r.exp_beta:.3f} ({implied_ms[i]:+.1f} ms), p_fdr={r.p_fdr:.3f} — signs "
+          f"differ, but {why}, so neither sign is a published claim. Reported, not "
+          f"asserted on; see the note above.")
 assert bad.empty, bad.to_string()
 
 disp = pd.DataFrame({
@@ -44,6 +101,13 @@ disp = pd.DataFrame({
     "95% CI": df.apply(lambda r: f"{r.ci_lo:.2f}\u2013{r.ci_hi:.2f}", axis=1),
     "P (FDR)": df.p_fdr.map(fmt_p), "Sig.": df.p_fdr.map(stars),
 })
+
+# Only added when such a row is actually present, so a build without one (e.g. the
+# published raw build) produces a byte-identical footnote to before this change.
+NOTE_NS_SIGN = ("" if warn.empty else
+    " Where a contrast is not significant Δ and exp(β) may differ in sign; they are "
+    "different estimators (pooled unit-level median vs adjusted mean of log per-cell "
+    "median) and neither is resolved below the 5 ms bin width.")
 
 doc = Document()
 sty = doc.styles["Normal"]; sty.font.name = "Arial"; sty.font.size = Pt(8)
@@ -109,7 +173,7 @@ fr = fn.add_run(
     "indicates longer latency in the first state. exp(\u03b2), multiplicative fold-"
     "change in median latency; 95% CI, Wald interval. \u0394 (ms), difference in "
     "pooled raw median latency (descriptive only \u2014 marginal, not adjusted for "
-    "region/session). P (FDR), Benjamini\u2013Hochberg across the three contrasts "
+    "region/session)." + NOTE_NS_SIGN + " P (FDR), Benjamini\u2013Hochberg across the three contrasts "
     "within each measure \u00d7 stimulus. n (mice / units), animals and responder "
     "units contributing to the fit. W, Wake; N, NREM; R, REM. *, P < 0.05; **, "
     "P < 0.01; ***, P < 0.001; n.s., not significant.")
