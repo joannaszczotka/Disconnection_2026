@@ -122,7 +122,10 @@ python code/figures/figS24_rem_headroom.py           # Fig S24 — REM headroom 
 python code/figures/figS25_brainstem_ei_states.py    # Fig S25 — brainstem E/I across states
 python code/figures/figS26_phasic_tonic.py           # Fig S26 — phasic vs tonic REM
 python code/figures/figS27_prestim_arousal_rem.py    # Fig S27 — pre-stimulus predictors of arousal
-# Fig S28 (SNr by REM direction) has no producer; see figure_map.csv for rebuild targets.
+python code/figures/figS28_snr_rem_direction.py  # Fig S28 — SNr by REM direction
+# NOTE S28 requires DISCO_COHORT=published (24 animals). `standard` gives 130/139
+# instead of the published 122/105, and FIG_DIR does not fork on cohort, so a
+# blanket re-render under `standard` overwrites it with no error.
 ```
 
 ### 4. Supplementary tables (`code/tables/`)
