@@ -119,7 +119,7 @@ rng = np.random.default_rng(7)
 # misled. Sharing the axis costs a little headroom in the left panel and makes the
 # comparison honest.
 fig = plt.figure(figsize=(7.09, 3.5))          # 180 mm wide
-gs = fig.add_gridspec(1, 2, wspace=0.18,
+gs = fig.add_gridspec(1, 2, wspace=0.26,
                       left=0.075, right=0.985, top=0.84, bottom=0.12)
 
 # The limit covers EVERY unit. A percentile limit looked better and silently ran a
@@ -165,10 +165,10 @@ for j, g in enumerate(GROUPS):
     ax.set_xticks(range(3)); ax.set_xticklabels([SN[s] for s in ST])
     ax.set_xlim(-0.55, 2.75); ax.set_ylim(-YMAX * 0.02, YMAX)
     ax.yaxis.grid(True, lw=0.3, color="#ECECEC"); ax.set_axisbelow(True)
-    if j == 0:
-        ax.set_ylabel("Spontaneous firing rate (Hz)")
-    else:
-        ax.tick_params(labelleft=False)
+    # Both panels carry the label and their own tick labels. They share limits, so this
+    # is redundant -- but each panel is read on its own, and a bare axis invites the
+    # assumption that the right-hand scale differs from the left.
+    ax.set_ylabel("Spontaneous firing rate (Hz)")
 
 png = FIG_DIR / "figS28_snr_rem_direction.png"
 pdf = FIG_DIR / "figS28_snr_rem_direction.pdf"
