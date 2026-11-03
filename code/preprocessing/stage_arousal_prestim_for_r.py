@@ -19,6 +19,21 @@ Reads:  <revision>/rebuttal_cache/arousal_from_r_trials.parquet   NO PRODUCER - 
                                                    code/qc/audit_data_provenance.py
 Writes: data/r_stats/<artifact>/arousal_prestim/inputs/per_trial_region.csv
 
+READING THAT FILE FROM SHARED_REVISION_OUT (THE RAW TREE) IS CORRECT -- DO NOT "FIX" IT.
+The only column any consumer takes from it is `pre_pop`, a PRE-stimulus population rate.
+The stimulus-offset mask edits fr_hz over [0.1975, 0.3425] s AFTER the stimulus
+(ARTIFACT_WIN_S = 0.195-0.220 s plus the causal kernel's forward reach), so nothing it
+touches can reach a pre-stimulus window. `pre_pop` is therefore artifact-invariant by
+construction, exactly like the d' inputs in build_empirical_dprime.py, and a raw read is
+the right read rather than a leak. The file's `evk_inc` column IS post-stimulus and would
+NOT be invariant -- but no consumer reads it (verified 2026-11-02 across
+stage_arousal_prestim_for_r.py, build_fig5_for_r.py and figS27_prestim_arousal_rem.py).
+If a future consumer starts using evk_inc, this reasoning expires and the input must fork
+on the artifact.
+
+The open issue with this file is REPRODUCIBILITY, not provenance: it has no producer, so
+a reviewer cannot regenerate it. That is tracked separately.
+
 Run: python code/preprocessing/stage_arousal_prestim_for_r.py
 """
 import sys
