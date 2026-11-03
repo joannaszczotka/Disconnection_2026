@@ -35,15 +35,29 @@ smoothing kernel is causal and bins before 195 ms are provably identical.
 Inputs:
   <revision>/active_timecourse.parquet             code/preprocessing/build_active_timecourse.py
   <revision>/active_timecourse_click-puff.parquet  code/preprocessing/build_active_timecourse.py
-  <revision>/all_animals_off_periods.parquet       NO PRODUCER - see code/qc/
-  <revision>/all_animals_responder_tc.parquet      NO PRODUCER   audit_data_provenance.py
+  <revision>/all_animals_off_periods.parquet       NO PRODUCER -- the only one that
+                                                   blocks this figure; it builds `g`
   <revision>/dorsal_parcellation.npz               NO PRODUCER (pure anatomy; ships as-is)
+  <revision>/all_animals_responder_tc.parquet      VESTIGIAL, see below
+  <revision>/all_animals_wake_resp_tc.parquet      VESTIGIAL, see below
+
+WHAT ACTUALLY DRAWS THE PANEL. Every plotted value comes from active_timecourse.parquet.
+_active_now() calls _film_data() but returns dict(base, ..., TC=TC, ...), which OVERWRITES
+base["TC"] -- so the timecourse built from the two all_animals_*_tc files is computed and
+then discarded. They survive only in the legacy tc() path, which the published composite
+replaced. Verified 2026-11-02 by rendering the figure from the recovered producer's output
+instead (DISCO_S22_TC=new): the two PNGs are byte-identical, same md5.
+
+The consequence is worth stating plainly, because the provenance audit got it wrong:
+this figure is NOT blocked by the two 30 MB orphan timecourses. It is blocked by one
+500 KB file, all_animals_off_periods.parquet, which supplies the OFF strata.
   data/r_stats/off_lmm/inputs/off_truncation_aligned/per_trial.csv
                                                    (code/preprocessing/build_off_strata.py)
 
 Outputs:
   figures/<artifact>/figS22_cortical_spread_off_strata.{png,pdf}
 """
+import os
 import sys as _sys
 from pathlib import Path as _P
 _sys.path.insert(0, str(_P(__file__).resolve().parents[1]))
@@ -74,8 +88,42 @@ def _art(name):
     return str(_cfg.SHARED_REVISION_OUT / name)
 
 REV  = str(_cfg.REVISION_OUT)
+
+# DISCO_S22_TC selects which responder-timecourse product feeds the NREM and wake rows.
+#   "old" (default)  the August all_animals_* files, which is what the published panel
+#                     used. They have NO producer of their own; the one that made them
+#                     was lost.
+#   "new"             code/preprocessing/build_responder_timecourse.py, the recovered
+#                     producer. It reproduces the old files EXACTLY on the sessions whose
+#                     trial times have not moved, but it is a newer vintage: 38 of 42
+#                     sessions shifted 1.6-37 ms under the 2026-09-02 stimulus-time
+#                     correction, and an `extended` build covers 50 sessions, not 42.
+# The switch exists so the two can be rendered side by side before either is adopted.
+_TC_SRC = os.environ.get("DISCO_S22_TC", "old").strip().lower()
+if _TC_SRC not in ("old", "new"):
+    raise SystemExit(f"DISCO_S22_TC must be old|new, got {_TC_SRC!r}")
+_TCDIR = _P(_cfg.REVISION_OUT) / "responder_timecourse"
+
+def _tc(state):
+    """Path to the responder timecourse for 'N' or 'W', per DISCO_S22_TC."""
+    if _TC_SRC == "old":
+        return _art("all_animals_responder_tc.parquet" if state == "N"
+                    else "all_animals_wake_resp_tc.parquet")
+    name = ("responder_timecourse_nrem.parquet" if state == "N"
+            else "responder_timecourse_wake.parquet")
+    # Same fallback _art() uses: prefer the artifact-specific tree, else the shared raw
+    # one. The old all_animals_* files exist ONLY in the raw tree, so a masked render has
+    # always read them from there; the new product must resolve the same way or the two
+    # are not comparable.
+    for d in (_P(_cfg.REVISION_OUT) / "responder_timecourse",
+              _P(_cfg.SHARED_REVISION_OUT) / "responder_timecourse"):
+        if (d / name).exists():
+            return str(d / name)
+    raise SystemExit(f"DISCO_S22_TC=new but {name} is in neither tree -- run "
+                     f"code/preprocessing/build_responder_timecourse.py first")
+
 PER  = _art("all_animals_off_periods.parquet")
-RT   = _art("all_animals_responder_tc.parquet")
+RT   = _tc("N")
 PARC = _art("dorsal_parcellation.npz")
 
 # ============================================================================
@@ -154,7 +202,7 @@ def _film_data(metric="hz"):
     R = pd.read_parquet(RT); R = R[R.stimulus == STIM_F].copy()
     R["rate"] = R.s/R.n if metric == "hz" else 100*R.nact/R.n; R["tt"] = R.trial_time.round(2)
     R = R.merge(g[["sess", "stimulus", "tt", "st"]], on=["sess", "stimulus", "tt"], how="inner")
-    W = pd.read_parquet(_art("all_animals_wake_resp_tc.parquet"))
+    W = pd.read_parquet(_tc("W"))
     W = W[W.stimulus == STIM_F].copy(); W["rate"] = W.sr/W.nr if metric == "hz" else 100*W.nactr/W.nr
 
     ROWS = [("wake", ""), ("noOFF", ""), ("atOnset", ""), ("w50_130", ""), ("w130_200", "")]
@@ -341,8 +389,9 @@ for k, (letter, stim, title, _) in enumerate(_STIMS3):
              fontweight="bold", color=_TCOL[stim])
     fig.text(.995, _bb.y1 + .28/_H, "ms", ha="right", va="top", fontsize=8.5, fontweight="bold")
 _film_colorbar(fig, [.42, .30/_H, .18, .10/_H], "magma", norm, _D3["flash"]["label"], GAMMA_I)
-png = FIG_DIR / "figS22_cortical_spread_off_strata.png"
-pdf = FIG_DIR / "figS22_cortical_spread_off_strata.pdf"
+_SUF = "" if _TC_SRC == "old" else "_newtc"
+png = FIG_DIR / f"figS22_cortical_spread_off_strata{_SUF}.png"
+pdf = FIG_DIR / f"figS22_cortical_spread_off_strata{_SUF}.pdf"
 fig.savefig(png, dpi=300, bbox_inches="tight")
 fig.savefig(pdf, bbox_inches="tight")
 print(f"\nSaved: {png}\nSaved: {pdf}")
