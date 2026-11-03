@@ -104,10 +104,15 @@ disp = pd.DataFrame({
 
 # Only added when such a row is actually present, so a build without one (e.g. the
 # published raw build) produces a byte-identical footnote to before this change.
+# The note must cover BOTH ways a row reaches `warn` -- not significant, OR an implied
+# effect smaller than one bin. Saying only "not significant" happens to read correctly
+# on the current data, where the single warn row has p = 0.68, but would be wrong the
+# moment a significant sub-bin row appeared.
 NOTE_NS_SIGN = ("" if warn.empty else
-    " Where a contrast is not significant Δ and exp(β) may differ in sign; they are "
-    "different estimators (pooled unit-level median vs adjusted mean of log per-cell "
-    "median) and neither is resolved below the 5 ms bin width.")
+    " Where a contrast is not significant, or the fitted effect is smaller than the "
+    "5 ms bin, Δ and exp(β) may differ in sign; they are different estimators "
+    "(pooled unit-level median vs adjusted mean of log per-cell median) and neither "
+    "resolves a difference below the bin width, so neither sign is a claim.")
 
 doc = Document()
 sty = doc.styles["Normal"]; sty.font.name = "Arial"; sty.font.size = Pt(8)
