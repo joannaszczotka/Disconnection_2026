@@ -4,11 +4,28 @@ written by code/analysis/12_fig5_mechanism_lmm.R.
 
 Two panels, matching the two model families:
 
-    A. Linear mixed models — ensemble persistence (tau) and cortical reach, against
-       OFF onset (NREM) and the crowded fraction (REM). Slopes are per 1 SD of the
-       predictor, z-scored WITHIN subject.
+    A. Linear mixed models — ensemble persistence (tau) and the fraction of the
+       cortical population recruited, against OFF onset (NREM) and the crowded
+       fraction (REM). Slopes are per 1 SD of the predictor, z-scored WITHIN subject.
+
+       The second outcome CHANGED on 2026-11-02, from "cortical reach" (a count of
+       recruited REGIONS, 3-7 per trial) to "delta neurons active (%)" (the % of that
+       trial's cortical units crossing 1 SD above their own baseline in 0-190 ms, minus
+       the same count over the 190 ms before the stimulus). The rows are in percentage
+       points of UNITS and are not comparable with any earlier reach row.
     B. Binomial GLMMs — arousal against pre-stimulus SWA (NREM) and pre-stimulus
        cortical rate (REM), reported as odds ratios per 1 SD.
+    C. Tier interaction — added 2026-11-02, when Fig. 5 gained brainstem counterparts
+       to the two cosine panels (B cortex / C brainstem in NREM, G cortex / H brainstem
+       in REM). Those four panels claim the effect is LOCAL TO CORTEX, and a significant
+       cortex fit next to a non-significant brainstem fit does not show that — it is an
+       argument from absence, answered with "brainstem is underpowered". Panel C reports
+       the interaction, which is the actual test, and under it the simple slope within
+       each tier, because a reader needs both "they differ" and "here is each".
+
+       Panel C carries a per-row random-effects column, as tables S11/S12 do: the ladder
+       lands differently for the interaction models than for M1/M3, and that conditions
+       how the estimate should be read, so it is reported rather than relegated to a note.
 
 Mean cosine over a fixed window is deliberately absent: the claim is about how long the
 evoked pattern persists, which tau expresses and a window mean cannot.
@@ -32,11 +49,27 @@ OUT_DOCX = TAB_DIR / "table_s10_fig5_mechanism.docx"
 if len(sys.argv) >= 2: IN_CSV = Path(sys.argv[1])
 if len(sys.argv) >= 3: OUT_DOCX = Path(sys.argv[2])
 
-OUTCOME = {"tau": "Ensemble persistence, tau (ms)", "reach": "Cortical reach (fraction)",
+OUTCOME = {"tau": "Ensemble persistence, tau (ms)",
+           "neurons active": "\u0394 neurons active (%, 0\u2013190 ms)",
+           # kept only so an OLD results CSV still renders with its own label; the
+           # current chain never emits it (reach_per_trial.parquet is a dead input)
+           "reach": "Cortical reach (fraction of regions) [SUPERSEDED]",
            "arousal": "Arousal (yes/no)"}
 PRED = {"OFF onset": "OFF onset (NREM)", "crowding": "Crowded fraction (REM)",
         "pre-stim SWA": "Pre-stimulus SWA (NREM)",
-        "pre-stim rate": "Pre-stimulus cortical rate (REM)"}
+        "pre-stim rate": "Pre-stimulus cortical rate (REM)",
+        # panel C. "x tier" is the interaction; "<pred>, <tier>" is a simple slope.
+        # Cortex is the reference level, so the interaction reads brainstem MINUS cortex.
+        "OFF onset x tier": "OFF onset (NREM) \u00d7 tier  [brainstem \u2212 cortex]",
+        "crowding x tier": "Crowded fraction (REM) \u00d7 tier  [brainstem \u2212 cortex]",
+        "OFF onset, cortex": "    simple slope, OFF onset (NREM) in cortex",
+        "OFF onset, brainstem": "    simple slope, OFF onset (NREM) in brainstem",
+        "crowding, cortex": "    simple slope, crowded fraction (REM) in cortex",
+        "crowding, brainstem": "    simple slope, crowded fraction (REM) in brainstem"}
+# Which Fig. 5 panel each row backs. Read from the results CSV's `fig_panels` column,
+# which 12_fig5_mechanism_lmm.R writes; blank for rows whose panel letter is not
+# recorded anywhere in the repo, which is better than guessing one into a published table.
+PANEL_COL = "Fig. 5 panel"
 
 
 def fmt_p(p):
@@ -61,28 +94,41 @@ def build(df):
                else f"{r['estimate']:+.4f} ({r['ci_low']:+.4f}–{r['ci_high']:+.4f})")
         rows.append({
             "panel": r["panel"],
+            PANEL_COL: str(r.get("fig_panels", "") or "").replace(" vs ", " vs. "),
             "Outcome": OUTCOME.get(out, out),
             "Predictor": PRED.get(pred, pred),
             ("OR (95% CI)" if binom else "Slope (95% CI)"): eff,
             "z" if binom else "t": f"{r['stat']:.2f}",
             "P": fmt_p(r["p"]),
             "P (BH-FDR)": fmt_p(r["p_bh"]),
+            "Random effects": str(r.get("random_effects", "")),
             "Trials": f"{int(r['n']):,}",
             "Subjects": str(int(r["n_subjects"])),
         })
     d = pd.DataFrame(rows)
-    # the two panels use different effect columns (slope/t vs OR/z); building one frame
-    # leaves the other panel's columns all-NaN, so drop empties per panel
-    def _clean(sub):
-        sub = sub.drop(columns="panel")
-        keep = [c for c in sub.columns if sub[c].notna().any() and (sub[c].astype(str) != "nan").any()]
-        order = [c for c in ["Outcome", "Predictor", "Slope (95% CI)", "OR (95% CI)",
-                             "t", "z", "P", "P (BH-FDR)", "Trials", "Subjects"] if c in keep]
+    # the panels use different effect columns (slope/t vs OR/z); building one frame
+    # leaves the other panel's columns all-NaN, so drop empties per panel.
+    # `drop` removes what a panel does not report AT ALL: the Fig. 5 panel letter and the
+    # per-row random structure are panel C's, so A and B keep the shape they had and
+    # nothing about the published panels moves.
+    def _clean(sub, drop=()):
+        sub = sub.drop(columns=["panel", *drop])
+        keep = [c for c in sub.columns
+                if sub[c].notna().any()
+                and (sub[c].astype(str).str.strip() != "").any()
+                and (sub[c].astype(str) != "nan").any()]
+        order = [c for c in [PANEL_COL, "Outcome", "Predictor", "Slope (95% CI)",
+                             "OR (95% CI)", "t", "z", "P", "P (BH-FDR)",
+                             "Random effects", "Trials", "Subjects"] if c in keep]
         return sub[order]
-    return _clean(d[d.panel == "A"]), _clean(d[d.panel == "B"])
+    AB_DROP = (PANEL_COL, "Random effects")
+    return (_clean(d[d.panel == "A"], AB_DROP), _clean(d[d.panel == "B"], AB_DROP),
+            _clean(d[d.panel == "C"]))
 
 
-def save_docx(panel_A, panel_B, out_path, notes):
+def save_docx(panels, out_path, notes):
+    """`panels` is a list of (header, dataframe); empty frames are skipped so an older
+    results CSV with no tier rows still renders as the two-panel table it was."""
     from docx import Document
     from docx.enum.table import WD_TABLE_ALIGNMENT
     from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -113,17 +159,20 @@ def save_docx(panel_A, panel_B, out_path, notes):
             run.bold = True; run.font.size = Pt(9)
             if c in ("P", "P (BH-FDR)", "t", "z"): run.italic = True
             rule(cell, "top"); rule(cell, "bottom")
+        left = {PANEL_COL, "Outcome", "Predictor", "Random effects"}
         for i, (_, row) in enumerate(d.iterrows(), start=1):
             for j, c in enumerate(d.columns):
                 cell = t.cell(i, j); cell.text = ""
                 run = cell.paragraphs[0].add_run(str(row[c])); run.font.size = Pt(9)
-                cell.paragraphs[0].alignment = (WD_ALIGN_PARAGRAPH.LEFT if j < 2
+                cell.paragraphs[0].alignment = (WD_ALIGN_PARAGRAPH.LEFT if c in left
                                                 else WD_ALIGN_PARAGRAPH.CENTER)
                 if i == len(d): rule(cell, "bottom")
         doc.add_paragraph()
 
-    panel("(A)  Linear mixed models", panel_A)
-    panel("(B)  Binomial generalised linear mixed models", panel_B)
+    for header, d in panels:
+        if d is None or d.empty:
+            continue
+        panel(header, d)
     for n in notes:
         para = doc.add_paragraph(); run = para.add_run(n)
         run.font.size = Pt(8); run.italic = True
@@ -132,21 +181,57 @@ def save_docx(panel_A, panel_B, out_path, notes):
 
 def main():
     df = pd.read_csv(IN_CSV)
-    A, B = build(df)
-    re_used = sorted(set(df.random_effects))
+    A, B, C = build(df)
+    # panel C prints its own structure per row, so the collective note covers A and B
+    re_used = sorted(set(df.loc[df.panel != "C", "random_effects"]))
     notes = [
         "Predictors z-scored within subject, so each slope is a within-animal effect per "
         "1 SD and cannot be carried by between-animal differences.",
         "Random effects: " + "; ".join(re_used) + ". Terms were dropped from the full "
         "subject/session/probe/region structure only where the fit was singular.",
-        "P values are two-sided; BH-FDR applied across the six models in this table.",
+        "P values are two-sided. BH-FDR is applied WITHIN family: across the six models "
+        "of panels A and B, and separately across the two interaction tests of panel C. "
+        "The panel C simple slopes carry an uncorrected P and no BH value \u2014 they "
+        "decompose an interaction that has already been corrected, rather than adding two "
+        "further independent tests.",
         "Unit of analysis is the trial. Animal-level paired tests agree in direction for "
         "every model and are reported in the main text.",
     ]
+    if any("neurons active" in m for m in df.model):
+        notes.insert(1, "\u0394 neurons active (%) is, per trial, the percentage of that "
+                        "trial's cortical units crossing 1 SD above their own baseline at "
+                        "any point in 0\u2013190 ms, minus the same count over the 190 ms "
+                        "before the stimulus, so each trial carries its own chance level. "
+                        "It replaces the earlier \u201ccortical reach\u201d outcome, which "
+                        "counted recruited regions; the two are not comparable.")
+    if not C.empty:
+        notes.append(
+            "Panel C. Tier is a two-level factor with CORTEX as the reference, so the "
+            "interaction is the brainstem slope minus the cortical one; a confidence "
+            "interval spanning zero means the two tiers are not distinguishable, NOT "
+            "that the brainstem slope is zero. The predictor is z-scored within subject "
+            "over the pooled frame rather than within subject \u00d7 tier, so one SD "
+            "means the same thing in both arms; the cortical simple slope is therefore "
+            "close to, but not identical with, the corresponding row of panel A.")
+        notes.append(
+            "Panel C simple slopes are estimated marginal trends (emmeans) from the same "
+            "fitted interaction model as the row above them, with Satterthwaite degrees "
+            "of freedom, so they are consistent with it by construction.")
+        notes.append(
+            "Panel C is complete-case on tau, which is undefined where the trajectory "
+            "never falls below half its peak; that happens more often in brainstem than "
+            "in cortex, so the two arms are not selected identically. The NREM "
+            "interaction holds in the same direction on the mean 0\u2013200 ms cosine, "
+            "which has no missing values, and the REM interaction is null on both.")
     OUT_DOCX.parent.mkdir(parents=True, exist_ok=True)
-    save_docx(A, B, OUT_DOCX, notes)
-    print(A.to_string(index=False)); print(); print(B.to_string(index=False))
-    print(f"\nwrote {OUT_DOCX}")
+    save_docx([("(A)  Linear mixed models", A),
+               ("(B)  Binomial generalised linear mixed models", B),
+               ("(C)  Tier interaction \u2014 is the effect local to cortex?", C)],
+              OUT_DOCX, notes)
+    for d in (A, B, C):
+        if not d.empty:
+            print(d.to_string(index=False)); print()
+    print(f"wrote {OUT_DOCX}")
 
 
 if __name__ == "__main__":

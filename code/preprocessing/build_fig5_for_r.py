@@ -11,6 +11,21 @@ structure the rest of the paper uses (subject -> session -> sep -> region).
                      d_active_pct    ~ frac50         fig5_neurons_active.csv  (state R)
   arousal            aroused         ~ swa_log (N)    fig5_arousal.csv
                      aroused         ~ pre_rate (R)   fig5_arousal.csv
+  TIER interaction   tau_ms ~ off_z   * tier          fig5_cos_off_tier.csv    (panels B,C)
+                     tau_ms ~ crowd_z * tier          fig5_cos_crowd_tier.csv  (panels G,H)
+
+TIER ARM, 2026-11-02 -- Fig. 5 now shows the cosine trajectory for CORTEX and BRAINSTEM
+side by side (B/C in NREM, G/H in REM), and the claim those four panels make is that
+cortical OFF periods degrade the CORTICAL trajectory while the brainstem one is spared.
+A significant cortex model next to a non-significant brainstem model does not show that --
+it is an argument from absence, and invites "brainstem is just underpowered". The test is
+the tier INTERACTION, so the two arms have to be staged into ONE long frame with a `tier`
+column. Brainstem reads cosine_hybrid_per_trial_wtemplate_brainstem: same wake template,
+same time grid (md5-identical), same tau definition, same joins; the only difference is
+which units entered the cosine.
+
+The pooled frames are written to SEPARATE *_tier.csv files that also carry the cortex rows,
+so fig5_cos_off.csv / fig5_cos_crowd.csv stay byte-identical and nothing reading them moves.
 
 OUTCOME CHANGE, 2026-11-02 -- M2 and M4 no longer fit "cortical reach".
 Panels C and H used to plot reach_per_trial, which counts RECRUITED REGIONS (ns is 3 to 7
@@ -46,6 +61,12 @@ sys.path.insert(0, str(ROOT / "notebooks"))
 from nbpaths import R_STATS, PSTH_DIR, REVISION_OUT
 
 WT    = Path(PSTH_DIR) / "cosine_hybrid_per_trial_wtemplate"
+# Same product on the brainstem region set (DISCO_COSINE_TIER=brainstem in
+# build_cosine_per_trial.py). PSTH_DIR, never PSTH_SIBLINGS: both trees hold their own
+# build of this, and PSTH_SIBLINGS is pinned to raw, so a masked run that read it would
+# silently mix a masked cortex arm with a raw brainstem arm -- exactly the comparison the
+# interaction is not allowed to be confounded by.
+WT_BS = Path(PSTH_DIR) / "cosine_hybrid_per_trial_wtemplate_brainstem"
 OFFP  = Path(R_STATS) / "off_qf/off_lmm/inputs/off_truncation_aligned/per_trial.csv"
 CACHE = Path(REVISION_OUT) / "rebuttal_cache"
 RAW_CACHE = Path(cfg.SHARED_REVISION_OUT) / "rebuttal_cache"
@@ -91,16 +112,24 @@ def time_to_half_peak(t_ms, y):
     return float(t0 + frac * (t1 - t0) - t_ms[pk])
 
 
-def per_trial_cosine():
-    """Stream the 284 MB wake-template table, returning per region-trial tau and cos_win."""
-    tg = pd.read_csv(WT / "time_grid.csv")
+def per_trial_cosine(src=WT):
+    """Stream a wake-template table, returning per region-trial tau and cos_win.
+
+    `src` selects the TIER -- WT is the cortical product (284 MB), WT_BS the brainstem one
+    (251 MB). Both carry the same columns and the same time grid, so tau_ms and cos_win are
+    the same quantities computed by the same code on both arms; nothing here is tier-aware.
+    """
+    tg = pd.read_csv(src / "time_grid.csv")
     cols = [f"cos_{i}" for i in tg.time_bin_idx]
     t_ms = tg.time_s.values * 1e3
     win = np.array([(0 <= t < 200) for t in t_ms])
+    # n_units is carried so the tier frames can show how many units each region-trial
+    # cosine was computed over -- the first thing a reader asks when a brainstem slope
+    # comes back flat. It is NOT written to the cortex-only CSVs, which keep their columns.
     keep = ["subject", "experiment", "subject_expt_probe", "region",
-            "state", "stimulus", "trial_time"]
+            "state", "stimulus", "trial_time", "n_units"]
     out = []
-    for ch in pd.read_csv(WT / "per_trial_cosine.csv", usecols=keep + cols,
+    for ch in pd.read_csv(src / "per_trial_cosine.csv", usecols=keep + cols,
                           chunksize=CHUNK):
         ch = ch[ch.state.isin(["N", "R", "W"])]
         if ch.empty:
@@ -167,6 +196,39 @@ def main():
     b[ID + ["frac50", "tau_ms", "cos_win"]].to_csv(OUT / "fig5_cos_crowd.csv", index=False)
     print(f"fig5_cos_crowd.csv    {len(b):,} region-trials  {b.subject.nunique()} subjects")
 
+    # ── TIER ARM: the same two joins on the brainstem cosine, pooled with cortex ──────
+    # The four cosine panels (B/C in NREM, G/H in REM) claim the OFF/crowding effect is
+    # LOCAL TO CORTEX. "cortex significant, brainstem not" does not establish that, so the
+    # arms are staged into one long frame and the model fits tau ~ predictor * tier.
+    # New files, not new columns on the files above: those stay byte-identical.
+    tg_c = pd.read_csv(WT / "time_grid.csv"); tg_b = pd.read_csv(WT_BS / "time_grid.csv")
+    if not tg_c.equals(tg_b):
+        raise SystemExit(
+            f"time grids differ between {WT.name} and {WT_BS.name}; tau_ms would not be "
+            "commensurable across tiers and the interaction would be meaningless.")
+    print("reading per-trial cosine (wake template, BRAINSTEM) ...", flush=True)
+    cos_bs = per_trial_cosine(WT_BS)
+    print(f"  {len(cos_bs):,} region-trials | tau finite: {cos_bs.tau_ms.notna().mean():.1%}"
+          f" | {cos_bs.region.nunique()} regions, {cos_bs.subject.nunique()} subjects")
+
+    TID = ID + ["tier", "n_units"]
+    crowd_r = crowd[crowd.state == "R"][["sess", "stimulus", "tt", "frac50"]]
+
+    ab = cos_bs[cos_bs.state == "N"].merge(off, on=["sess", "stimulus", "tt"], how="inner")
+    bb = cos_bs[cos_bs.state == "R"].merge(crowd_r, on=["sess", "stimulus", "tt"], how="inner")
+
+    for name, pred, ca, ba in (("fig5_cos_off_tier.csv",   "off_onset_ms", a, ab),
+                               ("fig5_cos_crowd_tier.csv", "frac50",       b, bb)):
+        t = pd.concat([ca.assign(tier="cortex"), ba.assign(tier="brainstem")],
+                      ignore_index=True)
+        t[TID + [pred, "tau_ms", "cos_win"]].to_csv(OUT / name, index=False)
+        fin = t[np.isfinite(t.tau_ms)]
+        print(f"{name:<24}{len(t):,} region-trials  "
+              + "  ".join(
+                  f"{k}: {v:,} rows / {fin[fin.tier == k].subject.nunique()} subj / "
+                  f"{fin[fin.tier == k].region.nunique()} regions"
+                  for k, v in t.tier.value_counts().items()))
+
     # M2 / M4. Joins mirror dose_measure / dose_measure_rem exactly: NREM on
     # (sess, stimulus, tt) against OFF onset, REM on the same key against crowding
     # frac50, one row per trial after drop_duplicates.
@@ -221,6 +283,9 @@ def main():
         "artifact": cfg.ARTIFACT, "cohort": _cohort.COHORT,
         "psth_dir": str(PSTH_DIR), "r_stats": str(R_STATS),
         "cache_sources": PROV,
+        "cosine_cortex": str(WT), "cosine_brainstem": str(WT_BS),
+        "tier_arm": "fig5_cos_{off,crowd}_tier.csv = cortex rows (identical to the "
+                    "cortex-only CSVs) + brainstem rows, same joins, same tau_ms",
         "m2_m4_outcome": "d_active_pct (delta neurons active, %) -- NOT cortical reach",
         "reach_per_trial": "DEAD INPUT, not read by this chain any more",
     }, indent=2))
