@@ -419,8 +419,13 @@ def finish(ax, lo, up, ny=4, fs=7.2):
 # ═══ figure 1 · population + family averages ════════════════════════════════
 def fig_population(D, PN_FAM, PN_ALL, NB, SESS):
     POP = {(k, st): population(D, PN_ALL, NB, k, st) for k in REG for st in STATES}
-    A_H, B_H = 86, len(FAM)*23
-    FIG_H = 18 + A_H + 24 + B_H + 10
+    # A2B_GAP is the clear space between the two panels, in mm. It is NOT decoration:
+    # the model block under each panel-A row reaches about 0.80 of a row height below
+    # its axes, which is ~19 mm here, and at the original 24 mm it landed on panel B's
+    # 'Wake / NREM / REM' titles. Anything that adds a line under those rows has to
+    # grow this with it.
+    A_H, B_H, A2B_GAP = 86, len(FAM)*23, 42
+    FIG_H = 18 + A_H + A2B_GAP + B_H + 10
     fig = plt.figure(figsize=(180/25.4, FIG_H/25.4)); mm = lambda v: v/FIG_H
 
     # ── A · population, forebrain and brainstem ─────────────────────────────
@@ -431,6 +436,8 @@ def fig_population(D, PN_FAM, PN_ALL, NB, SESS):
         axs, vals = [fig.add_subplot(gsS[r_, c]) for c in range(3)], []
         for c, st in enumerate(STATES):
             ax = axs[c]; ax.set_facecolor(SBG[st])
+            _sc = _term("division", dname, st, "pos_c")
+            _tr = _term("division", dname, st, "pos_c:regimefast")
             for k, col, ls in (("fast", dcol, "-"), ("reg", RCOL["reg"], (0, (3.2, 1.6)))):
                 P_ = POP[(k, st)]
                 if P_ is None: continue
@@ -445,10 +452,21 @@ def fig_population(D, PN_FAM, PN_ALL, NB, SESS):
                         zorder=4 if k == "fast" else 3, solid_capstyle="round",
                         label=RNAME[k].split("  ·")[0])
                 d_ = P_["delta"][m_]
-                b_ = d_[rng_pop.integers(0, len(d_), (2000, len(d_)))].mean(1)
+                # POINT ESTIMATE ONLY, no bracket. A bootstrap CI used to print here,
+                # directly above the model line saying the same contrast was n.s. --
+                # two intervals on one quantity, disagreeing, with nothing on the
+                # panel to say which to believe. Resampling 99 neurons drawn from two
+                # animals answers a question nobody should ask; its only honest
+                # content is the mean. The one interval on this panel is the model's.
+                # The ANIMAL count sits next to the n because it is the reason a large
+                # train effect is not significant -- better stated on the panel than
+                # left to be inferred from a neuron count.
+                _na = (None if _sc is None else
+                       int(_sc.n_animals_fast if k == "fast"
+                           else _sc.n_animals_irregular))
                 ax.text(.5, -.22 - .17*(k == "reg"),
-                        f"{d_.mean():+.2f} Hz [{np.percentile(b_, 2.5):+.2f}, "
-                        f"{np.percentile(b_, 97.5):+.2f}]   n = {len(V)}",
+                        f"{d_.mean():+.2f} Hz   n = {len(V):,} neurons"
+                        + (f", {_na} animals" if _na else ""),
                         transform=ax.transAxes, ha="center", va="top", fontsize=6.6,
                         color=col)
                 vals += list(lo_) + list(up_)
@@ -456,8 +474,6 @@ def fig_population(D, PN_FAM, PN_ALL, NB, SESS):
             # the model, under the two descriptive lines. "schedule" is pos_c -- the
             # slope under the submitted 13-17 s design, which is the paper's own
             # claim -- and "train" is the interaction, the positive control.
-            _sc = _term("division", dname, st, "pos_c")
-            _tr = _term("division", dname, st, "pos_c:regimefast")
             # stacked, not one line: at 6.4 pt a single line is wider than the
             # panel and runs into its neighbour.
             if _sc is not None:
@@ -499,7 +515,7 @@ def fig_population(D, PN_FAM, PN_ALL, NB, SESS):
                            handletextpad=.6, columnspacing=1.8, handlelength=2.2)
 
     # ── B · family averages ─────────────────────────────────────────────────
-    TOPA = 1 - mm(18 + A_H + 24)
+    TOPA = 1 - mm(18 + A_H + A2B_GAP)
     gsA = fig.add_gridspec(len(FAM), 3, left=.135, right=.985, top=TOPA,
                            bottom=TOPA - mm(B_H), hspace=.70, wspace=.16)
     for r_, g in enumerate(FAM):
