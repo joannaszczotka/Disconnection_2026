@@ -159,6 +159,24 @@ CMAP_F    = "magma"                    # also: ember, glacier, Reds, Purples (co
 ROWS_F    = [("atOnset", "OFF at onset"), ("w50_130", "early OFF"),
              ("w130_200", "late OFF"), ("noOFF", "no OFF"), ("wake", "wake")]
 
+# ── the OFF-onset BIN RULE of each stratum, drawn as a grey rule under its brains ────────
+# Transcribed from _film_data's classifier below, so the figure states the window a trial
+# had to fall in to join a row instead of leaving the reader to infer it from the label:
+#     atOnset   pre_cov >= .6 and npre >= 3, where npre counts regions whose first OFF
+#               starts BEFORE 50 ms -- in time, "onset < 50 ms", OPEN on the left, because
+#               an OFF already underway at the stimulus qualifies and its onset is negative.
+#               None marks that open end; it is drawn with a chevron and no number.
+#     w50_130   50 <= onmed < 130    } tested only after atOnset has had its chance, so the
+#     w130_200  130 <= onmed < 200   } three windows tile without overlapping at 50.
+# noOFF and wake have no onset window and get no bar.
+#   TS_F stops at 160 ms, so the late-OFF rule runs past the last frame. The bar extends at
+# most HALF A FRAME STEP beyond the outermost frame centres -- further would point at a
+# frame position that does not exist -- and an end stopped that way is marked with a
+# chevron, so a bar that ends at the film edge is never read as the RULE ending there.
+ONSET_RULE = {"atOnset": (None, 50.0), "w50_130": (50.0, 130.0), "w130_200": (130.0, 200.0)}
+RULE_COL   = "#9a9a9a"
+RULE_FS    = 6.2
+
 def _film_data(metric="hz"):
     """Strata + per-area timecourses for STIM_F; cached so re-rendering is instant.
     metric "hz": responders' mean evoked rate (s/n).  metric "active": % of responders
@@ -245,10 +263,15 @@ def _film_panel(fig, spec, D, cmap, gamma=1.0, vmin=0.0, rows=None, ts=None):
         v = TC.get((a, s)); return v[int(np.argmin(np.abs(tg - t/1000)))] if v is not None else np.nan
     SC = {"wake": "#111111", "noOFF": "#1a1a1a", "atOnset": "#7048e8",
           "w50_130": "#C7382D", "w130_200": "#E0855A"}
-    gs = spec.subgridspec(len(ROWS), len(ts), wspace=.03, hspace=.05)
+    # hspace .05 -> .30: at .05 the inter-row gap is ~0.003 of figure height and the
+    # bin-rule labels under each stratum cannot be drawn at a legible size (the guard
+    # in _draw_rule_bars omitted them outright). .30 gives ~0.013, which fits ~5.5 pt.
+    gs = spec.subgridspec(len(ROWS), len(ts), wspace=.03, hspace=.30)
+    _axrow = {}
     for r, (sk, sl) in enumerate(ROWS):
         for c, t in enumerate(ts):
             ax = fig.add_subplot(gs[r, c])
+            _axrow.setdefault(sk, []).append(ax)
             ax.imshow(brain({a: snap(a, sk, t) for a in AR}), interpolation="bilinear")
             ax.set_axis_off()
             if r == 0: ax.set_title(f"{t}", fontsize=8.5, fontweight="bold", pad=3)
@@ -256,7 +279,65 @@ def _film_panel(fig, spec, D, cmap, gamma=1.0, vmin=0.0, rows=None, ts=None):
                 ax.text(-.08, .5, sl.replace(" ", "\n", 1) if len(sl) > 7 else sl,
                         transform=ax.transAxes, va="center", ha="right", fontsize=8.5,
                         fontweight="bold", color=SC[sk], linespacing=1.1)
+    _draw_rule_bars(fig, _axrow, ts)
     return mpl.colors.PowerNorm(gamma, vmin, vmax)
+
+def _draw_rule_bars(fig, axrow, ts):
+    """A faint grey rule under each stratum's brains, spanning its OFF-onset bin rule.
+
+    Placed by a linear fit of frame time -> axes centre in FIGURE coordinates, so it
+    extrapolates honestly past the outermost frames instead of clamping silently. Labels sit
+    BELOW the bar, centred on each end: beside the ends they collide either with the bar
+    itself or with the colourbar strip, and the bar occupies the whole span between its own
+    labels, so there is no free horizontal space by construction.
+
+    THE VERTICAL PLACEMENT IS MEASURED, NOT A CONSTANT. This film packs its rows at
+    hspace=.05, perhaps a fifth of the gap the fig-5 version has, and a fixed offset that
+    cleared the row there landed the bar and its labels on top of the NEXT row's brains
+    here. So each bar is positioned inside the gap between its own row and the one below --
+    found from the other rows' extents rather than from the row index, since the drawn set
+    can change -- and the type is scaled to that gap. If the gap is too small for even the
+    minimum size the bar is drawn without labels and the fact is printed, rather than
+    writing numbers over the brains.
+    """
+    tsf = np.asarray(ts, float)
+    step = (tsf[1] - tsf[0]) if tsf.size > 1 else 10.0
+    ext = {k: (min(p.y0 for p in (a.get_position() for a in v)),
+               max(p.y1 for p in (a.get_position() for a in v)))
+           for k, v in axrow.items() if v}
+    fig_h = fig.get_size_inches()[1]
+    for key, (e0, e1) in ONSET_RULE.items():
+        axs = axrow.get(key)
+        if not axs:
+            continue
+        pos = [a.get_position() for a in axs]
+        m, b = np.polyfit(tsf, np.array([(p.x0 + p.x1)/2 for p in pos]), 1)
+        lo, hi = m*(tsf[0] - step/2) + b, m*(tsf[-1] + step/2) + b
+        x0 = lo if e0 is None else m*e0 + b
+        x1 = hi if e1 is None else m*e1 + b
+        c0, c1 = (e0 is None) or (x0 < lo), (e1 is None) or (x1 > hi)
+        x0, x1 = max(x0, lo), min(x1, hi)
+
+        y0 = ext[key][0]
+        below = [t for _k, (_b, t) in ext.items() if _k != key and t < y0]
+        gap = (y0 - max(below)) if below else .012      # bottom row: free space underneath
+        yb = y0 - .30*gap
+        ln = mpl.lines.Line2D([x0, x1], [yb, yb], color=RULE_COL, lw=1.3, zorder=8,
+                              solid_capstyle="butt")
+        ln.set_transform(fig.transFigure); fig.add_artist(ln)
+
+        fs = min(RULE_FS, .42*gap*72*fig_h)             # text height <= 42% of the gap
+        if fs < 3.6:
+            print(f"  !! {key}: gap {gap:.4f} too small for a legible rule label "
+                  f"(would be {fs:.1f} pt) -- bar drawn, numbers omitted")
+            continue
+        for xe, ve, cl, side in ((x0, e0, c0, "left"), (x1, e1, c1, "right")):
+            tx = "" if ve is None else f"{ve:.0f}"
+            if cl:
+                tx = ("\u2039" + tx) if side == "left" else (tx + "\u203a")
+            fig.text(xe, yb - .12*gap, tx, ha="center", va="top",
+                     fontsize=fs, color="#777777", zorder=9)
+
 
 def _film_colorbar(fig, rect, cmap, norm, label, gamma=1.0, vmin=0.0):
     cax = fig.add_axes(rect)
