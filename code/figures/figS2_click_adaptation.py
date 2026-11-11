@@ -15,10 +15,10 @@ it survived.
 
 WHAT IT DRAWS. Two figures, selected by DISCO_FIG_PART (default: both).
 
-  population   a  population mean over every increasing-rate responder, forebrain
+  a (S2a)      population mean over every increasing-rate responder, forebrain
                   (cortex + hippocampus + thalamus) and brainstem, three states
                b  the same per anatomical family, five families x three states
-  structures   a  every structure carrying >= MIN_UNITS units in BOTH regimes, ALL
+  b (S2b)      every structure carrying >= MIN_UNITS units in BOTH regimes, ALL
                   recorded units (no responder selection), so the effect cannot come
                   from re-identifying responders within a state
                b  change as a share of each family's own first window, paired bars
@@ -71,8 +71,8 @@ neurons); the model puts it at +0.35 Hz with the session structure respected, an
 the train's extra slope at -1.86 Hz (q = 1.2e-06).
 
 OUTPUTS:
-  figures/<artifact>/figS2_click_adaptation_population.{png,pdf}
-  figures/<artifact>/figS2_click_adaptation_structures.{png,pdf}
+  figures/<artifact>/figS2a_click_adaptation.{png,pdf}   population + families
+  figures/<artifact>/figS2b_click_adaptation.{png,pdf}   every structure
 
 RUN
     DISCO_ARTIFACT=masked DISCO_COHORT=standard python code/figures/figS2_click_adaptation.py
@@ -611,9 +611,12 @@ def fig_structures(D, PN_AREA):
     return fig
 
 
-def save(fig, stem):
-    png = FIG_DIR / f"fig{FIG_NUM}_click_adaptation_{stem}.png"
-    pdf = FIG_DIR / f"fig{FIG_NUM}_click_adaptation_{stem}.pdf"
+def save(fig, part):
+    # S2a / S2b, not S2_population / S2_structures: the two are PARTS of one
+    # supplementary figure, and the a/b suffix is how this repo already splits one
+    # figure across two files (S10a/S10b, S17a/S17b).
+    png = FIG_DIR / f"fig{FIG_NUM}{part}_click_adaptation.png"
+    pdf = FIG_DIR / f"fig{FIG_NUM}{part}_click_adaptation.pdf"
     fig.savefig(png, dpi=300, bbox_inches="tight")
     fig.savefig(pdf, bbox_inches="tight")
     plt.close(fig)
@@ -634,7 +637,7 @@ def main():
 
     if PART in ("both", "population"):
         fig, POP = fig_population(D, PN_FAM, PN_ALL, NB, SESS)
-        save(fig, "population")
+        save(fig, "a")
         print("\npopulation change, first to last click (Hz, mean over neurons [95% CI])\n")
         rng_p = np.random.default_rng(3)
         for dname, dset, _ in DIV:
@@ -654,7 +657,7 @@ def main():
 
     if PART in ("both", "structures"):
         fig = fig_structures(D, PN_AREA)
-        save(fig, "structures")
+        save(fig, "b")
 
 
 if __name__ == "__main__":
