@@ -1,4 +1,4 @@
-"""export_for_r.py — per-cell median latencies for the Table S6 R fit."""
+"""export_for_r.py — per-cell median latencies for the Table S7 R fit."""
 from pathlib import Path
 import pandas as pd
 

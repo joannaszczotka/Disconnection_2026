@@ -12,7 +12,7 @@ Each panel shows:
     - Subject-level dots (larger, opaque) — independent observations
     - Subject mean ± SEM crosshair
     - Pairwise W/N/R significance brackets from the slope-corrected R GLMM
-      (same statistics as Table S7)
+      (same statistics as Table S8)
 
 Inputs:
     data/r_stats/popclass/popclass_data.csv                  (probe-level violins)
@@ -79,7 +79,7 @@ def make_star_lookup(contrasts_df):
     Reads the slope-corrected GLMM contrasts (8_unit_classes_glmm.R), which
     carry `class`, `threshold`, `contrast`, `p.value`, and `sig` columns — one
     row per pairwise state contrast per (class, threshold). This matches the
-    statistics reported in Table S7.
+    statistics reported in Table S8.
     """
     out = {}
     for _, row in contrasts_df.iterrows():

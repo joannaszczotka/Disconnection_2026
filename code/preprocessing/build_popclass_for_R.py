@@ -42,7 +42,7 @@ OUTPUT_DIR = R_STATS / "popclass"
 OUT_AGG    = OUTPUT_DIR / "popclass_data.csv"
 OUT_NEURON = OUTPUT_DIR / "popclass_neuron_data.csv"
 
-# Primary threshold (matches what the per-probe LMM uses for Table S7a-d).
+# Primary threshold (matches what the per-probe LMM uses for Table S8a-d).
 # Set to "p95" for the robustness pass; "both" to keep both (R can filter).
 THRESHOLD_FILTER = "both"
 

@@ -24,7 +24,7 @@ Inputs (relative to repo root):
         Built by code/preprocessing/build_trial_dataframe.py
         Columns: animal, session, state {N,IS,R}, arousal {Y,N}, stimulus
         Used here only for descriptive per-animal bars/dots.
-    tables/table_s1_arousal_glmm.csv
+    tables/table_s2_arousal_glmm.csv
         Written by code/analysis/1_arousal_glmm.R (source of truth for stats).
         Columns: panel, comparison, within, OR, ci_low, ci_high, z, pval, pval_bh
         Used here only for the bracket p-values (panel A, "N vs R" rows).
@@ -44,7 +44,7 @@ import pandas as pd
 REPO_ROOT = Path(__file__).resolve().parents[2]
 import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code")); import config as _cfg  # variant-aware paths
 DATA_PATH = _cfg.PROCESSED / "df_trials.parquet"
-STATS_PATH = _cfg.TAB_DIR / "table_s1_arousal_glmm.csv"
+STATS_PATH = _cfg.TAB_DIR / "table_s2_arousal_glmm.csv"
 FIG_DIR = _cfg.FIG_DIR
 
 # ─── Constants ────────────────────────────────────────────────────────────

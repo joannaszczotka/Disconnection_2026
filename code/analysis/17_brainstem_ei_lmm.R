@@ -1,5 +1,5 @@
 # 17_brainstem_ei_lmm.R
-# Table S14 / fig. S26 stats: spontaneous firing of CCG-typed brainstem neurons across
+# Table S15 / fig. S26 stats: spontaneous firing of CCG-typed brainstem neurons across
 # vigilance states, by excitatory/inhibitory type.
 #
 #   log2(FR) ~ state * ei + (state | subject) + (1 | neuron_uid)

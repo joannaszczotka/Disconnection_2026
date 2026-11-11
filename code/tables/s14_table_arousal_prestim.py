@@ -1,5 +1,5 @@
 """
-Table S13: Pre-stimulus firing on the REM trials that ended in arousal (Fig. S28).
+Table S14: Pre-stimulus firing on the REM trials that ended in arousal (Fig. S28).
 
 Backs figure S27 panels B, C and D. Every cell the figure draws an asterisk on is a
 fitted contrast of log2 pre-stimulus population rate, arousal minus asleep, taken from
@@ -7,7 +7,7 @@ the mixed models in 14_arousal_prestim_lmm.R. The figure used to compute its own
 uncorrected Mann-Whitney tests; this table is the inference it now reads back.
 
 Three panels. The table has no equivalent of the figure's panel A (arousal probability
-by modality, which is Table S1 panel B), so the figure's B/C/D become A/B/C here:
+by modality, which is Table S2 panel B), so the figure's B/C/D become A/B/C here:
 
     A. Per cortical area, every stimulus pooled      (figure panel B, 10 rows)
     B. Per cortical area x stimulus (click/flash/puff) (figure panel C, 27 rows)
@@ -19,8 +19,8 @@ would report the grid as better covered than it is.
 
 Inputs:  data/r_stats/<artifact>/arousal_prestim/arousal_prestim_contrasts.csv
            (code/analysis/14_arousal_prestim_lmm.R)
-Output:  tables/<artifact>/table_s13_arousal_prestim.docx
-         tables/<artifact>/table_s13_arousal_prestim.csv
+Output:  tables/<artifact>/table_s14_arousal_prestim.docx
+         tables/<artifact>/table_s14_arousal_prestim.csv
 """
 
 import sys
@@ -36,8 +36,8 @@ TABLES_DIR = _cfg.TAB_DIR
 TABLES_DIR.mkdir(parents=True, exist_ok=True)
 
 IN_CSV   = R_DIR / "arousal_prestim_contrasts.csv"
-DOCX_OUT = TABLES_DIR / "table_s13_arousal_prestim.docx"
-CSV_OUT  = TABLES_DIR / "table_s13_arousal_prestim.csv"
+DOCX_OUT = TABLES_DIR / "table_s14_arousal_prestim.docx"
+CSV_OUT  = TABLES_DIR / "table_s14_arousal_prestim.csv"
 
 # --- Constants ------------------------------------------------------------
 # Nothing here is recomputed: every statistic is read from IN_CSV. If the R script
@@ -295,7 +295,7 @@ def save_docx(panel_a, panel_b, panel_c, n_not_fitted, out_path):
     section.bottom_margin = Inches(0.6)
 
     tp = doc.add_paragraph()
-    tr = tp.add_run("Table S13. ")
+    tr = tp.add_run("Table S14. ")
     tr.bold = True
     tr.font.size = Pt(10)
     tp.add_run(

@@ -1,5 +1,5 @@
 """
-Render Table S10 (Fig. 5 mechanism models) as a Science-style DOCX from the results CSV
+Render Table S11 (Fig. 5 mechanism models) as a Science-style DOCX from the results CSV
 written by code/analysis/12_fig5_mechanism_lmm.R.
 
 Two panels, matching the two model families:
@@ -30,8 +30,8 @@ Two panels, matching the two model families:
 Mean cosine over a fixed window is deliberately absent: the claim is about how long the
 evoked pattern persists, which tau expresses and a window mean cannot.
 
-Reads:  tables/table_s10_fig5_mechanism.csv
-Writes: tables/table_s10_fig5_mechanism.docx
+Reads:  tables/table_s11_fig5_mechanism.csv
+Writes: tables/table_s11_fig5_mechanism.docx
 """
 
 import sys
@@ -44,8 +44,8 @@ sys.path.insert(0, str(REPO_ROOT / "code"))
 import config as _cfg                                    # variant-aware paths
 
 TAB_DIR = _cfg.TAB_DIR
-IN_CSV = TAB_DIR / "table_s10_fig5_mechanism.csv"
-OUT_DOCX = TAB_DIR / "table_s10_fig5_mechanism.docx"
+IN_CSV = TAB_DIR / "table_s11_fig5_mechanism.csv"
+OUT_DOCX = TAB_DIR / "table_s11_fig5_mechanism.docx"
 if len(sys.argv) >= 2: IN_CSV = Path(sys.argv[1])
 if len(sys.argv) >= 3: OUT_DOCX = Path(sys.argv[2])
 
@@ -130,9 +130,9 @@ def save_docx(panels, out_path, notes, title):
     """`panels` is a list of (header, dataframe); empty frames are skipped so an older
     results CSV with no tier rows still renders as the two-panel table it was.
 
-    HOUSE STYLE (matches s11_table_crowding.py and s13_table_arousal_prestim.py, which
+    HOUSE STYLE (matches s12_table_crowding.py and s14_table_arousal_prestim.py, which
     are the reference for every supplementary stat table):
-      title    one paragraph, bold "Table S10. " run then the sentence, both 10 pt
+      title    one paragraph, bold "Table S11. " run then the sentence, both 10 pt
       panel    bold + italic 9 pt, 8 pt before / 2 pt after
       footnote ONE consolidated paragraph, italic 7.5 pt, 8 pt before
     This table used to emit no title at all, "(A)" style panel heads, and each note as
@@ -150,7 +150,7 @@ def save_docx(panels, out_path, notes, title):
     doc.styles["Normal"].font.size = Pt(9)
 
     tp = doc.add_paragraph()
-    tr = tp.add_run("Table S10. ")
+    tr = tp.add_run("Table S11. ")
     tr.bold = True
     tr.font.size = Pt(10)
     tp.add_run(title).font.size = Pt(10)

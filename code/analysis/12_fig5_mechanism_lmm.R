@@ -41,7 +41,7 @@
 #
 # Inputs : <r_stats>/fig5/inputs/*.csv   (code/preprocessing/build_fig5_for_r.py)
 # Outputs: <r_stats>/fig5/fig5_model_summary.csv
-#          <tab_dir>/table_s10_fig5_mechanism.csv
+#          <tab_dir>/table_s11_fig5_mechanism.csv
 
 suppressPackageStartupMessages({
   library(lme4); library(lmerTest); library(dplyr)
@@ -274,7 +274,7 @@ if (length(rows)) {
   write.csv(out, file.path(BASE, "fig5_model_summary.csv"), row.names = FALSE)
   TAB <- .dp$TAB_DIR
   dir.create(TAB, showWarnings = FALSE, recursive = TRUE)
-  write.csv(out, file.path(TAB, "table_s10_fig5_mechanism.csv"), row.names = FALSE)
+  write.csv(out, file.path(TAB, "table_s11_fig5_mechanism.csv"), row.names = FALSE)
   cat("\nwrote", file.path(BASE, "fig5_model_summary.csv"), "\n")
-  cat("wrote", file.path(TAB, "table_s10_fig5_mechanism.csv"), "\n")
+  cat("wrote", file.path(TAB, "table_s11_fig5_mechanism.csv"), "\n")
 }

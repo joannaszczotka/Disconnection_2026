@@ -47,7 +47,7 @@ TESTS = ("mannwhitneyu", "wilcoxon", "ttest_1samp", "ttest_rel", "ttest_ind",
 TEST_RE = re.compile("|".join(re.escape(t) for t in TESTS), re.I)
 # reading fitted output from the R layer
 # Reading FITTED output. TAB_DIR/table_*.csv counts: fig1 reads its contrasts from
-# tables/table_s1_arousal_glmm.csv, which 1_arousal_glmm.R writes and its own docstring
+# tables/table_s2_arousal_glmm.csv, which 1_arousal_glmm.R writes and its own docstring
 # calls "source of truth for stats". Omitting that pattern made fig1 look non-compliant.
 R_READ = re.compile(r'R_STATS|r_stats|TAB_DIR|table_s\d|lmm_|glmm_|_contrasts|emmeans',
                     re.I)

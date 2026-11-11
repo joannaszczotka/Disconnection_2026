@@ -1,4 +1,4 @@
-"""s6_table_latency_medians.py — reads 6_latency_lmm.R output, writes Table S6 DOCX."""
+"""s7_table_latency_medians.py — reads 6_latency_lmm.R output, writes Table S7 DOCX."""
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -12,7 +12,7 @@ from docx.oxml import OxmlElement
 REPO_ROOT = Path(__file__).resolve().parents[2]
 import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code")); import config as _cfg  # variant-aware paths
 CSV_PATH  = _cfg.R_STATS / "latency_cortex" / "latency_contrasts.csv"
-DOCX_PATH = _cfg.TAB_DIR / "table_s6_latency.docx"
+DOCX_PATH = _cfg.TAB_DIR / "table_s7_latency.docx"
 DOCX_PATH.parent.mkdir(parents=True, exist_ok=True)
 MIN_N = 5
 
@@ -119,7 +119,7 @@ sty = doc.styles["Normal"]; sty.font.name = "Arial"; sty.font.size = Pt(8)
 sec = doc.sections[0]; sec.page_width, sec.page_height = Inches(11), Inches(8.5)
 sec.left_margin = sec.right_margin = Inches(0.7); sec.top_margin = sec.bottom_margin = Inches(0.6)
 
-tp = doc.add_paragraph(); r = tp.add_run("Table S6. "); r.bold=True; r.font.size=Pt(10)
+tp = doc.add_paragraph(); r = tp.add_run("Table S7. "); r.bold=True; r.font.size=Pt(10)
 tp.add_run("Cortical sensory response latency across vigilance states (median "
            "latency, linear mixed model; Benjamini\u2013Hochberg FDR-corrected "
            "within measure and stimulus).").font.size = Pt(10)

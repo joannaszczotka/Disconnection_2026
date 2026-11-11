@@ -1,5 +1,5 @@
 """
-Table S7 (combined): Population classification GLMM results — SLOPE REVISION.
+Table S8 (combined): Population classification GLMM results — SLOPE REVISION.
 
 Reads the suffixed R outputs from data/r_stats/popclass/ (produced by the
 revised 8_unit_classes_glmm.R, which writes *_slope.csv) and produces ONE
@@ -19,14 +19,14 @@ combined DOCX containing all sub-tables:
          the inflated test statistics from trial-level pseudoreplication are
          corrected.
 
-This is the slope-revision counterpart of table_s7_popclass_glmm.py. It does
-NOT overwrite the previous DOCX: it writes table_s7_popclass_glmm_slope.docx.
+This is the slope-revision counterpart of table_s8_popclass_glmm.py. It does
+NOT overwrite the previous DOCX: it writes table_s8_popclass_glmm_slope.docx.
 
 The footnotes here describe the ACTUAL fitted model:
     cbind(n_<class>, n_active_trials - n_<class>) ~ state
         + (1|neuron_uid) + (1|subject) + (1 + state | sep_stim)
 i.e. a by-(probe x stimulus) random SLOPE for state (matching the structure
-validated in Table S3A), so the contrast SE reflects between-unit variability
+validated in Table S4A), so the contrast SE reflects between-unit variability
 in the state effect rather than total trial count. The previous version's
 footnotes described an intercept-only structure and are no longer accurate.
 
@@ -39,7 +39,7 @@ Inputs (data/r_stats/popclass/, IN_SUFFIX = "_slope"):
     popclass_glmm_baseline_vs_slope_slope.csv (for S7g; optional)
 
 Output:
-    tables/table_s7_popclass_glmm_slope.docx
+    tables/table_s8_popclass_glmm_slope.docx
 """
 
 from datetime import datetime
@@ -57,7 +57,7 @@ TABLES_DIR.mkdir(parents=True, exist_ok=True)
 
 IN_SUFFIX = "_slope"     # matches OUT_SUFFIX in 8_unit_classes_glmm.R
 OUT_SUFFIX = "_slope"
-OUT_PATH = TABLES_DIR / f"table_s7_popclass_glmm{OUT_SUFFIX}.docx"
+OUT_PATH = TABLES_DIR / f"table_s8_popclass_glmm{OUT_SUFFIX}.docx"
 
 # Never silently clobber the output DOCX on a re-run.
 OVERWRITE_OUTPUT = False
@@ -457,12 +457,12 @@ def main():
         "The by-(probe \u00d7 stimulus) random slope for state makes the "
         "contrast standard error reflect between-unit variability in the state "
         "effect rather than total trial count (matching the structure in "
-        "Table S3A); the per-neuron random intercept additionally ties each "
+        "Table S4A); the per-neuron random intercept additionally ties each "
         "neuron's state observations together. The richest converging "
         "structure was kept from a fixed ladder (correlated slope \u2192 "
         "uncorrelated slope \u2192 slope-on-subject \u2192 intercept-only "
         "fallbacks); the structure retained for each fit, and whether the "
-        "state slope converged, are reported in Table S7f."
+        "state slope converged, are reported in Table S8f."
     )
 
     # S7a
@@ -470,7 +470,7 @@ def main():
         s7a = build_s7a(contrasts)
         add_table_section(
             doc, s7a,
-            title_bold="Table S7a. ",
+            title_bold="Table S8a. ",
             title_rest=("Pairwise state contrasts for population-class membership "
                         "(per-neuron binomial GLMM, Benjamini-Hochberg FDR-corrected within class)."),
             footnote=(
@@ -502,12 +502,12 @@ def main():
         s7b = build_s7b(emmeans)
         add_table_section(
             doc, s7b,
-            title_bold="Table S7b. ",
+            title_bold="Table S8b. ",
             title_rest=("Estimated marginal probabilities of population-class "
                         "membership by brain state."),
             footnote=(
                 "Estimated marginal probabilities (back-transformed from the "
-                "linear-predictor scale) from the GLMMs in Table S7a. "
+                "linear-predictor scale) from the GLMMs in Table S8a. "
                 "CI, 95% confidence interval (Wald). "
                 "W, Wake; N, NREM; R, REM."
             ),
@@ -522,14 +522,14 @@ def main():
         if len(s7c) > 0:
             add_table_section(
                 doc, s7c,
-                title_bold="Table S7c. ",
+                title_bold="Table S8c. ",
                 title_rest=("Type III Wald \u03c7\u00b2 tests for state \u00d7 "
                             "stimulus interaction on population-class membership."),
                 footnote=(
                     "Binomial GLMM with state \u00d7 stimulus fixed effects "
-                    "and the same random-effects approach as Table S7a "
+                    "and the same random-effects approach as Table S8a "
                     "(by-(probe \u00d7 stimulus) random slope for state; per-fit "
-                    "structure in Table S7f). Type III Wald \u03c7\u00b2 tests "
+                    "structure in Table S8f). Type III Wald \u03c7\u00b2 tests "
                     "from car::Anova on the fitted glmer object. "
                     "*, P < 0.05; **, P < 0.01; ***, P < 0.001."
                 ),
@@ -545,13 +545,13 @@ def main():
         if len(s7d) > 0:
             add_table_section(
                 doc, s7d,
-                title_bold="Table S7d. ",
+                title_bold="Table S8d. ",
                 title_rest=("Pairwise state contrasts within each stimulus "
                             "(per-neuron binomial GLMM, Benjamini-Hochberg FDR-corrected within "
                             "stimulus)."),
                 footnote=(
                     "Simple state effects within each stimulus from the state "
-                    "\u00d7 stimulus GLMM (Table S7c). \u03b2, log-odds contrast; "
+                    "\u00d7 stimulus GLMM (Table S8c). \u03b2, log-odds contrast; "
                     "positive \u03b2 = higher fraction of neurons in that class. "
                     "Benjamini-Hochberg FDR correction applied within each stimulus across the "
                     "three pairwise state contrasts. "
@@ -569,11 +569,11 @@ def main():
         if len(s7e) > 0:
             add_table_section(
                 doc, s7e,
-                title_bold="Table S7e. ",
+                title_bold="Table S8e. ",
                 title_rest=("Robustness check: population-class contrasts using "
                             "the 95th-percentile classification threshold."),
                 footnote=(
-                    "Same per-neuron binomial GLMM as Table S7a (by-(probe "
+                    "Same per-neuron binomial GLMM as Table S8a (by-(probe "
                     "\u00d7 stimulus) random slope for state) but with "
                     "classification threshold set to the 95th percentile of "
                     "the baseline firing-rate distribution (p95) instead of "
@@ -594,7 +594,7 @@ def main():
         if len(s7f) > 0:
             add_table_section(
                 doc, s7f,
-                title_bold="Table S7f. ",
+                title_bold="Table S8f. ",
                 title_rest=("Random-effects structure retained per GLMM fit "
                             "(convergence audit)."),
                 footnote=(
@@ -629,7 +629,7 @@ def main():
         if len(s7g) > 0:
             add_table_section(
                 doc, s7g,
-                title_bold="Table S7g. ",
+                title_bold="Table S8g. ",
                 title_rest=("Sensitivity of state contrasts to the random-effects "
                             "specification (prior intercept-only structure vs. the "
                             "state-slope structure adopted here)."),
@@ -639,7 +639,7 @@ def main():
                     "intercept-only structure used in the previous version of "
                     "this analysis ((1|neuron_uid) + (1|subject) + (1|session) + "
                     "(1|sep) + (1|region)) and the by-(probe \u00d7 stimulus) "
-                    "state-slope structure adopted here (Table S7a). The "
+                    "state-slope structure adopted here (Table S8a). The "
                     "intercept-only structure treats the binomial trial counts "
                     "as the unit of inference, deflating the contrast SE and "
                     "inflating |z|; the state slope anchors the SE to "

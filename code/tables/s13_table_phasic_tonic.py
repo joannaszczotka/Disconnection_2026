@@ -1,5 +1,5 @@
 """
-Table S12: Phasic versus tonic REM (Fig S27).
+Table S13: Phasic versus tonic REM (Fig S27).
 
 Reads the mixed-model contrasts written by 13_phasic_tonic_lmm.R and formats them
 into a publication-ready supplementary table (CSV + DOCX). Two panels, matching the
@@ -25,8 +25,8 @@ Inputs:
         (from code/analysis/13_phasic_tonic_lmm.R)
 
 Outputs:
-    tables/<artifact>/table_s12_phasic_tonic.csv
-    tables/<artifact>/table_s12_phasic_tonic.docx
+    tables/<artifact>/table_s13_phasic_tonic.csv
+    tables/<artifact>/table_s13_phasic_tonic.docx
 
 Run after 13_phasic_tonic_lmm.R has produced the contrasts CSV.
 """
@@ -44,8 +44,8 @@ TAB_DIR = _cfg.TAB_DIR
 TABLE_NUM = "S12"
 
 IN_CSV = R_DIR / "phasic_tonic_contrasts.csv"
-OUT_CSV = TAB_DIR / "table_s12_phasic_tonic.csv"
-OUT_DOCX = TAB_DIR / "table_s12_phasic_tonic.docx"
+OUT_CSV = TAB_DIR / "table_s13_phasic_tonic.csv"
+OUT_DOCX = TAB_DIR / "table_s13_phasic_tonic.docx"
 
 # Columns the R script writes. Absent ones are a hard error: a silently missing
 # re_struct or q_fdr would turn into a blank column rather than a failed run.

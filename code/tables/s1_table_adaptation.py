@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Table S15 - adaptation of the evoked response across a session, by regime.
+"""Table S1 - adaptation of the evoked response across a session, by regime.
 
 The inferential companion to fig S2. The figure shows trajectories and bootstrap bands;
 this is the model behind them, fitted the way the rest of the paper fits things.
@@ -29,10 +29,10 @@ q is Benjamini-Hochberg within each (panel, term, state) family -- i.e. across t
 reader compares side by side in one row block.
 
 Reads:  data/r_stats/<artifact>/adaptation/adaptation_contrasts.csv
-Writes: tables/<artifact>/table_s15_adaptation.csv
-        tables/<artifact>/table_s15_adaptation.docx
+Writes: tables/<artifact>/table_s1_adaptation.csv
+        tables/<artifact>/table_s1_adaptation.docx
 
-Run: DISCO_ARTIFACT=masked DISCO_COHORT=standard python code/tables/s15_table_adaptation.py
+Run: DISCO_ARTIFACT=masked DISCO_COHORT=standard python code/tables/s1_table_adaptation.py
 """
 import sys as _sys
 from pathlib import Path as _P
@@ -45,8 +45,8 @@ R_DIR = _cfg.R_STATS / "adaptation"
 TABLES_DIR = _cfg.TAB_DIR
 TABLES_DIR.mkdir(parents=True, exist_ok=True)
 IN_CSV   = R_DIR / "adaptation_contrasts.csv"
-CSV_OUT  = TABLES_DIR / "table_s15_adaptation.csv"
-DOCX_OUT = TABLES_DIR / "table_s15_adaptation.docx"
+CSV_OUT  = TABLES_DIR / "table_s1_adaptation.csv"
+DOCX_OUT = TABLES_DIR / "table_s1_adaptation.docx"
 
 STATE_ORDER = ["W", "N", "R"]
 STATE_LABEL = {"W": "Wake", "N": "NREM", "R": "REM"}
@@ -107,7 +107,7 @@ def save_docx(a, b, path):
     for s in doc.sections:
         s.left_margin = s.right_margin = Inches(0.5)
     h = doc.add_paragraph()
-    run = h.add_run("Table S15 | Adaptation of the evoked response across a session")
+    run = h.add_run("Table S1 | Adaptation of the evoked response across a session")
     run.bold = True; run.font.size = Pt(11)
     p = doc.add_paragraph()
     p.add_run(

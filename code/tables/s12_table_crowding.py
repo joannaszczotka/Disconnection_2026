@@ -1,5 +1,5 @@
 """
-Table S11: REM crowding and sensory discriminability (linear mixed models, lme4).
+Table S12: REM crowding and sensory discriminability (linear mixed models, lme4).
 
 Backs fig. S25 panel E, which draws the wake -> REM drop in discriminability and the
 dose-response on the crowding index but carries no inferential statistic of its own.
@@ -20,8 +20,8 @@ actually reached differs between rows and is part of the result.
 
 Reads:  data/r_stats/<artifact>/crowding/crowding_contrasts.csv
           (code/analysis/15_crowding_lmm.R)
-Writes: tables/<artifact>/table_s11_crowding.csv
-        tables/<artifact>/table_s11_crowding.docx
+Writes: tables/<artifact>/table_s12_crowding.csv
+        tables/<artifact>/table_s12_crowding.docx
 """
 
 import sys
@@ -37,8 +37,8 @@ TABLES_DIR = _cfg.TAB_DIR
 TABLES_DIR.mkdir(parents=True, exist_ok=True)
 
 IN_CSV   = R_DIR / "crowding_contrasts.csv"
-CSV_OUT  = TABLES_DIR / "table_s11_crowding.csv"
-DOCX_OUT = TABLES_DIR / "table_s11_crowding.docx"
+CSV_OUT  = TABLES_DIR / "table_s12_crowding.csv"
+DOCX_OUT = TABLES_DIR / "table_s12_crowding.docx"
 
 # Everything the table reads. A missing column means the R script changed shape, and
 # a quietly blank column would look like a missing result rather than a broken chain.
@@ -340,7 +340,7 @@ def save_docx(panel_a, panel_b, n_rows, n_not_fitted, out_path):
     section.bottom_margin = Inches(0.6)
 
     tp = doc.add_paragraph()
-    tr = tp.add_run("Table S11. ")
+    tr = tp.add_run("Table S12. ")
     tr.bold = True
     tr.font.size = Pt(10)
     tp.add_run(

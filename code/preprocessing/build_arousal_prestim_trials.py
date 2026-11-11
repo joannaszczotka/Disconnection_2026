@@ -3,8 +3,8 @@
 
 RECOVERED PRODUCER for <revision>/outputs/rebuttal_cache/arousal_from_r_trials.parquet,
 which was written from an inline session heredoc on 2026-08-24 and had no script on
-disk. That orphan underpins three published things -- table S13 and fig S28 (via
-stage_arousal_prestim_for_r.py), and model M6 of table S10 / fig 5 (via
+disk. That orphan underpins three published things -- table S14 and fig S28 (via
+stage_arousal_prestim_for_r.py), and model M6 of table S11 / fig 5 (via
 build_fig5_for_r.py) -- and it is read from the PINNED RAW tree, so without a producer
 even a masked build of S13/S27 is raw-derived at the root.
 
@@ -41,7 +41,7 @@ ARTIFACT, and this is MEASURED, not argued. Built twice over Bert day2, raw and 
   pre_pop  BIT-IDENTICAL, max|d| exactly 0.0 over all 1,365 rows. The mask edits
            [0.1975, 0.3425] s, entirely post-stimulus, and cannot reach [-1, -0.05).
            So stage_arousal_prestim_for_r.py reading this family of files from the RAW
-           tree is harmless for table S13 / fig S28 / model M6, which take only pre_pop.
+           tree is harmless for table S14 / fig S28 / model M6, which take only pre_pop.
   evk_inc  NOT invariant: 642 of 1,365 rows change, max|d| 0.71 Hz -- 91% of click rows,
            92% of puff rows, 0% of flash. Exactly the solenoid-driven stimuli, and
            exactly one masked bin (centre 0.1975) out of the window's 40.

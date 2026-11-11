@@ -1,5 +1,5 @@
 """
-Table S5: Baseline firing rate of sensory-responsive vs non-responsive
+Table S6: Baseline firing rate of sensory-responsive vs non-responsive
 clusters per anatomical group, by state and stimulus modality.
 
 Reads pvalues_baseline_{state}_{stim}.csv from data/r_stats/baseline/
@@ -19,8 +19,8 @@ the rendered table (they remain in the CSV output):
     - df                 (Satterthwaite df is supplementary)
 
 Inputs:  data/r_stats/baseline/pvalues_baseline_{state}_{stim}.csv
-Outputs: tables/table_s5_baselineslog.csv   (all columns)
-         tables/table_s5_baselineslog.docx  (portrait, condensed)
+Outputs: tables/table_s6_baselineslog.csv   (all columns)
+         tables/table_s6_baselineslog.docx  (portrait, condensed)
 """
 
 from pathlib import Path
@@ -220,9 +220,9 @@ def save_docx(table, meta, out_path):
     # Title
     title_p = doc.add_paragraph()
     # Renumbered 2026-11-06: the rename touched only the output filename, so
-    # table_s5_baselineslog.docx was captioned "Table S3." -- the number now
+    # table_s6_baselineslog.docx was captioned "Table S4." -- the number now
     # belonging to a DIFFERENT table (trial-count controls).
-    tr = title_p.add_run("Table S5. ")
+    tr = title_p.add_run("Table S6. ")
     tr.bold = True
     tr.font.size = Pt(10)
     title_p.add_run(
@@ -348,11 +348,11 @@ def main():
         ),
     }
 
-    csv_path = TABLES_DIR / "table_s5_baselineslog.csv"
+    csv_path = TABLES_DIR / "table_s6_baselineslog.csv"
     table_csv.to_csv(csv_path, index=False)
     print(f"\nSaved CSV:  {csv_path}  (full, all 18 columns)")
 
-    docx_path = TABLES_DIR / "table_s5_baselineslog.docx"
+    docx_path = TABLES_DIR / "table_s6_baselineslog.docx"
     try:
         save_docx(table_docx, meta, docx_path)
         print(f"Saved DOCX: {docx_path}  (portrait, 15 columns)")

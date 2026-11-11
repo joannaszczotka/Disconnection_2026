@@ -26,7 +26,7 @@ config.R_STATS, so raw stages to the published locations and masked to artifact_
 The OFF detector arm is pinned: `off_truncation_aligned__quantile_fixed`, matching the
 2026-09-18 raw staging (see its PROVENANCE.txt for why quantile_fixed and not
 quantile_pertrial -- the per-trial threshold tracked sleep depth and inverted OFF
-detectability). Staging a different arm silently changes Table S9.
+detectability). Staging a different arm silently changes Table S10.
 """
 import shutil, sys, time
 from pathlib import Path

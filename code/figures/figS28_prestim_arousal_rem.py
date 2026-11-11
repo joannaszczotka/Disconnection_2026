@@ -68,7 +68,7 @@ FIG_DIR.mkdir(parents=True, exist_ok=True)
 #     log2(pre-stimulus rate) ~ outcome + (outcome | animal) + (1 | sep)
 # with the richest non-singular structure per cell and BH-FDR within each panel's
 # family. Panel A LEFT needs no model here: arousal probability by modality within REM
-# is Table S1 panel B, a binomial GLMM with FDR.
+# is Table S2 panel B, a binomial GLMM with FDR.
 _AP_STATS = _P(_cfg.R_STATS) / "arousal_prestim" / "arousal_prestim_contrasts.csv"
 if not _AP_STATS.exists():
     raise SystemExit(f"missing {_AP_STATS}\n  fit it first:\n"

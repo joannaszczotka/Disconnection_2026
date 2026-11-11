@@ -20,7 +20,7 @@
 # shared animal and probe terms, so a cell can be estimated where a standalone test
 # cannot. Cells with no arousal trials at all remain unestimable and are reported NA.
 #
-# PANEL A NEEDS NOTHING. Arousal probability by modality within REM is already Table S1
+# PANEL A NEEDS NOTHING. Arousal probability by modality within REM is already Table S2
 # panel B, a binomial GLMM with BH-FDR. The figure should cite it, not recompute a
 # chi-square.
 #

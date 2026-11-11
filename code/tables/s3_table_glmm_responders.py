@@ -1,5 +1,5 @@
 """
-Table S2: Region-level GLMM responder statistics.
+Table S3: Region-level GLMM responder statistics.
 
 Reads the NEURON-LEVEL R GLMM outputs and formats them into a publication-ready
 supplementary table (CSV + DOCX).
@@ -14,8 +14,8 @@ Inputs:
     data/r_stats/convergence_summary.csv                    (optional, for footnote tally)
 
 Outputs:
-    tables/table_s2_glmm_responders.csv
-    tables/table_s2_glmm_responders.docx
+    tables/table_s3_glmm_responders.csv
+    tables/table_s3_glmm_responders.docx
 
 Run after 2_responders_glmm.R has produced the pvalues_*_neuron.csv files.
 """
@@ -209,7 +209,7 @@ def save_docx(table, out_path, conv_note=""):
 
     # Title
     title_p = doc.add_paragraph()
-    tr = title_p.add_run("Table S2. ")
+    tr = title_p.add_run("Table S3. ")
     tr.bold = True
     tr.font.size = Pt(10)
     title_p.add_run(
@@ -334,12 +334,12 @@ def main():
     table = build_table()
     conv_note = convergence_note()
 
-    save_csv(table, TAB_DIR / "table_s2_glmm_responders.csv")
-    save_docx(table, TAB_DIR / "table_s2_glmm_responders.docx", conv_note)
+    save_csv(table, TAB_DIR / "table_s3_glmm_responders.csv")
+    save_docx(table, TAB_DIR / "table_s3_glmm_responders.docx", conv_note)
 
     # Preview significant rows
     print("\n" + "=" * 100)
-    print("Table S2 preview (significant regions only):")
+    print("Table S3 preview (significant regions only):")
     print("=" * 100)
     sig_only = table[table["Sig."].str.len() > 0]
     with pd.option_context(

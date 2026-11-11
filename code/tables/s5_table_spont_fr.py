@@ -1,5 +1,5 @@
 """
-Table S4: Region-level baseline firing-rate statistics (Fig S9).
+Table S5: Region-level baseline firing-rate statistics (Fig S9).
 
 Reads the LMM output from 4_spont_fr_lmm.R and formats it into a
 publication-ready supplementary table (CSV + DOCX).
@@ -15,8 +15,8 @@ Inputs:
     data/r_stats/pvalues_figS8_fr_region.csv   (from 4_spont_fr_lmm.R)
 
 Outputs:
-    tables/table_s4_baseline_fr.csv
-    tables/table_s4_baseline_fr.docx
+    tables/table_s5_baseline_fr.csv
+    tables/table_s5_baseline_fr.docx
 
 Run after 4_spont_fr_lmm.R.
 """
@@ -326,8 +326,8 @@ def main():
     TAB_DIR.mkdir(parents=True, exist_ok=True)
     table, meta = build_table()
 
-    save_csv(table, TAB_DIR / "table_s4_spont_fr.csv")
-    save_docx(table, meta, TAB_DIR / "table_s4_spont_fr.docx")
+    save_csv(table, TAB_DIR / "table_s5_spont_fr.csv")
+    save_docx(table, meta, TAB_DIR / "table_s5_spont_fr.docx")
 
     print("\n" + "=" * 100)
     print(f"Table {TABLE_NUM} preview (significant rows only):")

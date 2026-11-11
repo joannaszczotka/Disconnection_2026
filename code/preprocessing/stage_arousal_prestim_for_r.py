@@ -7,7 +7,7 @@ That is the last figure in the paper doing its own inference. The fits now live 
 code/analysis/14_arousal_prestim_lmm.R and the figure reads the contrasts back.
 
 Panel A is NOT staged here and needs no model: arousal probability by modality within
-REM is already Table S1 panel B, fitted as a binomial GLMM with BH-FDR. The figure
+REM is already Table S2 panel B, fitted as a binomial GLMM with BH-FDR. The figure
 should cite that rather than recompute a chi-square.
 
 GRAIN. One row per (probe, region, trial). `pre_pop` is already a population mean over

@@ -1,5 +1,5 @@
 """
-Build baseline-firing-rate dataframes for the LMM analysis (Fig S10, Table S3).
+Build baseline-firing-rate dataframes for the LMM analysis (Fig S10, Table S4).
 
 For each (state, stimulus) combination:
     - Computes 1-s pre-stimulus baseline firing rate per cluster from the

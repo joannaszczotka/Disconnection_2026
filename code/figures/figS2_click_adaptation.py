@@ -63,7 +63,7 @@ STATISTICS. The panels' bands are descriptive bootstraps over neurons; every STA
 every q comes from the mixed model, so the figure and the paper infer the same way:
   code/preprocessing/stage_adaptation_for_r.py  ->  per_neuron_bin.csv
   code/analysis/18_adaptation_lmm.R             ->  adaptation_contrasts.csv
-  code/tables/s15_table_adaptation.py           ->  table S15
+  code/tables/s1_table_adaptation.py            ->  table S1
 The model is y ~ pos_c * regime + (1 | animal/session) + (1 | neuron_uid), fitted per
 state and per unit. It matters: pooling neurons made the submitted schedule's waking
 forebrain response a SIGNIFICANT INCREASE (+0.27 Hz [+0.14, +0.41], n = 7,236

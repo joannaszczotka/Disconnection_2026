@@ -47,7 +47,7 @@ BASE <- file.path(.dp$R_STATS, "cosine")
 dir.create(BASE, showWarnings = FALSE, recursive = TRUE)
 
 # Suffix applied to every output filename. "" makes the patched BH + sep:region
-# outputs the canonical files that the table renderer (table_s8_cos.py) reads.
+# outputs the canonical files that the table renderer (table_s9_cos.py) reads.
 OUT_SUFFIX <- ""
 
 # Helper: insert OUT_SUFFIX before the .csv extension
@@ -246,7 +246,7 @@ all_contrasts[[length(all_contrasts) + 1]] <- ic4_df
 
 # Type III ANOVA — INTERACTION ROW ONLY. The state:metric interaction test is
 # valid regardless of contrast coding; the main-effect rows are not meaningful
-# under treatment contrasts and are deliberately omitted. Panel C of Table S8
+# under treatment contrasts and are deliberately omitted. Panel C of Table S9
 # reports this omnibus interaction F.
 a4 <- anova(m4, type = 3)
 a4_df <- as.data.frame(a4)

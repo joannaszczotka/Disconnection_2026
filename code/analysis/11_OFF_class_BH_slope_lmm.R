@@ -13,8 +13,8 @@
 # On tens of thousands of trial rows that leaves the has_off contrast SE
 # reflecting the trial count rather than between-unit variability in the OFF
 # effect, deflating the SE and inflating |t| (df ~ 34k, |t| up to ~60 in the
-# prior Table S9). This is the same pseudoreplication issue corrected in the
-# population-class GLMM (Table S7).
+# prior Table S10). This is the same pseudoreplication issue corrected in the
+# population-class GLMM (Table S8).
 #
 # Fix: carry a by-INSERTION random SLOPE for has_off, grouped on
 # subject_expt_probe (the 123 unique probe insertions), so the contrast SE

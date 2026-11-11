@@ -1,4 +1,4 @@
-"""Table S14: spontaneous firing of CCG-typed brainstem neurons by state and E/I type.
+"""Table S15: spontaneous firing of CCG-typed brainstem neurons by state and E/I type.
 
 Two panels from one fitted model (code/analysis/17_brainstem_ei_lmm.R):
 
@@ -30,10 +30,10 @@ strongly than a null would: there is not merely no preferential recruitment of
 inhibitory neurons, there is relatively less recruitment than of excitatory neurons.
 
 Input:  <r_stats>/brainstem_ei/brainstem_ei_contrasts.csv
-Output: tables/<artifact>/table_s14_brainstem_ei.{csv,docx}
+Output: tables/<artifact>/table_s15_brainstem_ei.{csv,docx}
 
 Usage:
-  DISCO_ARTIFACT=masked DISCO_COHORT=standard python code/tables/s14_table_brainstem_ei.py
+  DISCO_ARTIFACT=masked DISCO_COHORT=standard python code/tables/s15_table_brainstem_ei.py
 """
 
 import sys
@@ -50,8 +50,8 @@ import config as _cfg  # noqa: E402
 
 SRC = Path(_cfg.R_STATS) / "brainstem_ei" / "brainstem_ei_contrasts.csv"
 TAB_DIR = Path(_cfg.TAB_DIR)
-CSV_OUT = TAB_DIR / "table_s14_brainstem_ei.csv"
-DOCX_OUT = TAB_DIR / "table_s14_brainstem_ei.docx"
+CSV_OUT = TAB_DIR / "table_s15_brainstem_ei.csv"
+DOCX_OUT = TAB_DIR / "table_s15_brainstem_ei.docx"
 
 LABEL = {"R vs W | excitatory": "REM vs wake, excitatory",
          "R vs W | inhibitory": "REM vs wake, inhibitory",
@@ -118,7 +118,7 @@ def main():
         s.left_margin = s.right_margin = Pt(40)
 
     p = doc.add_paragraph()
-    r = p.add_run("Table S14. Spontaneous firing rate of cross-correlogram-typed brainstem "
+    r = p.add_run("Table S15. Spontaneous firing rate of cross-correlogram-typed brainstem "
                   "neurons across vigilance states, by excitatory/inhibitory type "
                   "(linear mixed models, Benjamini-Hochberg FDR-corrected within contrast type).")
     r.bold = True

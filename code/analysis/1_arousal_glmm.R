@@ -1,5 +1,5 @@
 # ============================================================
-# Table S1 — stimulus-evoked arousal rate: binomial GLMM (replaces the GEE).
+# Table S2 — stimulus-evoked arousal rate: binomial GLMM (replaces the GEE).
 #
 # Random-slope version. A random intercept alone makes within-animal contrasts
 # anti-conservative (it absorbs each animal's baseline but not between-animal
@@ -26,7 +26,7 @@
 #
 # Reads:  data/processed/df_trials.parquet  (animal, session, state{N,IS,R},
 #                                            arousal{Y,N}, stimulus)
-# Writes: tables/table_s1_arousal_glmm.csv  (panel, comparison, within, OR,
+# Writes: tables/table_s2_arousal_glmm.csv  (panel, comparison, within, OR,
 #                                            ci_low, ci_high, z, pval, pval_bh)
 # ============================================================
 suppressMessages({ library(arrow); library(lme4); library(emmeans); library(blme); library(here) })
@@ -164,7 +164,7 @@ tab$pval_bh <- ave(tab$pval, tab$fdr_family,
 
 # .dp$TAB_DIR, not here::here("tables"): the hardcoded form ignored DISCO_ARTIFACT and
 # wrote masked results over the published raw table.
-out <- file.path(.dp$TAB_DIR, "table_s1_arousal_glmm.csv")
+out <- file.path(.dp$TAB_DIR, "table_s2_arousal_glmm.csv")
 dir.create(dirname(out), showWarnings = FALSE, recursive = TRUE)
 write.csv(tab, out, row.names = FALSE)
 cat("\nwrote:", out, "\n\n")

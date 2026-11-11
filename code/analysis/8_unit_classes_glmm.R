@@ -2,7 +2,7 @@
 #
 # Per-neuron binomial GLMM for population-class membership.
 # Replaces the per-probe Gaussian LMM as the primary analysis for Fig 4 /
-# Table S7. Uses a 0-1 binomial GLMM with response per neuron instead of a
+# Table S8. Uses a 0-1 binomial GLMM with response per neuron instead of a
 # LMM using fractions.
 #
 # ── 2026-06 revision: state random-slope guard on the contrast SE ───────────
@@ -11,11 +11,11 @@
 # which leaves the state-contrast SE reflecting the (fixed-at-1) binomial
 # sampling variance rather than how much the state effect varies across units
 # and animals. On ~250k-500k binomial rows this deflates the SE and inflates
-# the contrast z (z ~ 80-110 in the prior Table S7a), i.e. the test is
+# the contrast z (z ~ 80-110 in the prior Table S8a), i.e. the test is
 # overpowered by pseudoreplication and "p < 0.001" carries little information.
 #
 # Fix (this version): carry a by-unit random SLOPE for state, matching the
-# structure already used and validated in Table S3A:
+# structure already used and validated in Table S4A:
 #     ... ~ state + (1|neuron_uid) + (1|subject) + (1 + state | sep_stim)
 # where sep_stim = probe x stimulus. The slope makes the contrast SE reflect
 # between-unit variability in the state effect rather than total trial count.
@@ -365,7 +365,7 @@ for (thr in THRESHOLDS) {
     print(cdf_print, row.names = FALSE)
 
     # ── Before/after baseline: refit the OLD intercept-only FULL_RE model ──
-    # so the inflation in the prior Table S7a is quantified, not asserted.
+    # so the inflation in the prior Table S8a is quantified, not asserted.
     if (FIT_INTERCEPT_BASELINE) {
       cat("\n  [baseline] refitting old intercept-only FULL_RE for comparison...\n")
       mb <- fit_glmm_one(yes_no, "state", BASELINE_RE, dthr, label = label)

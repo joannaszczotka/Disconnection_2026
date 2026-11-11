@@ -1,5 +1,5 @@
 """
-Table S8 (combined): Cosine similarity LMM results (BH-FDR + sep:region).
+Table S9 (combined): Cosine similarity LMM results (BH-FDR + sep:region).
 
 Reads R outputs from data/r_stats/cosine/ produced by 9_cosinesimilarity_lmm.R.
 Produces ONE combined DOCX containing 6 panels:
@@ -15,7 +15,7 @@ Inputs:  data/r_stats/cosine/lmm_contrasts.csv
          data/r_stats/cosine/lmm_emmeans.csv
          data/r_stats/cosine/cosine_anova_double_dissociation.csv
          data/r_stats/cosine/cortex_robustness_wilcoxon.csv
-Output:  tables/table_s8_cosine.docx
+Output:  tables/table_s9_cosine.docx
 """
 
 from pathlib import Path
@@ -37,7 +37,7 @@ INPUT_SUFFIX = ""
 # Output filename suffix (empty: this is the canonical cosine table).
 OUTPUT_SUFFIX = ""
 
-OUT_PATH = TABLES_DIR / f"table_s8_cosine{OUTPUT_SUFFIX}.docx"
+OUT_PATH = TABLES_DIR / f"table_s9_cosine{OUTPUT_SUFFIX}.docx"
 
 # --- Constants ------------------------------------------------------------
 KEEP_MODELS = ["m1b_peak_cos_wake_template", "m2_tau_within_state"]
@@ -168,7 +168,7 @@ def build_panel_e(robust_df):
         "peak_cos (wake tmpl)": "Peak cosine (wake template)",
     }
     # Restrict to the two headline metrics (Models 1b and 2); AUC robustness
-    # rows are computed in R but not shown here, to match the rest of Table S8.
+    # rows are computed in R but not shown here, to match the rest of Table S9.
     rob = robust_df[(robust_df["level"] == "pooled_cortex")
                     & (robust_df["metric"].isin(metric_display))].copy()
     return pd.DataFrame({
@@ -335,7 +335,7 @@ def main():
     section.bottom_margin = Inches(0.6)
 
     tp = doc.add_paragraph()
-    tr = tp.add_run("Table S8. ")
+    tr = tp.add_run("Table S9. ")
     tr.bold = True
     tr.font.size = Pt(10)
     tp.add_run(

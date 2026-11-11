@@ -2,7 +2,7 @@
 #
 # Brought into the repo from main_scripts/cross_cos.py (2026-03), which produced the
 # published psths/cosine_wake_template_crossstate/. It had no in-repo producer, so
-# fig4_cosine, figS19a, s8_table_cosine_fdr and build_cos_for_r all read a file that
+# fig4_cosine, figS19a, s9_table_cosine_fdr and build_cos_for_r all read a file that
 # could not be regenerated from a clone. Updated here for the corrected per-trial
 # parquets and extended to the arousal states.
 #

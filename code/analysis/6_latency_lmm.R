@@ -1,5 +1,5 @@
 #!/usr/bin/env Rscript
-# 6_latency_lmm.R — Table S6 stats. Reads cells_latency.csv, writes contrasts CSV.
+# 6_latency_lmm.R — Table S7 stats. Reads cells_latency.csv, writes contrasts CSV.
 
 suppressPackageStartupMessages({ library(dplyr); library(lme4); library(lmerTest); library(emmeans); library(here) })
 

@@ -1,5 +1,5 @@
 """
-Table S9: OFF-period effects in NREM cortex (linear mixed model, lme4)
+Table S10: OFF-period effects in NREM cortex (linear mixed model, lme4)
 — BH-FDR + random-slope version.
 
 Reads the slope-corrected output of 11_OFF_class_BH_slope_lmm.R and renders the
@@ -14,8 +14,8 @@ Reads:
     data/r_stats/off_lmm/off_lmm_combined_bh_slope.csv
 
 Writes:
-    tables/table_s9_off_class_bh_slope.csv
-    tables/table_s9_off_class_bh_slope.docx
+    tables/table_s10_off_class_bh_slope.csv
+    tables/table_s10_off_class_bh_slope.docx
 """
 
 from datetime import datetime
@@ -45,8 +45,8 @@ IN_PATH = (_cfg.R_STATS / "off_lmm"
 
 TABLES_DIR = _cfg.TAB_DIR
 TABLES_DIR.mkdir(parents=True, exist_ok=True)
-CSV_OUT  = TABLES_DIR / f"table_s9_off_class{OUTPUT_SUFFIX}.csv"
-DOCX_OUT = TABLES_DIR / f"table_s9_off_class{OUTPUT_SUFFIX}.docx"
+CSV_OUT  = TABLES_DIR / f"table_s10_off_class{OUTPUT_SUFFIX}.csv"
+DOCX_OUT = TABLES_DIR / f"table_s10_off_class{OUTPUT_SUFFIX}.docx"
 
 CLASS_LABELS = {
     "persister":  "Persister",
@@ -278,8 +278,8 @@ def save_docx(panel_a, panel_b, panel_c, out_path,
     # Title
     p = doc.add_paragraph()
     # Renumbered 2026-11-06. This was the literal placeholder "Table Sxx." and had
-    # shipped into tables/artifact_masked/table_s9_off_class_bh_slope.docx as such.
-    r = p.add_run("Table S9. "); r.bold = True; r.font.size = Pt(10)
+    # shipped into tables/artifact_masked/table_s10_off_class_bh_slope.docx as such.
+    r = p.add_run("Table S10. "); r.bold = True; r.font.size = Pt(10)
     p.add_run(
         "Effect of post-stimulus OFF periods on cortical class composition "
         "and cosine similarity to the wake response during NREM sleep "
