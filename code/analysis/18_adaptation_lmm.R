@@ -76,9 +76,22 @@ d$pos_c  <- d$pos - 0.5                       # Hz per full session, centred at 
 for (v in c("animal", "session", "neuron_uid", "state", "grp", "div")) d[[v]] <- factor(d[[v]])
 
 ctrl <- lmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 2e5))
-LADDER <- c("(1|animal/session)+(1|neuron_uid)" = "(1 | animal/session) + (1 | neuron_uid)",
-            "(1|session)+(1|neuron_uid)"        = "(1 | session) + (1 | neuron_uid)",
-            "(1|neuron_uid)"                    = "(1 | neuron_uid)")
+# THE SLOPE MUST BE ALLOWED TO VARY BY SESSION. Adaptation IS a slope, so a ladder of
+# random INTERCEPTS only -- which is what this script fitted first -- forces every session
+# to share one slope and lets the fixed effect be carried by whichever sessions contribute
+# the most neurons. That is not hypothetical: with intercepts only, waking cortex came out
+# at +0.58 Hz per session, q = 1.2e-08, while the per-session slopes were +0.02 Hz at the
+# median with 23 of 46 sessions going up (Wilcoxon p = 0.38). The "effect" was Arvid's 601
+# neurons at +2.43 and Ernie's 283 at +1.84 outvoting the median session at zero.
+#
+# `(pos_c | session)` gives each session its own slope, so the fixed effect is the average
+# of session slopes rather than of neurons, which is the quantity the claim is about.
+LADDER <- c("(pos_c|animal/session)+(1|neuron_uid)" = "(pos_c | animal/session) + (1 | neuron_uid)",
+            "(pos_c|session)+(1|neuron_uid)"        = "(pos_c | session) + (1 | neuron_uid)",
+            "(pos_c|session)"                       = "(pos_c | session)",
+            "(1|animal/session)+(1|neuron_uid)"     = "(1 | animal/session) + (1 | neuron_uid)",
+            "(1|session)+(1|neuron_uid)"            = "(1 | session) + (1 | neuron_uid)",
+            "(1|neuron_uid)"                        = "(1 | neuron_uid)")
 
 fit_cell <- function(dd) {
   dd <- droplevels(dd[is.finite(dd$y) & is.finite(dd$pos_c), ])
