@@ -149,10 +149,15 @@ for j, (v, lab) in enumerate(VARS):
                 lw=1.3, alpha=.9, zorder=4)
         ax.scatter([x], [s["diff"].median()], s=24, color=SCOL[st], zorder=6,
                    edgecolor="white", linewidth=.6)
-        if v != "base_none":                       # the two the reviewer actually asked about
-            ax.annotate(f"{s['diff'].median():+.3f}", (x, s["diff"].median()),
-                        textcoords="offset points", xytext=(0, -11), ha="center",
-                        fontsize=5.6, color=SCOL[st])
+        # ALL THREE are labelled, base_none included. It used to be skipped as "not what
+        # the reviewer asked about", but base_none is the one column that MOVES (+0.12 to
+        # +0.19 against -0.003 to -0.017 for the two shortened windows), so leaving it as
+        # the only unlabelled condition made the large shifts read as small ones. The
+        # white bbox keeps the label legible where it falls inside the scatter cloud.
+        ax.annotate(f"{s['diff'].median():+.3f}", (x, s["diff"].median()),
+                    textcoords="offset points", xytext=(0, -11), ha="center",
+                    fontsize=5.6, color=SCOL[st], zorder=7,
+                    bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=.78))
 ax.set_xticks(range(len(VARS))); ax.set_xticklabels([l for _, l in VARS], fontsize=7)
 ax.set_xlabel("baseline window used instead of 200 ms", fontsize=7)
 ax.set_ylabel("shift in peak cosine")

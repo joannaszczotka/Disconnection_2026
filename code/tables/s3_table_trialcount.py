@@ -17,8 +17,8 @@ Inputs:
     data/r_stats/pvalues_figS6_matched.csv     (Panel B)
 
 Outputs:
-    tables/table_s6_trialcount.csv
-    tables/table_s6_trialcount.docx
+    tables/table_s3_trialcount.csv
+    tables/table_s3_trialcount.docx
 
 If only one input CSV is present, only that panel is rendered (the other is
 skipped with a warning). Run after both R scripts have produced their CSVs.
@@ -34,7 +34,9 @@ import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code")); import config 
 R_STATS_DIR = _cfg.R_STATS
 TAB_DIR = _cfg.TAB_DIR
 
-TABLE_NUM = "S6"
+# Renumbered 2026-11-06: the S-renumbering changed only the output FILENAME, so
+# table_s3_trialcount.docx was still captioned "Table S6." in its own title.
+TABLE_NUM = "S3"
 
 # Display labels (Panel A)
 TERM_LABELS = {
@@ -362,9 +364,9 @@ def main():
             "was found. Run 3_trialcountA_glmm.R and/or 3_trialcountB_glmm.R."
         )
 
-    save_csv(panel_a, panel_b, TAB_DIR / "table_s6_trialcount.csv")
+    save_csv(panel_a, panel_b, TAB_DIR / "table_s3_trialcount.csv")
     save_docx(panel_a, meta_a, panel_b, meta_b,
-              TAB_DIR / "table_s6_trialcount.docx")
+              TAB_DIR / "table_s3_trialcount.docx")
 
     print("\n" + "=" * 80)
     print(f"Table {TABLE_NUM} preview")

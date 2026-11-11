@@ -6,15 +6,15 @@ Each panel shows region × (3 stimuli × 3 states) chip-style cells, colored by
 median latency (log scale, shared between onset and peak panels). Cells are
 annotated with the median (large) and IQR (small).
 
-    figS15_latency_exc.{png,pdf}  excitatory responders
-    figS15_latency_inh.{png,pdf}  inhibitory responders
+    figS16b_latency_exc.{png,pdf}  excitatory responders
+    figS16b_latency_inh.{png,pdf}  inhibitory responders
 
 Inputs:
     data/processed/df_responders.parquet  (built by build_responder_dataframe.py)
 
 Outputs:
-    figures/figS15_latency_exc.{png,pdf}
-    figures/figS15_latency_inh.{png,pdf}
+    figures/figS16b_latency_exc.{png,pdf}
+    figures/figS16b_latency_inh.{png,pdf}
 """
 
 import os
@@ -327,11 +327,11 @@ def main():
 
     print("\nRendering excitatory panel...")
     render_figure(lat_exc, "Excitatory responders", "Peak",
-                  "figS15_latency_exc")
+                  "figS16b_latency_exc")
 
     print("Rendering inhibitory panel...")
     render_figure(lat_inh, "Inhibitory responders", "Trough",
-                  "figS15_latency_inh")
+                  "figS16b_latency_inh")
 
     print("\nDone.")
 

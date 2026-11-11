@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Time-resolved count of ACTIVE cortical neurons per trial: how many neurons are already
+"""Time-resolved count of ACTIVE neurons per trial (TIER: cortex by default): how many neurons are already
 active at each 5 ms bin after the stimulus.
 
 "Active" uses the population-classes rule unchanged (build_population_classes.py, bs1sd):
@@ -46,6 +46,39 @@ N_WORKERS = int(os.environ.get("N_WORKERS", "8"))
 # same cortex set as build_population_classes (AUD/SSs hold no units; VISl excluded there)
 CORTEX = {"VISp", "VISpm", "VISa", "VISam", "SSp", "MOp", "MOs", "ACA", "RSP"}
 
+# TIER (env, default "cortex") picks which regions are counted. Added 2026-11-03 so the
+# same per-trial measure can be read off the thalamus and the brainstem; "cortex" is
+# unchanged and still writes the original unsuffixed filenames, so every existing
+# consumer and every existing output is untouched.
+#
+# The thalamic list is NOT invented here. regions.py carries no thalamus set, so the repo
+# keeps an explicit literal in notebooks/revision_reply/04_rem_crowding/_panelC_orderings.py
+# (_PC_TH) and that is what panel A's tier labels use; it is copied verbatim rather than
+# re-derived, because two different thalamus definitions in one figure would be worse than
+# one that lives in two places.
+THALAMUS = {"PO", "MD", "VPM", "VPL", "LD", "LP", "LGd", "LGv", "VAL", "VM", "PF", "CL",
+            "CM", "PCN", "PVT", "RT", "MGv", "MGm", "MGd", "MH", "LH"}
+_BS_SUBDIV = r"^(SC(dg|dw|ig|iw|op|sg|zo)|IC[cde])$"     # _panelC_orderings' same regex
+
+
+def _tier_regions(tier):
+    """Region set for a tier, plus the subdivision regex the brainstem needs."""
+    if tier == "cortex":
+        return CORTEX, None
+    if tier == "thalamus":
+        return THALAMUS, None
+    if tier == "brainstem":
+        import importlib.util as _ilu
+        _sp = _ilu.spec_from_file_location(
+            "_bat_regions",
+            Path(__file__).resolve().parents[2].parent / "revision" / "regions.py")
+        _m = _ilu.module_from_spec(_sp); _sp.loader.exec_module(_m)
+        return set(_m.BRAINSTEM_SET), _BS_SUBDIV
+    raise SystemExit(f"TIER must be cortex|thalamus|brainstem, got {tier!r}")
+
+
+TIER = os.environ.get("TIER", "cortex").strip().lower()
+
 BASE_WIN  = (-1.0, 0.0)
 OUT_WIN   = (-0.2, 0.4)
 PRE_START = -0.2
@@ -55,6 +88,7 @@ MIN_UNITS = 5
 # flash keeps the original unsuffixed name; any other stimulus set gets its own files, so a
 # run can never pick up shards (or overwrite the output) of a different stimulus set
 _TAG      = "" if STIMS == ["flash"] else "_" + "-".join(STIMS)
+_TAG     += "" if TIER == "cortex" else f"_{TIER}"       # cortex keeps the original names
 OUT_DIR   = Path(REVISION_OUT) / f"active_timecourse{_TAG}_shards"
 OUT_PATH  = Path(REVISION_OUT) / f"active_timecourse{_TAG}.parquet"
 COLS = ["trial_time", "trial_idx", "cluster_ids", "bin_time", "fr_hz", "state", "stimulus",
@@ -107,7 +141,9 @@ def process_probe(path):
             ("bin_time", ">=", BASE_WIN[0]), ("bin_time", "<", OUT_WIN[1])])
     except Exception as e:
         print(f"  SKIP {probe}: {e}", flush=True); return probe, 0
-    df = df[df.region_base.astype(str).isin(CORTEX)]
+    _regs, _sub = _tier_regions(TIER)
+    _rb = df.region_base.astype(str)
+    df = df[_rb.isin(_regs) | (_rb.str.match(_sub) if _sub else False)]
     out = []
     if not df.empty:
         bt = np.round(np.sort(df.bin_time.unique()), 6)

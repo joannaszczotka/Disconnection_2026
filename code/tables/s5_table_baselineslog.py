@@ -19,8 +19,8 @@ the rendered table (they remain in the CSV output):
     - df                 (Satterthwaite df is supplementary)
 
 Inputs:  data/r_stats/baseline/pvalues_baseline_{state}_{stim}.csv
-Outputs: tables/table_s3_lmm_baseline_fr.csv   (all columns)
-         tables/table_s3_lmm_baseline_fr.docx  (portrait, condensed)
+Outputs: tables/table_s5_baselineslog.csv   (all columns)
+         tables/table_s5_baselineslog.docx  (portrait, condensed)
 """
 
 from pathlib import Path
@@ -219,7 +219,10 @@ def save_docx(table, meta, out_path):
 
     # Title
     title_p = doc.add_paragraph()
-    tr = title_p.add_run("Table S3. ")
+    # Renumbered 2026-11-06: the rename touched only the output filename, so
+    # table_s5_baselineslog.docx was captioned "Table S3." -- the number now
+    # belonging to a DIFFERENT table (trial-count controls).
+    tr = title_p.add_run("Table S5. ")
     tr.bold = True
     tr.font.size = Pt(10)
     title_p.add_run(
@@ -345,11 +348,11 @@ def main():
         ),
     }
 
-    csv_path = TABLES_DIR / "table_s3_lmm_baseline_fr.csv"
+    csv_path = TABLES_DIR / "table_s5_baselineslog.csv"
     table_csv.to_csv(csv_path, index=False)
     print(f"\nSaved CSV:  {csv_path}  (full, all 18 columns)")
 
-    docx_path = TABLES_DIR / "table_s3_lmm_baseline_fr.docx"
+    docx_path = TABLES_DIR / "table_s5_baselineslog.docx"
     try:
         save_docx(table_docx, meta, docx_path)
         print(f"Saved DOCX: {docx_path}  (portrait, 15 columns)")

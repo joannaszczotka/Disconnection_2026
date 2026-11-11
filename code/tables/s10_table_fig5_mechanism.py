@@ -126,9 +126,18 @@ def build(df):
             _clean(d[d.panel == "C"]))
 
 
-def save_docx(panels, out_path, notes):
+def save_docx(panels, out_path, notes, title):
     """`panels` is a list of (header, dataframe); empty frames are skipped so an older
-    results CSV with no tier rows still renders as the two-panel table it was."""
+    results CSV with no tier rows still renders as the two-panel table it was.
+
+    HOUSE STYLE (matches s11_table_crowding.py and s13_table_arousal_prestim.py, which
+    are the reference for every supplementary stat table):
+      title    one paragraph, bold "Table S10. " run then the sentence, both 10 pt
+      panel    bold + italic 9 pt, 8 pt before / 2 pt after
+      footnote ONE consolidated paragraph, italic 7.5 pt, 8 pt before
+    This table used to emit no title at all, "(A)" style panel heads, and each note as
+    its own 8 pt paragraph -- eight loose italic lines where the other tables have one.
+    """
     from docx import Document
     from docx.enum.table import WD_TABLE_ALIGNMENT
     from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -140,6 +149,13 @@ def save_docx(panels, out_path, notes):
     doc.styles["Normal"].font.name = "Arial"
     doc.styles["Normal"].font.size = Pt(9)
 
+    tp = doc.add_paragraph()
+    tr = tp.add_run("Table S10. ")
+    tr.bold = True
+    tr.font.size = Pt(10)
+    tp.add_run(title).font.size = Pt(10)
+    tp.paragraph_format.space_after = Pt(6)
+
     def rule(cell, edge, sz=6):
         tcPr = cell._tc.get_or_add_tcPr()
         borders = tcPr.find(qn("w:tcBorders"))
@@ -150,7 +166,10 @@ def save_docx(panels, out_path, notes):
         el.set(qn("w:color"), "000000"); borders.append(el)
 
     def panel(header, d):
-        p = doc.add_paragraph(); r = p.add_run(header); r.bold = True; r.font.size = Pt(9)
+        p = doc.add_paragraph(); r = p.add_run(header)
+        r.bold = True; r.italic = True; r.font.size = Pt(9)
+        p.paragraph_format.space_before = Pt(8)
+        p.paragraph_format.space_after = Pt(2)
         t = doc.add_table(rows=len(d) + 1, cols=len(d.columns))
         t.alignment = WD_TABLE_ALIGNMENT.CENTER
         for j, c in enumerate(d.columns):
@@ -173,9 +192,11 @@ def save_docx(panels, out_path, notes):
         if d is None or d.empty:
             continue
         panel(header, d)
-    for n in notes:
-        para = doc.add_paragraph(); run = para.add_run(n)
-        run.font.size = Pt(8); run.italic = True
+    fn = doc.add_paragraph()
+    fn.paragraph_format.space_before = Pt(8)
+    fr = fn.add_run(" ".join(notes))
+    fr.font.size = Pt(7.5)
+    fr.italic = True
     doc.save(out_path)
 
 
@@ -185,6 +206,15 @@ def main():
     # panel C prints its own structure per row, so the collective note covers A and B
     re_used = sorted(set(df.loc[df.panel != "C", "random_effects"]))
     notes = [
+        # House style (S11, S13): the footnote OPENS with how the models were fitted and
+        # how P values were obtained. This table stated neither -- it began mid-stream with
+        # the z-scoring -- so a reader had no way to know panel B's z is Wald rather than
+        # Satterthwaite, or why B carries no df.
+        "Linear mixed models fitted with lme4 (REML) and tested with lmerTest, with "
+        "degrees of freedom and P values from the Satterthwaite approximation "
+        "(panels A and C); panel B is a binomial generalised linear mixed model with a "
+        "logit link, tested by Wald z, for which no denominator degrees of freedom are "
+        "defined and odds ratios are reported alongside the log-odds estimate.",
         "Predictors z-scored within subject, so each slope is a within-animal effect per "
         "1 SD and cannot be carried by between-animal differences.",
         "Random effects: " + "; ".join(re_used) + ". Terms were dropped from the full "
@@ -198,7 +228,9 @@ def main():
         "every model and are reported in the main text.",
     ]
     if any("neurons active" in m for m in df.model):
-        notes.insert(1, "\u0394 neurons active (%) is, per trial, the percentage of that "
+        # index 2, not 1: the method sentence now occupies 0 and the z-scoring note 1, and
+        # this note was written to FOLLOW the z-scoring note, not precede it.
+        notes.insert(2, "\u0394 neurons active (%) is, per trial, the percentage of that "
                         "trial's cortical units crossing 1 SD above their own baseline at "
                         "any point in 0\u2013190 ms, minus the same count over the 190 ms "
                         "before the stimulus, so each trial carries its own chance level. "
@@ -224,10 +256,16 @@ def main():
             "interaction holds in the same direction on the mean 0\u2013200 ms cosine, "
             "which has no missing values, and the REM interaction is null on both.")
     OUT_DOCX.parent.mkdir(parents=True, exist_ok=True)
-    save_docx([("(A)  Linear mixed models", A),
-               ("(B)  Binomial generalised linear mixed models", B),
-               ("(C)  Tier interaction \u2014 is the effect local to cortex?", C)],
-              OUT_DOCX, notes)
+    save_docx([("A. Response collapse on OFF timing and crowding "
+                "(linear mixed models)", A),
+               ("B. Arousal on pre-stimulus state "
+                "(binomial generalised linear mixed models)", B),
+               ("C. Tier interaction: is the effect local to cortex?", C)],
+              OUT_DOCX, notes,
+              "Trial-level mixed models underlying Fig. 5: cortical response measures "
+              "on OFF timing and on crowding, arousal on pre-stimulus state, and the "
+              "cortex\u2013brainstem interaction (Benjamini\u2013Hochberg "
+              "FDR-corrected within family).")
     for d in (A, B, C):
         if not d.empty:
             print(d.to_string(index=False)); print()

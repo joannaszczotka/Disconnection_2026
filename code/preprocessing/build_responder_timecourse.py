@@ -100,6 +100,11 @@ OUT_DIR  = Path(REVISION_OUT) / "responder_timecourse"
 SHARDS   = OUT_DIR / ("shards" if _VAR == "main" else f"shards_{_VAR}")
 OUT_NREM = OUT_DIR / f"responder_timecourse_nrem{_TAG}.parquet"
 OUT_WAKE = OUT_DIR / f"responder_timecourse_wake{_TAG}.parquet"
+# REM added 2026-11-03. STATES defaulted to "N,W", so the product carried no REM rows and
+# the REM crowding bins could not be drawn on the responder-RATE measure at all -- only on
+# the per-trial-threshold "% active" one, which is the measure with the threshold confound.
+# Column names match the NREM file's because it is the same quantity in a third state.
+OUT_REM  = OUT_DIR / f"responder_timecourse_rem{_TAG}.parquet"
 
 COLS = ["trial_time", "cluster_ids", "bin_time", "fr_hz", "state", "stimulus",
         "region_base", "subject_expt_probe"]
@@ -245,9 +250,11 @@ def main():
                   f"{'cached' if n < 0 else f'{n:,} rows'}", flush=True)
     nN = combine(probes, "N", OUT_NREM, ["s", "n", "nact"])
     nW = combine(probes, "W", OUT_WAKE, ["sr", "nr", "nactr"])
+    nR = combine(probes, "R", OUT_REM, ["s", "n", "nact"]) if "R" in STATES else 0
     print(f"wrote {nN:,} NREM rows -> {OUT_NREM}\n"
           f"wrote {nW:,} wake rows -> {OUT_WAKE}\n"
-          f"in {(time.time()-t0)/60:.1f} min", flush=True)
+          + (f"wrote {nR:,} REM rows  -> {OUT_REM}\n" if "R" in STATES else "")
+          + f"in {(time.time()-t0)/60:.1f} min", flush=True)
 
 
 if __name__ == "__main__":
