@@ -2,7 +2,7 @@
 """
 Robustness control: does the OFF-period stratification depend on how OFFs are detected?
 
-`has_truncating_off` is the stratification variable behind figS18b, figS19 and
+`has_truncating_off` is the stratification variable behind figS19b, figS20 and
 11_OFF_class_BH_slope_lmm.R. If that label is an artefact of one detector's operating
 point, every claim conditioned on it is too. This script runs the same trials through the
 three detectors implemented in preprocessing/build_off_strata.py and asks whether the

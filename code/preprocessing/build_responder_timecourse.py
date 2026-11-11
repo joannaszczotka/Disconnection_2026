@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 """Per-trial, per-area timecourses POOLED OVER WAKE RESPONDERS -- the producer for the
-two fig. S22 inputs that had none (all_animals_responder_tc / all_animals_wake_resp_tc).
+two fig. S23 inputs that had none (all_animals_responder_tc / all_animals_wake_resp_tc).
 
 Per session x cortical area x stimulus x trial x 5 ms bin, over the units that are
 EXCITATORY RESPONDERS TO THAT STIMULUS IN WAKE:
@@ -9,7 +9,7 @@ EXCITATORY RESPONDERS TO THAT STIMULUS IN WAKE:
     s      sum of fr_hz over those units                -> s/n   = responders' mean rate
     nact   how many of them are above ACTIVE_HZ         -> nact/n = % of them active
 
-Fig. S22 consumes exactly those two ratios. The NREM build is written with the target
+Fig. S23 consumes exactly those two ratios. The NREM build is written with the target
 file's column names (s / n / nact) and the wake build with its own (sr / nr / nactr); the
 two are the SAME quantity in different states, which is why one script writes both.
 
@@ -27,7 +27,7 @@ bounded by the data at (0.9166, 1.0063] Hz on every trial, INCLUDING trials whos
 baseline is all zeros -- so the rule cannot be baseline-derived, and 1 Hz reproduces the
 target bit for bit (see the validation note at the bottom).
 
-Scope: the ten dorsal cortical areas fig. S22 draws (CORTEX), states W and N, stimuli
+Scope: the ten dorsal cortical areas fig. S23 draws (CORTEX), states W and N, stimuli
 flash / click / puff.
 
 Cohort: DISCO_COHORT via config.select_cohort on the probe key, applied before a probe is
@@ -75,7 +75,7 @@ N_WORKERS = int(os.environ.get("N_WORKERS", "8"))
 SESSIONS  = [s.strip() for s in os.environ.get("SESSIONS", "").split(",") if s.strip()]
 FORCE     = os.environ.get("DISCO_RESPTC_FORCE", "").strip().lower() in ("1", "true", "yes")
 
-# The ten dorsal cortical areas fig. S22 maps. AUD and SSs are in the Allen dorsal
+# The ten dorsal cortical areas fig. S23 maps. AUD and SSs are in the Allen dorsal
 # parcellation too but hold no units in this cohort, so including them would only ever
 # add empty groups; VISl is kept (unlike build_population_classes) because the target
 # file has it -- one group, Krapotkin day2 puff, n = 1.

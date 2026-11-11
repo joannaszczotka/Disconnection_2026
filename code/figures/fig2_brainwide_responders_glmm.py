@@ -115,7 +115,7 @@ def make_panel_plot(df_data, fig_title, fig=None, subplot_spec=None,
     """Six region-family panels of responder %.
 
     Standalone by default. Pass fig + subplot_spec to draw into an existing figure
-    (used by figS5_S6_S8_modality_supplements.py to stack this as panel A); the
+    (used by figS6_S7_S9_modality_supplements.py to stack this as panel A); the
     caller then owns the legend and title and should pass legend=False, title=False.
     """
     neuron_resp = (

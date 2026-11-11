@@ -1,5 +1,5 @@
 # 3_trialcountA_glmm.R
-# Formal test of the trial-count control (Fig S6A): does state predict
+# Formal test of the trial-count control (Fig S7A): does state predict
 # responsiveness after adjusting for trial count? 
 #
 #   responder ~ state + log2(n_trials)

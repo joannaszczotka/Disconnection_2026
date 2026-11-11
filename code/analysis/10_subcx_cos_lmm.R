@@ -1,7 +1,7 @@
 # 10_subcx_cos_lmm.R
 #
 # Subcortical analogue of 9_cosinesimilarity_lmm.R, used to populate the inset
-# stars in fig S17. Four models — one per inset bracket:
+# stars in fig S18. Four models — one per inset bracket:
 #   m2_tau_within_state_thal    : log(t½), thalamus
 #   m2_tau_within_state_bs      : log(t½), brainstem
 #   m1b_peak_cos_wake_template_thal : peak cos to wake template, thalamus
@@ -63,7 +63,7 @@ STATES    <- c("W", "N", "R")
 # relabelled stimuli. Both are filtered below, independently: the cohort filter is the
 # stated choice, the stimulus guard makes sure fast_isi_click / omission cannot enter
 # even under DISCO_COHORT=extended. Before 2026-10-27 this script had neither, so the
-# contrasts were fit on 31 animals while figS18 plotted 28.
+# contrasts were fit on 31 animals while figS19 plotted 28.
 STIMS     <- c("flash", "click", "puff")
 
 # ── HELPERS ────────────────────────────────────────────────────────────────

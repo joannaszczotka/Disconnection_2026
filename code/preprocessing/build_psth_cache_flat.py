@@ -5,7 +5,7 @@ Flat psth_cache parquet -> revision/outputs/psth_cache.parquet
 Recovered producer. This file had NO script on disk (written from an inline session
 heredoc on 2026-08-31, i.e. PRE stim-time fix) yet it is read by
 `Disconnection/notebooks/{mechanisms,rem_dprime,rem_signal_detection_heatmaps}.ipynb`
-and by `code/figures/{figS3_incr_decrFR,figS9b_spontaneousFRtables}.py`.
+and by `code/figures/{figS4_incr_decrFR,figS10b_spontaneousFRtables}.py`.
 
 It is NOT the same artifact as `data/processed/psth_cache/` (the sharded per-tier cache
 built by build_psth_cache.py). Differences that matter:

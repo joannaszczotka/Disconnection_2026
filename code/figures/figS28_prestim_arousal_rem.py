@@ -1,5 +1,5 @@
 """
-Fig S27 - pre-stimulus firing on REM arousal trials.
+Fig S28 - pre-stimulus firing on REM arousal trials.
 
 Four panels, asking whether the trials that wake the animal out of REM were already
 different before the stimulus arrived:
@@ -39,7 +39,7 @@ Inputs:
   <data root>/discoflow-day{1,2}/ANPIX*/sscoring.csv
 
 Outputs:
-  figures/<artifact>/figS27_prestim_arousal_rem.{png,pdf}
+  figures/<artifact>/figS28_prestim_arousal_rem.{png,pdf}
 """
 import glob
 import os
@@ -84,7 +84,7 @@ def ap_q(panel, region, stim="ALL"):
 
 
 def stars(q):
-    """House convention, as in figS18 and figS26: a MARKER, never a number."""
+    """House convention, as in figS19 and figS27: a MARKER, never a number."""
     if not np.isfinite(q):
         return ""
     return "***" if q < 0.001 else "**" if q < 0.01 else "*" if q < 0.05 else ""
@@ -295,8 +295,8 @@ blabel(first_mid,"B","Per cortical area",dy=0.022)
 blabel(axh,"C","Per cortex × stimulus",dy=0.012)
 blabel(axs,"D","Cortex vs thalamus vs brainstem, per animal",dy=0.012)
 
-png = FIG_DIR / "figS27_prestim_arousal_rem.png"
-pdf = FIG_DIR / "figS27_prestim_arousal_rem.pdf"
+png = FIG_DIR / "figS28_prestim_arousal_rem.png"
+pdf = FIG_DIR / "figS28_prestim_arousal_rem.pdf"
 fig.savefig(png, dpi=300, bbox_inches="tight")
 fig.savefig(pdf, bbox_inches="tight")
 print(f"\nSaved: {png}\nSaved: {pdf}")

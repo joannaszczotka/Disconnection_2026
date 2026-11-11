@@ -1,5 +1,5 @@
 """
-Fig S25 - functionally classified brainstem neurons across vigilance states.
+Fig S26 - functionally classified brainstem neurons across vigilance states.
 
 One composite, five panels:
 
@@ -51,7 +51,7 @@ Inputs:
   <revision>/brainstem_baseline_fr.parquet    (code/preprocessing/build_brainstem_baseline_fr.py)
 
 Outputs:
-  figures/<artifact>/figS25_brainstem_ei_states.{png,pdf}
+  figures/<artifact>/figS26_brainstem_ei_states.{png,pdf}
 """
 import sys as _sys
 from pathlib import Path as _P
@@ -246,8 +246,8 @@ fig.text(.085, outer[2].get_position(fig).y1 + .006, "E   Every nucleus",
 
 fig.text(.085, .972, "Brainstem excitatory and inhibitory neurons across Wake, NREM and REM",
          ha="left", fontsize=10, fontweight="bold")
-png = FIG_DIR / "figS25_brainstem_ei_states.png"
-pdf = FIG_DIR / "figS25_brainstem_ei_states.pdf"
+png = FIG_DIR / "figS26_brainstem_ei_states.png"
+pdf = FIG_DIR / "figS26_brainstem_ei_states.pdf"
 fig.savefig(png, dpi=300, bbox_inches="tight")
 fig.savefig(pdf, bbox_inches="tight")
 print(f"\nSaved: {png}\nSaved: {pdf}")

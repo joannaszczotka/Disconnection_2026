@@ -1,16 +1,16 @@
 """
-Table S3: Sensory responsiveness analyses controlling for trial count (Fig S6).
+Table S3: Sensory responsiveness analyses controlling for trial count (Fig S7).
 
 Two panels in one supplementary table:
 
   A) Trial-count-adjusted GLMM (all units): state contrasts at fixed
      log2(trials), plus the log2(trials) covariate effect.
-     Source: 3_trialcountA_glmm.R -> pvalues_trialcount.csv  (Fig S6A)
+     Source: 3_trialcountA_glmm.R -> pvalues_trialcount.csv  (Fig S7A)
 
   B) Matched-power subset GLMM: state contrasts restricted to probe x stimulus
      units where all three states have >=20 trials. Replaces the Wilcoxon
      signed-rank test reported originally.
-     Source: 3_trialcountB_glmm.R -> pvalues_figS6_matched.csv  (Fig S6B)
+     Source: 3_trialcountB_glmm.R -> pvalues_figS6_matched.csv  (Fig S7B)
 
 Inputs:
     data/r_stats/pvalues_trialcount.csv        (Panel A)

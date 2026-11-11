@@ -1,5 +1,5 @@
 """
-Fig S22 - cortical spread of the sensory-evoked response across OFF-period strata.
+Fig S23 - cortical spread of the sensory-evoked response across OFF-period strata.
 
 One composite, three film blocks on the Allen dorsal cortical surface:
 
@@ -55,7 +55,7 @@ this figure is NOT blocked by the two 30 MB orphan timecourses. It is blocked by
                                                    (code/preprocessing/build_off_strata.py)
 
 Outputs:
-  figures/<artifact>/figS22_cortical_spread_off_strata.{png,pdf}
+  figures/<artifact>/figS23_cortical_spread_off_strata.{png,pdf}
 """
 import os
 import sys as _sys
@@ -130,7 +130,7 @@ PARC = _art("dorsal_parcellation.npz")
 # film machinery (notebook cell 26)
 # ============================================================================
 # ===== Flash percolation film — dense time, smooth colour =====
-# Same 9 areas, same staged strata and per-stratum baseline as Fig S22, flash only.
+# Same 9 areas, same staged strata and per-stratum baseline as Fig S23, flash only.
 # Two display changes:
 #   * TIME: a frame every 10 ms (S22 jumps 30/50/70/100/140 and skips the onset sequence)
 #   * COLOUR: each area's value is spread with a Gaussian (SMOOTH_UM) by normalised
@@ -471,8 +471,8 @@ for k, (letter, stim, title, _) in enumerate(_STIMS3):
     fig.text(.995, _bb.y1 + .28/_H, "ms", ha="right", va="top", fontsize=8.5, fontweight="bold")
 _film_colorbar(fig, [.42, .30/_H, .18, .10/_H], "magma", norm, _D3["flash"]["label"], GAMMA_I)
 _SUF = "" if _TC_SRC == "old" else "_newtc"
-png = FIG_DIR / f"figS22_cortical_spread_off_strata{_SUF}.png"
-pdf = FIG_DIR / f"figS22_cortical_spread_off_strata{_SUF}.pdf"
+png = FIG_DIR / f"figS23_cortical_spread_off_strata{_SUF}.png"
+pdf = FIG_DIR / f"figS23_cortical_spread_off_strata{_SUF}.pdf"
 fig.savefig(png, dpi=300, bbox_inches="tight")
 fig.savefig(pdf, bbox_inches="tight")
 print(f"\nSaved: {png}\nSaved: {pdf}")

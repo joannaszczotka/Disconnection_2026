@@ -4,8 +4,8 @@ Figure S19 — cortex cosine composite (A: region x stimulus grid, B: by OFF ons
 Assembles the two halves that were previously rendered as separate files and
 stitched by hand:
 
-    A  figS19a_cosine_split_by_cortices.py  — 9 region x 3 stimulus wake-template grid
-    B  figS19b_v2_cos_by_OFF_stratum.py    — within-state cosine by OFF STRATUM,
+    A  figS20a_cosine_split_by_cortices.py  — 9 region x 3 stimulus wake-template grid
+    B  figS20b_v2_cos_by_OFF_stratum.py    — within-state cosine by OFF STRATUM,
                                               pooled + one panel per stimulus
 
 Neither producer is duplicated here. This module imports their loaders and panel
@@ -24,7 +24,7 @@ Inputs (both via config, so they follow DISCO_ARTIFACT):
   <r_stats>/off_lmm/inputs/cosine_hybrid_per_trial/{per_trial_cosine,time_grid}.csv
 
 Outputs:
-  figures/<artifact>/figS19_cortex_cosine_composite.{png,pdf}
+  figures/<artifact>/figS20_cortex_cosine_composite.{png,pdf}
 """
 import sys as _sys
 from pathlib import Path as _P
@@ -36,8 +36,8 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 
 import config as _cfg
-import figS19a_cosine_split_by_cortices as A
-import figS19b_v2_cos_by_OFF_stratum as B
+import figS20a_cosine_split_by_cortices as A
+import figS20b_v2_cos_by_OFF_stratum as B
 
 FIG_DIR = _cfg.FIG_DIR
 FIG_DIR.mkdir(parents=True, exist_ok=True)
@@ -134,8 +134,8 @@ def build():
 def main():
     print(_cfg.describe().splitlines()[0])
     fig = build()
-    png = FIG_DIR / "figS19_cortex_cosine_composite.png"
-    pdf = FIG_DIR / "figS19_cortex_cosine_composite.pdf"
+    png = FIG_DIR / "figS20_cortex_cosine_composite.png"
+    pdf = FIG_DIR / "figS20_cortex_cosine_composite.pdf"
     fig.savefig(png, dpi=300, bbox_inches="tight")
     fig.savefig(pdf, bbox_inches="tight")
     print(f"Saved: {png}")

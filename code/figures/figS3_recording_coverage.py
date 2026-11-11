@@ -1,5 +1,5 @@
 """
-Fig S2 panel B - recording coverage by region.
+Fig S3 panel B - recording coverage by region.
 
 A horizontal bar panel: for every region the cohort covers, how many probe INSERTIONS,
 how many SESSIONS and how many SUBJECTS it was recorded in. The forty best-covered
@@ -34,14 +34,14 @@ that asymmetry is intended it should be stated in the legend; if not, this is wh
 is decided. Run with DISCO_COHORT=extended to match the submitted figure.
 
 Inputs:
-  <revision>/figS2_region_inventory.parquet
-      (code/preprocessing/build_figS2_region_inventory.py)
+  <revision>/figS3_region_inventory.parquet
+      (code/preprocessing/build_figS3_region_inventory.py)
 
 Outputs:
-  figures/<artifact>/figS2_recording_coverage.{png,pdf}
+  figures/<artifact>/figS3_recording_coverage.{png,pdf}
 
 Harvested 2026-10-31 from notebooks/revision_reply/13_cohort_coverage/
-figS2_recording_coverage.ipynb, cells 2 and 3. Changes on the way in: paths through
+figS3_recording_coverage.ipynb, cells 2 and 3. Changes on the way in: paths through
 config, the inventory read from the SHARED tree (region membership is anatomy and does
 not follow DISCO_ARTIFACT), and the figure saved rather than only shown.
 """
@@ -62,10 +62,10 @@ import regions as _reg
 from config import FIG_DIR
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 
-INV = _cfg.SHARED_REVISION_OUT / "figS2_region_inventory.parquet"
+INV = _cfg.SHARED_REVISION_OUT / "figS3_region_inventory.parquet"
 if not INV.exists():
     raise SystemExit(f"missing {INV}\n  build it: python code/preprocessing/"
-                     "build_figS2_region_inventory.py")
+                     "build_figS3_region_inventory.py")
 inv = pd.read_parquet(INV)
 # Self-contained: re-runs cell 1's loader if needed.
 
@@ -208,8 +208,8 @@ h, l = ax_main.get_legend_handles_labels()
 fig.legend(h, l, loc="upper center", bbox_to_anchor=(0.57, 1.0), ncol=3, frameon=False,
            fontsize=8, handlelength=1.1, handleheight=.9, columnspacing=1.6,
            labelcolor=INK)
-png = FIG_DIR / "figS2_recording_coverage.png"
-pdf = FIG_DIR / "figS2_recording_coverage.pdf"
+png = FIG_DIR / "figS3_recording_coverage.png"
+pdf = FIG_DIR / "figS3_recording_coverage.pdf"
 fig.savefig(png, dpi=400, bbox_inches="tight")
 fig.savefig(pdf, bbox_inches="tight")
 print(f"\nSaved: {png}\nSaved: {pdf}")

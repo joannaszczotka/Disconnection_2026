@@ -20,7 +20,7 @@ Inputs:
     data/processed/df_responders.parquet  (built by build_responder_dataframe.py)
 
 Outputs:
-    figures/figS17_crossmodal.{png,pdf}
+    figures/figS18_crossmodal.{png,pdf}
 """
 
 from pathlib import Path
@@ -403,8 +403,8 @@ def main():
         fontsize=11, columnspacing=2.0, handlelength=1.5,
     )
 
-    out_png = FIG_DIR / "figS17_crossmodal.png"
-    out_pdf = FIG_DIR / "figS17_crossmodal.pdf"
+    out_png = FIG_DIR / "figS18_crossmodal.png"
+    out_pdf = FIG_DIR / "figS18_crossmodal.pdf"
     fig.savefig(out_png, dpi=300, bbox_inches="tight")
     fig.savefig(out_pdf, bbox_inches="tight")
     plt.close(fig)

@@ -1,5 +1,5 @@
 """
-Fig S9b: Baseline (pre-stimulus) firing rates across vigilance states.
+Fig S10b: Baseline (pre-stimulus) firing rates across vigilance states.
 
 Three-panel main figure (excluding cortical FSIs):
 
@@ -21,8 +21,8 @@ Inputs:
     data/processed/fsi_clusters.json    (subject_expt_probe -> [FSI cluster IDs])
 
 Outputs:
-    figures/figS9b_spont_fr.{png,pdf}      main 3-panel figure
-    figures/figS9b_fsi.{png,pdf}           cortical FSI baseline-FR table
+    figures/figS10b_spont_fr.{png,pdf}      main 3-panel figure
+    figures/figS10b_fsi.{png,pdf}           cortical FSI baseline-FR table
 
 Cohort: set by DISCO_COHORT, applied via config.select_cohort in load_baseline_data.
     Run with DISCO_COHORT=standard -- see the note there on the FAST_ISI baselines.
@@ -658,8 +658,8 @@ def render_main(df_main):
     cbar.set_label("Median firing rate (Hz)", fontsize=6.5, labelpad=2)
     cbar.outline.set_linewidth(0.3)
 
-    out_png = FIG_DIR / "figS9b_spont_fr.png"
-    out_pdf = FIG_DIR / "figS9b_spont_fr.pdf"
+    out_png = FIG_DIR / "figS10b_spont_fr.png"
+    out_pdf = FIG_DIR / "figS10b_spont_fr.pdf"
     fig.savefig(out_png, dpi=300, bbox_inches="tight")
     fig.savefig(out_pdf, bbox_inches="tight")
     plt.close(fig)
@@ -747,8 +747,8 @@ def render_fsi(df_fsi):
     cbar.set_label("Median firing rate (Hz)", fontsize=6.5, labelpad=2)
     cbar.outline.set_linewidth(0.3)
 
-    out_png = FIG_DIR / "figS9b_fsi.png"
-    out_pdf = FIG_DIR / "figS9b_fsi.pdf"
+    out_png = FIG_DIR / "figS10b_fsi.png"
+    out_pdf = FIG_DIR / "figS10b_fsi.pdf"
     fig.savefig(out_png, dpi=300, bbox_inches="tight")
     fig.savefig(out_pdf, bbox_inches="tight")
     plt.close(fig)

@@ -1,5 +1,5 @@
 # 16_snr_rem_direction_lmm.R
-# Fig. S28 stats: SNr spontaneous firing rate across states, by REM direction group.
+# Fig. S29 stats: SNr spontaneous firing rate across states, by REM direction group.
 #
 #   log2(FR) ~ state * rem_dir + (state | subject) + (1 | neuron_uid)
 #
@@ -42,7 +42,7 @@
 #     an effect size.
 #
 # STARS ARE NOT DRAWN ON THE FIGURE. JS's standing rule is no inferential annotation on
-# any panel. figS28_snr_rem_direction.py reads this CSV, prints the contrast it relies on,
+# any panel. figS29_snr_rem_direction.py reads this CSV, prints the contrast it relies on,
 # and draws nothing. The CSV is the record; the figure is the picture.
 # ─────────────────────────────────────────────────────────────────────────────
 #

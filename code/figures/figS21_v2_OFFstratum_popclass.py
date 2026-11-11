@@ -1,19 +1,19 @@
 """
 
 NOT the shipping figure (JS, 2026-10-28): the popclass supplement ships as
-figS20_OFFonset_popclass.py, which groups on OFF ONSET BIN. This stratum-based version
+figS21_OFFonset_popclass.py, which groups on OFF ONSET BIN. This stratum-based version
 is kept as the control that answers the reference-contamination objection -- its
 reference is `clean + pre_only` rather than `~has_truncating_off` -- but the onset-bin
 grouping is the one that reads. Note the cosine supplement went the OTHER way: there
-the v2/stratum version (figS19b_v2) is what ships, inside the S18 composite.
+the v2/stratum version (figS20b_v2) is what ships, inside the S18 composite.
 
-figS19 **V2** — population-class composition by OFF stratum (NREM cortex).
+figS20 **V2** — population-class composition by OFF stratum (NREM cortex).
 
-Side-by-side alternative to figS20_OFFonset_popclass.py, which is left untouched. The
+Side-by-side alternative to figS21_OFFonset_popclass.py, which is left untouched. The
 Sankey renderer, class colours and labels are IMPORTED from the original, so the only
 thing that differs is how trials are grouped.
 
-WHY (same two reasons as figS19b_v2):
+WHY (same two reasons as figS20b_v2):
   1. The original's reference is `~has_truncating_off` -- trials with no OFF onsetting
      50-200 ms. Only 4.4% of those have no OFF at all (19.6% under oo_threshold); the
      rest average 2-3 OFFs elsewhere in the trial. The class composition is therefore
@@ -26,9 +26,9 @@ Reference here = `clean` + `pre_only` (no OFF from the stimulus onward).
 
 Inputs   data/r_stats/off_v2/off_lmm/inputs/off_truncation_aligned/per_trial.csv
          data/r_stats/off_lmm/inputs/population_classes_v14_200ms_per_trial/per_trial.csv
-Outputs  figures/figS20_v2_stratum_class_composition[_<threshold>].{png,pdf}
+Outputs  figures/figS21_v2_stratum_class_composition[_<threshold>].{png,pdf}
 
-Run: python code/figures/figS20_v2_OFFstratum_popclass.py --no-show
+Run: python code/figures/figS21_v2_OFFstratum_popclass.py --no-show
 """
 import argparse, sys
 from pathlib import Path
@@ -39,7 +39,7 @@ import pandas as pd
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "code")); import config as _cfg
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from figS20_OFFonset_popclass import (          # one definition, not a copy
+from figS21_OFFonset_popclass import (          # one definition, not a copy
     draw_sankey, CLASS_COLORS, CLASS_LABELS, metrics, sankey_cols, extra_pc_cols)
 
 FIG_DIR = _cfg.FIG_DIR
@@ -63,7 +63,7 @@ def _sel(df, key):
     return df[df.stratum.isin(keys)]
 
 
-# Kept separate; see the note in figS19b_v2.
+# Kept separate; see the note in figS20b_v2.
 STRATA = [("at_onset_released", "OFF ends\nbefore 50 ms"),
           ("at_onset_spanning", "OFF spans\nthe response"),
           ("onset_0_50",        "onset 0–50 ms"),
@@ -74,7 +74,7 @@ STRATA = [("at_onset_released", "OFF ends\nbefore 50 ms"),
 def load(threshold):
     pc = pd.read_csv(PC_PATH)
     # popclass per_trial.csv is keyed by subject_expt_probe and has NO subject/
-    # experiment columns, so select_cohort_by raised KeyError here (both figS19
+    # experiment columns, so select_cohort_by raised KeyError here (both figS20
     # scripts, fixed 2026-10-28). The probe-keyed select_cohort is the right one.
     _n0 = len(pc); pc = _cfg.select_cohort(pc)
     print(f"[cohort] popclass {_n0:,} -> {len(pc):,} rows")
@@ -178,11 +178,11 @@ def main():
     axB.text(-.03, 1.03, "B", transform=axB.transAxes, fontsize=20,
              fontweight="bold", ha="left", va="bottom")
 
-    # No suptitle (2026-10-28): collided with the panel letters; see figS19b_v2.
+    # No suptitle (2026-10-28): collided with the panel letters; see figS20b_v2.
     if not a.no_save:
         sfx = f"_{a.threshold}" if a.threshold else ""
         for ext in ("png", "pdf"):
-            p = FIG_DIR / f"figS20_v2_stratum_class_composition{sfx}.{ext}"
+            p = FIG_DIR / f"figS21_v2_stratum_class_composition{sfx}.{ext}"
             fig.savefig(p, bbox_inches="tight"); print(f"✓ {p}")
     if a.no_show: plt.close(fig)
     else: plt.show()

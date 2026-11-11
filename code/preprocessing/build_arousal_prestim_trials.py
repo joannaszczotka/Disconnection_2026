@@ -3,7 +3,7 @@
 
 RECOVERED PRODUCER for <revision>/outputs/rebuttal_cache/arousal_from_r_trials.parquet,
 which was written from an inline session heredoc on 2026-08-24 and had no script on
-disk. That orphan underpins three published things -- table S13 and fig S27 (via
+disk. That orphan underpins three published things -- table S13 and fig S28 (via
 stage_arousal_prestim_for_r.py), and model M6 of table S10 / fig 5 (via
 build_fig5_for_r.py) -- and it is read from the PINNED RAW tree, so without a producer
 even a masked build of S13/S27 is raw-derived at the root.
@@ -17,15 +17,15 @@ than assumed (see REPRODUCTION below for what discriminated each choice):
              same pooling, MINUS pre_pop  -- an evoked INCREASE over the same
              pre-stimulus window, not over a separate short baseline
     n_units  number of distinct cluster_ids of that region with data on that trial
-    cortex   region is one of the ten isocortical areas fig S27 panels B/C show
+    cortex   region is one of the ten isocortical areas fig S28 panels B/C show
 
 GRAIN. One row per (probe, region_base, stimulus, trial). Rows are NOT collapsed across
-probes: fig S27 and build_fig5_for_r do that themselves (and must -- an animal with six
+probes: fig S28 and build_fig5_for_r do that themselves (and must -- an animal with six
 probes in a region would otherwise carry the comparison six times).
 
 NO MINIMUM UNIT COUNT and NO REGION EXCLUSIONS. The oracle holds n_units == 1 rows and
 keeps `root`, `fiber tracts` and AT; downstream consumers drop what they do not want
-(stage_arousal_prestim_for_r drops EXCLUDE_REGIONS_ALWAYS, figS27 filters to CTX). That
+(stage_arousal_prestim_for_r drops EXCLUDE_REGIONS_ALWAYS, figS28 filters to CTX). That
 is deliberate -- filtering here would silently change a published n.
 
 ONE PROBE FILTER, and it is a real one: a probe contributes only if it carries at least
@@ -41,7 +41,7 @@ ARTIFACT, and this is MEASURED, not argued. Built twice over Bert day2, raw and 
   pre_pop  BIT-IDENTICAL, max|d| exactly 0.0 over all 1,365 rows. The mask edits
            [0.1975, 0.3425] s, entirely post-stimulus, and cannot reach [-1, -0.05).
            So stage_arousal_prestim_for_r.py reading this family of files from the RAW
-           tree is harmless for table S13 / fig S27 / model M6, which take only pre_pop.
+           tree is harmless for table S13 / fig S28 / model M6, which take only pre_pop.
   evk_inc  NOT invariant: 642 of 1,365 rows change, max|d| 0.71 Hz -- 91% of click rows,
            92% of puff rows, 0% of flash. Exactly the solenoid-driven stimuli, and
            exactly one masked bin (centre 0.1975) out of the window's 40.
@@ -128,7 +128,7 @@ STATES   = ["R", "Arousal from R"]
 PRE_WIN  = (-1.00, -0.05)
 EVK_WIN  = (0.00, 0.20)
 
-# the ten cortical areas fig S27 panels B and C show, in the figure's own order. This is
+# the ten cortical areas fig S28 panels B and C show, in the figure's own order. This is
 # the oracle's `cortex` flag exactly. Numerically indistinguishable, on this data, from
 # "under Isocortex in the Allen hierarchy" -- the only isocortical labels present ARE
 # these ten -- but it is NOT regions.CORTEX_SET, which excludes VISl and adds AUD/SSs.

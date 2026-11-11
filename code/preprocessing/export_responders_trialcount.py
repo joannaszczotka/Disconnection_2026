@@ -2,14 +2,14 @@
 export_responders_trialcount.py
 
 Full neuron-level responder table WITH per-neuron trial counts, for the
-trial-count control (Fig S6A, formal test) -> glmm_trialcount.R.
+trial-count control (Fig S7A, formal test) -> glmm_trialcount.R.
 
 Unlike export_matched_responders.py (which keeps only the >=20-trials-in-all-
 states subset), this keeps ALL neuron x state x stimulus records and carries
 n_trials, so the GLMM can test the state effect while adjusting for trial count.
 An is_matched flag marks the rows that fall in the matched-power subset.
 
-A "responder" is is_excitatory OR is_inhibitory (same as Fig 2 / Fig S6).
+A "responder" is is_excitatory OR is_inhibitory (same as Fig 2 / Fig S7).
 
 Reads:  data/processed/df_responders.parquet
 Writes: data/r_stats/neuron_responders_trialcount.csv
@@ -44,7 +44,7 @@ for c in ("is_excitatory", "is_inhibitory"):
     df[c] = df[c].fillna(False).astype(bool)
 df["is_resp"] = (df["is_excitatory"] | df["is_inhibitory"]).astype(int)
 
-# matched-power flag (same rule as Fig S6 panel B)
+# matched-power flag (same rule as Fig S7 panel B)
 mt = (df.groupby(["subject_expt_probe", "stimulus", "state"])["n_trials"]
         .mean().reset_index())
 wide = mt.pivot_table(index=["subject_expt_probe", "stimulus"],

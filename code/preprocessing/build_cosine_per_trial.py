@@ -3,7 +3,7 @@
 Per-trial cosine retention, one row per trial.  HARVESTED INTO THE REPO.
 
 Provenance: main_scripts/cpt_hybrid.py (JS working copy). It had no in-repo producer, so
-figS19b_cos_by_OFF_onset.py and 11_OFF_class_BH_slope_lmm.R both read
+figS20b_cos_by_OFF_onset.py and 11_OFF_class_BH_slope_lmm.R both read
 cosine_hybrid_per_trial/ with no way to regenerate it from a clone. The numerical logic
 below (template construction, cosine, interpolation onto T_REF) is UNCHANGED.
 
@@ -36,7 +36,7 @@ WHAT CHANGED vs the original, all plumbing:
             shared CSV with mode="a", which is not concurrency-safe, so it could not be
             parallelised. DISCO_CPT_SHARD="i/N" gives worker sharding;
             DISCO_CPT_ASSEMBLE=1 concatenates into the canonical per_trial_cosine.csv that
-            figS18b and 11_OFF_class_BH_slope_lmm.R read.
+            figS19b and 11_OFF_class_BH_slope_lmm.R read.
 
   states    "D" added. It is in the cache and is NOT marginal -- on Bruce d2 imec1 there are
             159 D trials vs 358 N, 146 W and 39 R, i.e. more D than wake. The original
@@ -45,13 +45,13 @@ WHAT CHANGED vs the original, all plumbing:
             NOTE this script scores each trial against its OWN state's template, whereas
             build_cosine.py was patched for the revision to be arousal-inclusive (arousal
             trials scored against their BASE-state template). They are deliberately NOT
-            unified here -- that would change which trials enter figS18b -- but it is a
+            unified here -- that would change which trials enter figS19b -- but it is a
             one-line change if parity is wanted.
 
 Outputs: <psths>/cosine_hybrid_per_trial[_wtemplate]/{per_trial_cosine.csv,time_grid.csv}
          DISCO_CPT_TEMPLATE=W scores every trial against the WAKE template instead of its
          own state's, writing to the _wtemplate directory so the two never collide.
-Consumed by: figS19b_cos_by_OFF_onset.py, 11_OFF_class_BH_slope_lmm.R
+Consumed by: figS20b_cos_by_OFF_onset.py, 11_OFF_class_BH_slope_lmm.R
 
 Run:  DISCO_CPT_SHARD=0/8 python code/preprocessing/build_cosine_per_trial.py
       DISCO_CPT_ASSEMBLE=1 python code/preprocessing/build_cosine_per_trial.py

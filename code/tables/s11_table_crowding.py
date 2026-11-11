@@ -1,7 +1,7 @@
 """
 Table S11: REM crowding and sensory discriminability (linear mixed models, lme4).
 
-Backs fig. S24 panel E, which draws the wake -> REM drop in discriminability and the
+Backs fig. S25 panel E, which draws the wake -> REM drop in discriminability and the
 dose-response on the crowding index but carries no inferential statistic of its own.
 Every star on that panel is one row here.
 

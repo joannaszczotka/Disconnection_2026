@@ -1,5 +1,5 @@
 """
-Fig S18 — subcortical cosine retention: thalamus (pooled) and brainstem.
+Fig S19 — subcortical cosine retention: thalamus (pooled) and brainstem.
 
 Two rows x two columns:
     A  within-state template  — cosine of each trial's population vector to that
@@ -31,7 +31,7 @@ Inputs:
   data/processed/<artifact>/cosine_curves/cosine_wake_template_subcort/{cosine_curves,time_grid}.csv
 
 Outputs:
-  figures/<artifact>/figS18_subcortical_cosine.{png,pdf}
+  figures/<artifact>/figS19_subcortical_cosine.{png,pdf}
 """
 from pathlib import Path
 import sys as _sys
@@ -284,8 +284,8 @@ def main():
     fig.legend(handles=handles, loc="lower center", ncol=3, fontsize=14, frameon=False,
                bbox_to_anchor=(0.5, 0.005))
 
-    png = FIG_DIR / "figS18_subcortical_cosine.png"
-    pdf = FIG_DIR / "figS18_subcortical_cosine.pdf"
+    png = FIG_DIR / "figS19_subcortical_cosine.png"
+    pdf = FIG_DIR / "figS19_subcortical_cosine.pdf"
     fig.savefig(png, dpi=300, bbox_inches="tight")
     fig.savefig(pdf, bbox_inches="tight")
     plt.close(fig)

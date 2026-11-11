@@ -26,8 +26,8 @@ Inputs:  data/r_stats/<artifact>/baseline/baseline_fr_{state}_{stim}.csv
          data/r_stats/baseline/pvalues_baseline_{state}_{stim}.csv
             (must include the floor_flag column from the updated R script)
 
-Outputs: figures/figS10_baseline_fr.png
-         figures/figS10_baseline_fr.pdf
+Outputs: figures/figS11_baseline_fr.png
+         figures/figS11_baseline_fr.pdf
 """
 
 from pathlib import Path
@@ -383,8 +383,8 @@ def main():
         fontsize=22, fontweight="bold", y=1.04,
     )
 
-    out_png = FIG_DIR / "figS10_baseline_fr.png"
-    out_pdf = FIG_DIR / "figS10_baseline_fr.pdf"
+    out_png = FIG_DIR / "figS11_baseline_fr.png"
+    out_pdf = FIG_DIR / "figS11_baseline_fr.pdf"
     fig.savefig(out_png, dpi=300, bbox_inches="tight")
     fig.savefig(out_pdf, bbox_inches="tight")
     print(f"Saved {out_png}")

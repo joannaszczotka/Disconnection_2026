@@ -1,5 +1,5 @@
 """
-Fig S3b — if a unit is suppressed by one modality, what is it on another?
+Fig S4b — if a unit is suppressed by one modality, what is it on another?
 
 For every family x state x ORDERED modality pair (A -> B): take the units that are
 PURE suppressed responders to A (inhibitory and not excitatory) and ask what fraction
@@ -25,7 +25,7 @@ Inputs:
   data/processed/df_responders.parquet
 
 Outputs:
-  figures/figS3b_crossmodal_suppressed.png + .pdf
+  figures/figS4b_crossmodal_suppressed.png + .pdf
 """
 from itertools import permutations
 from pathlib import Path
@@ -49,7 +49,7 @@ FIG_DIR.mkdir(parents=True, exist_ok=True)
 # Do not re-type it here: the audit found brainstem groupings that had silently diverged
 # between copies.
 _sys.path.insert(0, str(Path(__file__).resolve().parent))
-from figS3_incr_decrFR import REGION_GROUP_TO_FAMILY, FAMILY_ORDER  # noqa: E402
+from figS4_incr_decrFR import REGION_GROUP_TO_FAMILY, FAMILY_ORDER  # noqa: E402
 
 # ─── Constants ──────────────────────────────────────────────────────────────
 STATES = ["W", "N", "R"]
@@ -226,8 +226,8 @@ def main():
     df = compute_transitions(resp)
     fig = plot(df)
 
-    png = FIG_DIR / "figS3b_crossmodal_suppressed.png"
-    pdf = FIG_DIR / "figS3b_crossmodal_suppressed.pdf"
+    png = FIG_DIR / "figS4b_crossmodal_suppressed.png"
+    pdf = FIG_DIR / "figS4b_crossmodal_suppressed.pdf"
     fig.savefig(png, dpi=300, bbox_inches="tight")
     fig.savefig(pdf, bbox_inches="tight")
     print(f"\nSaved: {png}\nSaved: {pdf}")

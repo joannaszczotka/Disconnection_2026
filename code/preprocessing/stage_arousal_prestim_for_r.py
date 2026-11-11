@@ -1,6 +1,6 @@
 """Stage pre-stimulus cortical firing on REM arousal trials for the R mixed models.
 
-WHY THIS EXISTS. fig S27 drew asterisks from scipy.stats.mannwhitneyu computed inside
+WHY THIS EXISTS. fig S28 drew asterisks from scipy.stats.mannwhitneyu computed inside
 the figure: ten tests for the per-area panel and up to thirty for the area x stimulus
 grid, none corrected, none respecting that trials nest within probes within animals.
 That is the last figure in the paper doing its own inference. The fits now live in
@@ -27,7 +27,7 @@ touches can reach a pre-stimulus window. `pre_pop` is therefore artifact-invaria
 construction, exactly like the d' inputs in build_empirical_dprime.py, and a raw read is
 the right read rather than a leak. The file's `evk_inc` column IS post-stimulus and would
 NOT be invariant -- but no consumer reads it (verified 2026-11-02 across
-stage_arousal_prestim_for_r.py, build_fig5_for_r.py and figS27_prestim_arousal_rem.py).
+stage_arousal_prestim_for_r.py, build_fig5_for_r.py and figS28_prestim_arousal_rem.py).
 If a future consumer starts using evk_inc, this reasoning expires and the input must fork
 on the artifact.
 
@@ -46,7 +46,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import config as _cfg
 
 FLOOR = 0.01
-# the nine cortical areas fig S27 panels B and C show, in the figure's own order
+# the nine cortical areas fig S28 panels B and C show, in the figure's own order
 CTX = ["VISp", "VISl", "VISam", "VISa", "VISpm", "SSp", "MOp", "MOs", "ACA", "RSP"]
 # Panel B pools EVERY stimulus, including movie: the comparison is about what preceded
 # an arousal, not about which stimulus followed. Restricting to the three standard

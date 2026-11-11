@@ -1,5 +1,5 @@
 """
-Fig S21 — cosine similarity controls (reviewer 3, point 7).
+Fig S22 — cosine similarity controls (reviewer 3, point 7).
 
 One composite, four panels -- one per objection -- to the
 wake-template cosine analysis:
@@ -40,7 +40,7 @@ Inputs:
                                            (code/analysis/9_cosinesimilarity_lmm.R)
 
 Outputs:
-  figures/<artifact>/figS21_cosine_controls.{png,pdf}
+  figures/<artifact>/figS22_cosine_controls.{png,pdf}
 """
 import sys as _sys
 from pathlib import Path as _P
@@ -288,8 +288,8 @@ for _a, _b in (("W", "R"), ("N", "R"), ("W", "N")):
         print(f"  matched peak cosine {_a} vs {_b}: n={len(_d)} "
               f"median diff {np.median(_d[_a]-_d[_b]):+.3f}  p={_p:.2e}")
 
-png = FIG_DIR / "figS21_cosine_controls.png"
-pdf = FIG_DIR / "figS21_cosine_controls.pdf"
+png = FIG_DIR / "figS22_cosine_controls.png"
+pdf = FIG_DIR / "figS22_cosine_controls.pdf"
 fig.savefig(png, dpi=300, bbox_inches="tight")
 fig.savefig(pdf, bbox_inches="tight")
 print(f"\nSaved: {png}\nSaved: {pdf}")

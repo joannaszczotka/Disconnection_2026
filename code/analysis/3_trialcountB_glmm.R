@@ -1,5 +1,5 @@
 # 3_trialcountB_glmm.R
-# Fig S6 panel B in the SAME neuron-level binomial GLMM framework as Fig 2,
+# Fig S7 panel B in the SAME neuron-level binomial GLMM framework as Fig 2,
 # replacing the Wilcoxon signed-rank test.
 #
 #   is_resp ~ state + (1 | subject) + (1 + state | probe_stim)

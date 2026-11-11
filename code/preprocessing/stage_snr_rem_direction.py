@@ -1,16 +1,16 @@
-"""Stage the SNr spontaneous-rate table, split by each unit's REM direction (Fig. S28).
+"""Stage the SNr spontaneous-rate table, split by each unit's REM direction (Fig. S29).
 
-Fig. S28 splits substantia-nigra-pars-reticulata units by the SIGN of their spontaneous
+Fig. S29 splits substantia-nigra-pars-reticulata units by the SIGN of their spontaneous
 rate change in REM relative to Wake, and then asks how many of each group ALSO go down in
 NREM. This script produces the one per-unit table that both the model
 (code/analysis/16_snr_rem_direction_lmm.R) and the figure
-(code/figures/figS28_snr_rem_direction.py) read, so the group assignment is defined
+(code/figures/figS29_snr_rem_direction.py) read, so the group assignment is defined
 exactly once.
 
 RATE DEFINITION -- reused, not reinvented. The spontaneous rate is whatever
 build_brainstem_baseline_fr.py wrote: the unweighted mean of `fr_hz` over the
 pre-stimulus window [-1, 0) s per (unit, state), pooled over stimuli, from
-PSTH_DIR/*_perCL_avg.parquet. That is the Fig. S8 definition (export_spont_fr.py) applied
+PSTH_DIR/*_perCL_avg.parquet. That is the Fig. S9 definition (export_spont_fr.py) applied
 to the brainstem region set, and SNr is inside regions.BRAINSTEM_SET (midbrain; see the
 regions.py header, which also says to report it separately from the reticular nuclei).
 
@@ -21,7 +21,7 @@ raw and masked copies of brainstem_baseline_fr.parquet are byte-identical
 masked run reads the masked tree and a future rebuild cannot silently cross the streams.
 
 COHORT. This respects DISCO_COHORT like every other staged product. The published
-Fig. S28 counts are the `published` (24-animal) cohort: SNr was recorded in 7 of those
+Fig. S29 counts are the `published` (24-animal) cohort: SNr was recorded in 7 of those
 animals over 11 insertions, and the added revision animals contribute 67 more units that
 were not in the submitted figure. Running under `extended` or `standard` is legitimate
 and gives different n's; the script prints the caption targets next to what it got so a
@@ -168,7 +168,7 @@ def main():
         "built": time.strftime("%Y-%m-%d %H:%M:%S"),
         "source": str(IN_PATH),
         "rate_definition": "mean fr_hz over [-1, 0) s pre-stimulus, pooled over stimuli "
-                           "(build_brainstem_baseline_fr.py; Fig. S8 definition)",
+                           "(build_brainstem_baseline_fr.py; Fig. S9 definition)",
         "region": REGION, "states": STATES, "fr_floor": FR_FLOOR,
         "variant": _cfg.VARIANT, "artifact": _cfg.ARTIFACT, "cohort": _cohort.COHORT,
         "n_units": int(len(wide)),

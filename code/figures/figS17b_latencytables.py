@@ -1,20 +1,20 @@
 """
-Fig S16b: Latency heatmaps for excitatory and inhibitory sensory responders.
+Fig S17b: Latency heatmaps for excitatory and inhibitory sensory responders.
 
 Two figures, each with two side-by-side panels (onset + peak/trough latency).
 Each panel shows region × (3 stimuli × 3 states) chip-style cells, colored by
 median latency (log scale, shared between onset and peak panels). Cells are
 annotated with the median (large) and IQR (small).
 
-    figS16b_latency_exc.{png,pdf}  excitatory responders
-    figS16b_latency_inh.{png,pdf}  inhibitory responders
+    figS17b_latency_exc.{png,pdf}  excitatory responders
+    figS17b_latency_inh.{png,pdf}  inhibitory responders
 
 Inputs:
     data/processed/df_responders.parquet  (built by build_responder_dataframe.py)
 
 Outputs:
-    figures/figS16b_latency_exc.{png,pdf}
-    figures/figS16b_latency_inh.{png,pdf}
+    figures/figS17b_latency_exc.{png,pdf}
+    figures/figS17b_latency_inh.{png,pdf}
 """
 
 import os
@@ -327,11 +327,11 @@ def main():
 
     print("\nRendering excitatory panel...")
     render_figure(lat_exc, "Excitatory responders", "Peak",
-                  "figS16b_latency_exc")
+                  "figS17b_latency_exc")
 
     print("Rendering inhibitory panel...")
     render_figure(lat_inh, "Inhibitory responders", "Trough",
-                  "figS16b_latency_inh")
+                  "figS17b_latency_inh")
 
     print("\nDone.")
 

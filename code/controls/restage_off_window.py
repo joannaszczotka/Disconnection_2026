@@ -6,7 +6,7 @@ without re-running detection, using per_off.csv (every detected OFF in every tri
 Why this exists: POST_STIM_OFF_WIN = (0.05, 0.20) was inherited from the original
 off_stratified.py and labels only 26% of NREM trials -- 4.6% of all detected OFFs fall
 inside it. It is not a free parameter in the producer, because has_truncating_off is the
-stratification variable for figS18b, figS19 and 11_OFF_class_BH_slope_lmm.R. Now that
+stratification variable for figS19b, figS20 and 11_OFF_class_BH_slope_lmm.R. Now that
 every onset is stored, the window is a read-time choice and alternatives can be run
 SIDE BY SIDE rather than by overwriting.
 

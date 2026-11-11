@@ -17,7 +17,7 @@ Three columns matter and they are not the same question:
   reads R      does it read fitted contrasts from data/r_stats/?
 
 A figure can legitimately compute an inline test for a descriptive annotation while
-taking its stars from R -- figS18_subcortical_cosine does exactly that -- so the audit
+taking its stars from R -- figS19_subcortical_cosine does exactly that -- so the audit
 reports all three rather than collapsing them into a verdict.
 
 Usage:
@@ -32,10 +32,10 @@ REPO = Path(__file__).resolve().parents[2]
 FIGDIR = REPO / "code" / "figures"
 
 # A DRAWN significance marker is an asterisk string. "n.s." alone does NOT count:
-# figS26 carries it in a verdict-colour dict and a printed legend while drawing no
+# figS27 carries it in a verdict-colour dict and a printed legend while drawing no
 # stars at all, and counting it produced a false violation.
 STAR_DRAW = re.compile(r'''["'](\*{1,3})["']''')
-# A P VALUE PRINTED ON A PANEL is a significance marker too. figS26 renders its
+# A P VALUE PRINTED ON A PANEL is a significance marker too. figS27 renders its
 # inference as "P = 0.001" inside ax.text rather than as an asterisk, and an
 # asterisk-only matcher let it through -- a reader does not distinguish the glyph.
 P_DRAWN = re.compile(r'(ax|axL|axR|fig)\.(text|set_title|annotate)\([^\n]*'

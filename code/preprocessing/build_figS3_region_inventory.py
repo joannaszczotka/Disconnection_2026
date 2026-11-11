@@ -1,6 +1,6 @@
 """Per-unit region inventory: one row per (probe, cluster, histology label).
 
-Feeds fig S2 panel B (code/figures/figS2_recording_coverage.py), which counts the
+Feeds fig S3 panel B (code/figures/figS3_recording_coverage.py), which counts the
 insertions, sessions and subjects covering each region. Nothing else reads it.
 
 Built from the RAW psths/ tree and written to the SHARED (unforked) revision outputs,
@@ -11,20 +11,20 @@ artifact-forked REVISION_OUT, which only ever worked because it happened to run 
 DISCO_ARTIFACT=raw. Fixed here: the comment and the path now agree.
 
 NO COHORT FILTER IS APPLIED. The inventory is the full superset and cohort selection is
-a read-time choice made by the consumer -- figS2_recording_coverage.py applies
+a read-time choice made by the consumer -- figS3_recording_coverage.py applies
 cohort.in_cohort itself. Filtering here would bake one cohort into a cache that outlives
 the decision.
 
 Harvested 2026-10-31 from notebooks/revision_reply/13_cohort_coverage/
-figS2_recording_coverage.ipynb, cell 1.
+figS3_recording_coverage.ipynb, cell 1.
 
 Inputs:
   <psths>/*_perCL_avg.parquet   (columns subject_expt_probe, cluster_ids, histology only)
 
 Outputs:
-  <revision>/figS2_region_inventory.parquet
+  <revision>/figS3_region_inventory.parquet
 
-Run: python code/preprocessing/build_figS2_region_inventory.py [--force]
+Run: python code/preprocessing/build_figS3_region_inventory.py [--force]
 """
 import argparse
 import glob
@@ -37,7 +37,7 @@ import pyarrow.parquet as pq
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import config as _cfg
 
-OUT = _cfg.SHARED_REVISION_OUT / "figS2_region_inventory.parquet"
+OUT = _cfg.SHARED_REVISION_OUT / "figS3_region_inventory.parquet"
 COLS = ["subject_expt_probe", "cluster_ids", "histology"]
 
 

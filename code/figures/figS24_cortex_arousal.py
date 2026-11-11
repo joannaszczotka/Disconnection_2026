@@ -1,5 +1,5 @@
 """
-Fig S23 - cortical firing and LFP responses by state and trial outcome.
+Fig S24 - cortical firing and LFP responses by state and trial outcome.
 
 Nine cortical areas as rows, flash / click / air puff as column blocks. Within each
 block: baseline firing at -150 to -50 ms as violins with the individual neurons and a
@@ -39,7 +39,7 @@ Inputs:
                                                (built here from build_lfp_cache.py)
 
 Outputs:
-  figures/<artifact>/figS23_cortex_arousal.{png,pdf}
+  figures/<artifact>/figS24_cortex_arousal.{png,pdf}
 
 Harvested 2026-10-31 from notebooks/revision_reply/03_arousal/fig3_psth_arousal.ipynb,
 cells 2/4/6/8. Changes on the way in: paths through config, the notebook's display loop
@@ -271,14 +271,14 @@ print("responder keys (excitatory):",
 
 with capture_figures() as figs:
     F3.render_figure(F3.CORTEX_ORDER, tier="cortex", family_label="Cortex",
-                     output_stem="figS23_cortex_arousal",
+                     output_stem="figS24_cortex_arousal",
                      lfp_agg=LFP_AGG, schema=META["schema"], resp_keys=RESP_KEYS)
 
 if not figs:
     raise SystemExit("render_figure produced no figure")
 fig = relabel_legend(figs[0])
-png = FIG_DIR / "figS23_cortex_arousal.png"
-pdf = FIG_DIR / "figS23_cortex_arousal.pdf"
+png = FIG_DIR / "figS24_cortex_arousal.png"
+pdf = FIG_DIR / "figS24_cortex_arousal.pdf"
 fig.savefig(png, dpi=300, bbox_inches="tight")
 fig.savefig(pdf, bbox_inches="tight")
 print(f"\nSaved: {png}\nSaved: {pdf}")

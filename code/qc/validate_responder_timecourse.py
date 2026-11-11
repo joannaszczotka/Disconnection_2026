@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """Does build_responder_timecourse.py reproduce the files it was reverse-engineered from?
 
-The two fig. S22 inputs all_animals_responder_tc.parquet (NREM) and
+The two fig. S23 inputs all_animals_responder_tc.parquet (NREM) and
 all_animals_wake_resp_tc.parquet (wake) have no producer: they are an August 2026 build
 whose script is lost. build_responder_timecourse.py is the reconstruction, so the
 question is not whether its output looks reasonable but whether it IS those files.

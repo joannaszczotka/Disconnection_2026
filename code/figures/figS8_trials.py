@@ -1,5 +1,5 @@
 """
-Fig S7: Trial count does not explain REM responder suppression.
+Fig S8: Trial count does not explain REM responder suppression.
 
 Two-panel control figure:
 
@@ -24,7 +24,7 @@ Inputs:
     data/r_stats/pvalues_figS6_matched.csv    (built by 3_trialcountB_glmm.R)
 
 Outputs:
-    figures/figS7_trial_count.{png,pdf}
+    figures/figS8_trial_count.{png,pdf}
 """
 
 from pathlib import Path
@@ -267,8 +267,8 @@ def main():
 
     plt.tight_layout(w_pad=1.5)
 
-    out_png = FIG_DIR / "figS7_trial_count.png"
-    out_pdf = FIG_DIR / "figS7_trial_count.pdf"
+    out_png = FIG_DIR / "figS8_trial_count.png"
+    out_pdf = FIG_DIR / "figS8_trial_count.pdf"
     fig.savefig(out_png, dpi=300, bbox_inches="tight")
     fig.savefig(out_pdf, bbox_inches="tight")
     plt.close(fig)

@@ -1,5 +1,5 @@
 # 4_spont_fr_lmm.R
-# Fig S8 baseline firing-rate stats, per region.
+# Fig S9 baseline firing-rate stats, per region.
 #
 #   log2(FR) ~ state + (state | subject) + (1 | neuron_uid)
 #

@@ -14,7 +14,7 @@ response. The copy it replaces was dated 2026-08-19, which is BEFORE the 2026-09
 prep_PSTHs regeneration, so it was computed on superseded PSTHs as well as on the old
 24-animal cohort.
 
-METHOD (matches the Fig. S8 definition of spontaneous rate):
+METHOD (matches the Fig. S9 definition of spontaneous rate):
   mean `fr_hz` over the pre-stimulus window [-1, 0) s, per (neuron, state), pooled over
   stimuli. Pooling is UNWEIGHTED because *_perCL_avg.parquet carries no trial-count
   column; that choice reproduces the previous file to a median of 0.003 Hz, so the two

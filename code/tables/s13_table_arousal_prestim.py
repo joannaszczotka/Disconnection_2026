@@ -1,5 +1,5 @@
 """
-Table S13: Pre-stimulus firing on the REM trials that ended in arousal (Fig. S27).
+Table S13: Pre-stimulus firing on the REM trials that ended in arousal (Fig. S28).
 
 Backs figure S27 panels B, C and D. Every cell the figure draws an asterisk on is a
 fitted contrast of log2 pre-stimulus population rate, arousal minus asleep, taken from
@@ -45,7 +45,7 @@ CSV_OUT  = TABLES_DIR / "table_s13_arousal_prestim.csv"
 REQUIRED_COLS = ["panel", "region", "stim", "n", "n_arousal", "n_animals",
                  "re_struct", "estimate", "se", "df", "stat", "p", "q_fdr", "contrast"]
 
-# The figure's own area order (CTX in figS27_prestim_arousal_rem.py and AREAS in the R
+# The figure's own area order (CTX in figS28_prestim_arousal_rem.py and AREAS in the R
 # script), not an effect-size order: the table is read down, the figure is read across.
 REGION_ORDER = ["VISp", "VISl", "VISam", "VISa", "VISpm",
                 "SSp", "MOp", "MOs", "ACA", "RSP"]

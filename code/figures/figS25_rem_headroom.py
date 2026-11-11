@@ -1,5 +1,5 @@
 """
-Fig S24 - firing-rate headroom and sensory discriminability in REM.
+Fig S25 - firing-rate headroom and sensory discriminability in REM.
 
 Two pages, five panels. Page one:
 
@@ -46,8 +46,8 @@ Inputs:
   <r_stats>/crowding/crowding_contrasts.csv  (code/analysis/15_crowding_lmm.R)
 
 Outputs:
-  figures/<artifact>/figS24_rem_headroom.{png,pdf}        panels A-B
-  figures/<artifact>/figS24_rem_headroom_cont.{png,pdf}   panels C-E
+  figures/<artifact>/figS25_rem_headroom.{png,pdf}        panels A-B
+  figures/<artifact>/figS25_rem_headroom_cont.{png,pdf}   panels C-E
 """
 
 # ═══ PANEL A — standalone ══════════════════════════════════════════════════
@@ -254,7 +254,7 @@ def s24_stat(outcome, term):
 
 
 def stars(q):
-    # house convention, as in figS18/figS26/figS27: a marker, never a number
+    # house convention, as in figS19/figS27/figS28: a marker, never a number
     if not np.isfinite(q):
         return ""
     return "***" if q < 0.001 else "**" if q < 0.01 else "*" if q < 0.05 else "n.s."
@@ -623,7 +623,7 @@ for _k, _v in sorted(_PROV.items()):
     print(f"  [{_v:22s}] {_k}")
 
 _AXES = {}
-_STEMS = ["figS24_rem_headroom", "figS24_rem_headroom_cont"]
+_STEMS = ["figS25_rem_headroom", "figS25_rem_headroom_cont"]
 for _fi, (_panels, _remap) in enumerate(_FIGS):
     _REMAP = _remap
     _hr = [_HR[_p] for _p in _panels]

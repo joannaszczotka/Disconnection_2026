@@ -1,7 +1,7 @@
 """
 export_baseline_fr.py
 
-Per-neuron baseline (pre-stimulus) firing rate by state, for the Fig S8 stats.
+Per-neuron baseline (pre-stimulus) firing rate by state, for the Fig S9 stats.
 Replicates the figure's data prep
 exactly -- same baseline window, same cortical-FSI exclusion, same min-filters --
 so the LMM (lmm_baseline_fr.R) runs on identical neurons.

@@ -44,7 +44,7 @@ computed:
     from the behavioural scoring files (trial_time, rem_class, scoring_file, quality)
     and contain no firing rates. The stimulus-offset mask cannot reach them.
 
-WHY A MASKED BUILD MATTERS HERE. The evoked windows these products feed (fig S26 draws
+WHY A MASKED BUILD MATTERS HERE. The evoked windows these products feed (fig S27 draws
 -200 to +500 ms) overlap the edited 197-342 ms band, so the raw products carry the
 stimulus-offset artifact straight into the phasic/tonic comparison. Nothing downstream
 could detect that, because no masked twin existed to compare against.

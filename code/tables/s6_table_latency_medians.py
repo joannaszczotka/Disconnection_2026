@@ -169,7 +169,7 @@ fr = fn.add_run(
     "distortion from the early intrinsic-activity mode that contaminates raw REM "
     "latencies, the model is fit on per-cell median latency: for each region \u00d7 "
     "subject \u00d7 probe-session \u00d7 state cell with \u2265" + str(MIN_N) +
-    " responders the median latency was computed (the quantity in Fig. S15), and "
+    " responders the median latency was computed (the quantity in Fig. S16), and "
     "these medians were modeled in R (lme4/lmerTest) as log(median) ~ state + "
     "(1|subject) + (1|region) + (1|probe-session). The richest converging random-"
     "effects structure was retained per measure \u00d7 stimulus, dropping terms "

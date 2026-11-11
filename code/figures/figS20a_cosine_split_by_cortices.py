@@ -9,7 +9,7 @@ Inputs:
   data/processed/cosine_curves/cosine_wake_template_crossstate/{cosine_curves,time_grid}.csv
 
 Outputs:
-  figures/figS19a_cosine_grid_wake_template.{png,pdf}
+  figures/figS20a_cosine_grid_wake_template.{png,pdf}
 """
 from pathlib import Path
 
@@ -48,7 +48,7 @@ LAB = {"W": "Wake", "N": "NREM", "R": "REM"}
 XLIM = (-50, 400)
 
 # ─── Load ───────────────────────────────────────────────────────────────────
-# Wrapped in a function (2026-10-28) so the composite figS19_cortex_cosine_composite.py
+# Wrapped in a function (2026-10-28) so the composite figS20_cortex_cosine_composite.py
 # can reuse the grid without this module rendering and saving on import. Standalone
 # behaviour is unchanged: __main__ below calls these in the same order.
 def load_curves():
@@ -150,8 +150,8 @@ if __name__ == "__main__":
                  fontsize=12, fontweight="bold", y=1.02)
     fig.tight_layout(rect=[0, 0, 1, 0.99])
 
-    png = FIG_DIR / "figS19a_cosine_grid_wake_template.png"
-    pdf = FIG_DIR / "figS19a_cosine_grid_wake_template.pdf"
+    png = FIG_DIR / "figS20a_cosine_grid_wake_template.png"
+    pdf = FIG_DIR / "figS20a_cosine_grid_wake_template.pdf"
     fig.savefig(png, dpi=300, bbox_inches="tight")
     fig.savefig(pdf, bbox_inches="tight")
     print("Saved:", png)

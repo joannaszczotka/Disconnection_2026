@@ -1,9 +1,9 @@
 # 13_phasic_tonic_lmm.R
-# Fig S26 statistics: tonic vs phasic REM, per anatomical family and pooled.
+# Fig S27 statistics: tonic vs phasic REM, per anatomical family and pooled.
 #
 #   log2(pre-stimulus FR) ~ rem_class + (rem_class | subject) + (1 | neuron_uid)
 #
-# WHY THIS REPLACES WHAT WAS THERE. figS26 printed a P value on every panel from
+# WHY THIS REPLACES WHAT WAS THERE. figS27 printed a P value on every panel from
 # scipy.stats.ttest_1samp over animal-level differences: the data were collapsed to one
 # paired value per animal before testing. That is conservative and defensible, but it is
 # not the paper's framework, it discards the within-animal nesting, and the nine tests

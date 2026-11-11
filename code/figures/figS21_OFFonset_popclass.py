@@ -15,12 +15,12 @@ Inputs:
       off_truncation_aligned/per_trial.csv
 
 Outputs:
-  figures/figS20_off_onset_class_composition[_<threshold>].{png,pdf}
+  figures/figS21_off_onset_class_composition[_<threshold>].{png,pdf}
 
 Usage:
-  python code/figures/figS20_OFFonset_popclass.py
-  python code/figures/figS20_OFFonset_popclass.py --threshold p95
-  python code/figures/figS20_OFFonset_popclass.py --no-show
+  python code/figures/figS21_OFFonset_popclass.py
+  python code/figures/figS21_OFFonset_popclass.py --threshold p95
+  python code/figures/figS21_OFFonset_popclass.py --no-show
 """
 
 import argparse
@@ -159,7 +159,7 @@ def load_class_off(threshold):
     print(f"Reading {PC_PATH.name} (threshold={threshold})...")
     pc_all = pd.read_csv(PC_PATH)
     # popclass per_trial.csv is keyed by subject_expt_probe and has NO subject/
-    # experiment columns, so select_cohort_by raised KeyError here (both figS19
+    # experiment columns, so select_cohort_by raised KeyError here (both figS20
     # scripts, fixed 2026-10-28). The probe-keyed select_cohort is the right one.
     _n0 = len(pc_all); pc_all = _cfg.select_cohort(pc_all)
     print(f"[cohort] popclass {_n0:,} -> {len(pc_all):,} rows")
@@ -360,8 +360,8 @@ def main():
     fig = make_fig19(nrem, threshold_label=thr)
 
     if do_save:
-        p_png = FIG_DIR / f"figS20_off_onset_class_composition{thr_suffix}.png"
-        p_pdf = FIG_DIR / f"figS20_off_onset_class_composition{thr_suffix}.pdf"
+        p_png = FIG_DIR / f"figS21_off_onset_class_composition{thr_suffix}.png"
+        p_pdf = FIG_DIR / f"figS21_off_onset_class_composition{thr_suffix}.pdf"
         fig.savefig(p_png, dpi=300, bbox_inches="tight")
         fig.savefig(p_pdf,            bbox_inches="tight")
         print(f"\u2713 Saved {p_png}")

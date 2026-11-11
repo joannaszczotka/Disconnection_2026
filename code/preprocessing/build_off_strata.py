@@ -3,7 +3,7 @@
 OFF-period detection and per-trial stratification.  HARVESTED INTO THE REPO.
 
 Provenance: main_scripts/off_stratified.py (JS working copy). It had no in-repo producer,
-so figS18b, figS19 and 11_OFF_class_BH_slope_lmm.R all read off_truncation_aligned/
+so figS19b, figS20 and 11_OFF_class_BH_slope_lmm.R all read off_truncation_aligned/
 without any way to regenerate it from a clone. Logic is unchanged; the only edit is the
 input format (see below).
 
@@ -22,8 +22,8 @@ itself is unchanged in shape -- a run of >=MIN_OFF_BINS below an operating point
                      deepest-baseline quartile is called has_truncating_off in 14.4% of
                      trials vs 50.0% for the lightest (chi2 p=3e-7) -- i.e. the trials most
                      likely to contain a real evoked OFF are the least likely to be labelled
-                     one. `has_truncating_off` is the stratification variable for figS18b,
-                     figS19 and 11_OFF_class_BH_slope_lmm.R, so this is not cosmetic.
+                     one. `has_truncating_off` is the stratification variable for figS19b,
+                     figS20 and 11_OFF_class_BH_slope_lmm.R, so this is not cosmetic.
 
   quantile_fixed     same statistic, but the quantile is taken ONCE over every trial's
                      baseline in a (probe, state), then applied to all its trials. Removes
@@ -64,7 +64,7 @@ probes=218, published = the frozen 24, probes=179). It previously did neither.
 Outputs: <psths>/off_truncation_aligned__<detector>/{per_trial,time_courses,time_grid}.csv
 Each detector writes its own directory so arms can be compared side by side; point the
 consumers at whichever wins code/qc/compare_off_detectors.py.
-Consumed by: figS19b_cos_by_OFF_onset.py, figS20_OFFonset_popclass.py,
+Consumed by: figS20b_cos_by_OFF_onset.py, figS21_OFFonset_popclass.py,
              11_OFF_class_BH_slope_lmm.R  (staged into data/r_stats/off_lmm/inputs/)
 
 NOTE: depends on stimulus times, so it MUST be re-run after the stim-time correction.
@@ -94,7 +94,7 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 # Per-probe parquet SHARDS during the run: concurrency-safe (the old shared-CSV
 # append was not), resumable by file existence, typed and compressed. The canonical
 # per_trial.csv the consumers hardcode is assembled from them afterwards --
-# figS18b, figS19 and 11_OFF_class_BH_slope_lmm.R all read that one path.
+# figS19b, figS20 and 11_OFF_class_BH_slope_lmm.R all read that one path.
 SHARD_TRIAL = OUT_DIR / "shards" / "per_trial"
 SHARD_TC    = OUT_DIR / "shards" / "time_courses"
 SHARD_OFF   = OUT_DIR / "shards" / "per_off"
@@ -139,7 +139,7 @@ BASE_WIN  = (-0.50, 0.0)
 # trials are detected like any other. The reason to include them: popclass v14 already
 # carries 28,693 "Arousal from N" rows and the cosine per-trial build now carries D +
 # arousal, so an OFF table limited to W/N/R silently drops all of them at the
-# (subject_expt_probe, region, stimulus, state, trial_idx) inner join that figS18b and
+# (subject_expt_probe, region, stimulus, state, trial_idx) inner join that figS19b and
 # 11_OFF_class_BH_slope_lmm.R perform.
 # CAVEAT: POST_STIM_OFF_WIN (0.05, 0.20) s was chosen for evoked OFFs in NREM. The rows
 # for W/arousal are computed correctly but "an evoked OFF in wake" is a different object;
@@ -361,7 +361,7 @@ if TGRID is not None:
 
 # ── Assembly ──────────────────────────────────────────────────────────────
 # DISCO_OFF_ASSEMBLE=1 concatenates the per-probe shards into the canonical CSVs.
-# per_trial.csv is the contract: figS19b_cos_by_OFF_onset.py, figS20_OFFonset_popclass.py
+# per_trial.csv is the contract: figS20b_cos_by_OFF_onset.py, figS21_OFFonset_popclass.py
 # and 11_OFF_class_BH_slope_lmm.R all read <psths>/off_truncation_aligned/per_trial.csv.
 if os.environ.get("DISCO_OFF_ASSEMBLE"):
     import json

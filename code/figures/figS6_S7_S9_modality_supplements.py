@@ -1,5 +1,5 @@
 """
-Figs S5, S6, S8 — the per-modality supplements assembled from the Fig 2 machinery.
+Figs S6, S7, S9 — the per-modality supplements assembled from the Fig 2 machinery.
 
 Main Fig 2 stays as it is and carries CLICK. The other modalities, and the arousal
 comparison, become supplements, each a two-panel figure:
@@ -34,9 +34,9 @@ Inputs:
   data/r_stats/pvalues_{flash,puff,all}_neuron.csv
 
 Outputs:
-  figures/figS5_flash_responders.{png,pdf}
-  figures/figS6_puff_responders.{png,pdf}
-  figures/figS8_all_modalities_arousal.{png,pdf}
+  figures/figS6_flash_responders.{png,pdf}
+  figures/figS7_puff_responders.{png,pdf}
+  figures/figS9_all_modalities_arousal.{png,pdf}
 """
 from pathlib import Path
 import sys as _sys
@@ -204,9 +204,9 @@ def save(fig, name):
 def main():
     F2.setup_style()
     df = load()
-    build_stimulus_supplement(df, "flash", "Flash", "figS5_flash_responders")
-    build_stimulus_supplement(df, "puff", "Puff", "figS6_puff_responders")
-    build_arousal_supplement(df, "figS8_all_modalities_arousal")
+    build_stimulus_supplement(df, "flash", "Flash", "figS6_flash_responders")
+    build_stimulus_supplement(df, "puff", "Puff", "figS7_puff_responders")
+    build_arousal_supplement(df, "figS9_all_modalities_arousal")
 
 
 if __name__ == "__main__":

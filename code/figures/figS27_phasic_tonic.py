@@ -1,5 +1,5 @@
 """
-Fig S26 - sensory responses in tonic and phasic REM.
+Fig S27 - sensory responses in tonic and phasic REM.
 
 One composite. Panel A is the animal-level summary; panels B-F are one anatomical
 family each, every family a block of per-region population responses:
@@ -48,7 +48,7 @@ Inputs:
   <psths>/*_perCL_trials.parquet                  (the per-trial tree)
 
 Outputs:
-  figures/<artifact>/figS26_phasic_tonic.{png,pdf}
+  figures/<artifact>/figS27_phasic_tonic.{png,pdf}
 """
 import sys as _sys
 from pathlib import Path as _P
@@ -433,7 +433,7 @@ _PT_OUTCOME = {"pre": "prestim_log2fr", "inc": "evoked_increment",
 
 
 def stars(p):
-    """House convention, identical to figS18_subcortical_cosine: a MARKER on the panel,
+    """House convention, identical to figS19_subcortical_cosine: a MARKER on the panel,
     never a number. The exact BH-FDR value lives in phasic_tonic_contrasts.csv."""
     if not np.isfinite(p):
         return ""
@@ -762,8 +762,8 @@ with mpl.rc_context(RC):
                    fontsize=6.2, frameon=False, ncol=4, loc="lower center",
                    bbox_to_anchor=(.58, _pc.y1 + 23/72/_h))
 
-        png = FIG_DIR / "figS26_phasic_tonic.png"
-        pdf = FIG_DIR / "figS26_phasic_tonic.pdf"
+        png = FIG_DIR / "figS27_phasic_tonic.png"
+        pdf = FIG_DIR / "figS27_phasic_tonic.pdf"
         fig.savefig(png, dpi=300, bbox_inches="tight")
         fig.savefig(pdf, bbox_inches="tight")
         print(f"\nSaved: {png}\nSaved: {pdf}")

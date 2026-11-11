@@ -1,6 +1,6 @@
 """
 
-SUPERSEDED (2026-10-28) by figS19b_v2_cos_by_OFF_stratum.py. Kept as the producer of record for the
+SUPERSEDED (2026-10-28) by figS20b_v2_cos_by_OFF_stratum.py. Kept as the producer of record for the
 grouping the first submission used; it is NOT maintained or rendered. The figure that
 ships is the v2 one: its reference is `clean + pre_only` (no OFF from the stimulus
 onward) rather than `~has_truncating_off`, which carried ~19,000 NREM trials that do
@@ -25,11 +25,11 @@ Inputs:
       cosine_hybrid_per_trial/time_grid.csv
 
 Outputs:
-  figures/figS19b_cosine_by_off_onset.{png,pdf}
+  figures/figS20b_cosine_by_off_onset.{png,pdf}
 
 Usage:
-  python code/figures/figS19b_cos_by_OFF_onset.py
-  python code/figures/figS19b_cos_by_OFF_onset.py --no-show
+  python code/figures/figS20b_cos_by_OFF_onset.py
+  python code/figures/figS20b_cos_by_OFF_onset.py --no-show
 """
 
 import argparse
@@ -237,8 +237,8 @@ def main():
     fig = make_fig18(nrem_ca, wake_ca, cos_cols, TIME)
 
     if do_save:
-        p_png = FIG_DIR / "figS19b_cosine_by_off_onset.png"
-        p_pdf = FIG_DIR / "figS19b_cosine_by_off_onset.pdf"
+        p_png = FIG_DIR / "figS20b_cosine_by_off_onset.png"
+        p_pdf = FIG_DIR / "figS20b_cosine_by_off_onset.pdf"
         fig.savefig(p_png, dpi=300, bbox_inches="tight")
         fig.savefig(p_pdf,            bbox_inches="tight")
         print(f"\u2713 Saved {p_png}")

@@ -431,7 +431,7 @@ if __name__ == "__main__":
     combined = pd.concat((pd.read_parquet(f) for f in parts), ignore_index=True)
 
     # The old CSV carried a derived `_key` column (subject|cluster|state|stimulus). It is
-    # not written here: figS2, its only consumer, builds the key itself, and as text it
+    # not written here: figS3, its only consumer, builds the key itself, and as text it
     # cost 2.2 MB of the 3.2 MB parquet.
     for c in ("subject_expt_probe", "state", "stimulus"):
         combined[c] = combined[c].astype("category")

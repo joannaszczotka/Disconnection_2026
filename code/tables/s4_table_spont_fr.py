@@ -1,5 +1,5 @@
 """
-Table S4: Region-level baseline firing-rate statistics (Fig S8).
+Table S4: Region-level baseline firing-rate statistics (Fig S9).
 
 Reads the LMM output from 4_spont_fr_lmm.R and formats it into a
 publication-ready supplementary table (CSV + DOCX).

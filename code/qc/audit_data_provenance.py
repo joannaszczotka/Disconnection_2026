@@ -147,7 +147,7 @@ def nb_sources(p):
 #   R        paste0("popclass_glmm_contrasts", OUT_SUFFIX, ".csv")
 # The %s form and the paste0 form both read as "writes nothing anyone reads", which
 # wrongly put 5_baselineslog_lmm.R and 8_unit_classes_glmm.R on the orphan list even
-# though figS10 and fig4_popclass read their outputs by name. Producers are therefore
+# though figS11 and fig4_popclass read their outputs by name. Producers are therefore
 # ALSO indexed as glob patterns, matched against real filenames in resolves_to().
 PLACEHOLDER = re.compile(r"\{[^}]*\}|%[-+ #0]*\d*(?:\.\d+)?[sdifgeExX]")
 PASTE = re.compile(r"\bpaste0?\s*\(([^()]*)\)")

@@ -1,7 +1,7 @@
 """
-figS19b **V2** — cosine trajectory by OFF stratum (NREM cortex).
+figS20b **V2** — cosine trajectory by OFF stratum (NREM cortex).
 
-Side-by-side alternative to figS19b_cos_by_OFF_onset.py, which is left untouched.
+Side-by-side alternative to figS20b_cos_by_OFF_onset.py, which is left untouched.
 
 WHY: the original splits trials on `has_truncating_off` (an OFF onsetting 50-200 ms) and
 bins `first_off_onset_ms`. That pair cannot express two distinctions the per-OFF table now
@@ -30,9 +30,9 @@ Reference = clean + pre_only: no OFF anywhere from the stimulus onward.
 
 Inputs   data/r_stats/off_v2/off_lmm/inputs/off_truncation_aligned/per_trial.csv
          data/r_stats/off_lmm/inputs/cosine_hybrid_per_trial/{per_trial_cosine,time_grid}.csv
-Outputs  figures/figS19b_v2_cosine_by_off_stratum.{png,pdf}
+Outputs  figures/figS20b_v2_cosine_by_off_stratum.{png,pdf}
 
-Run: python code/figures/figS19b_v2_cos_by_OFF_stratum.py --no-show
+Run: python code/figures/figS20b_v2_cos_by_OFF_stratum.py --no-show
 """
 import argparse, sys, warnings
 from pathlib import Path
@@ -69,7 +69,7 @@ def _sel(df, key):
 # "OFF at onset" merges at_onset_released + at_onset_spanning (JS, 2026-10-28).
 # Splitting them on whether the OFF had lifted by 50 ms read as a time-range statement
 # and collided with the onset_* strata below, which really are time ranges. The split
-# survives in the staged data and in figS19_v2, so the released-vs-spanning contrast
+# survives in the staged data and in figS20_v2, so the released-vs-spanning contrast
 # (+2.23 vs +0.54 Hz evoked, against +1.41 for no OFF) stays recoverable.
 STRATA = [(AT_ONSET,      "OFF at onset",     "#8E6BA8"),
           ("onset_0_50",   "onset 0–50 ms",    "#7F0000"),
@@ -113,7 +113,7 @@ def trace(sub, cc):
 def panel(ax, wake, nrem, cc, TIME, title, letter=None, show_y=True, show_x=True,
           title_fontsize=None, letter_fontsize=18, lw_scale=1.0,
           label_fontsize=None, legend_fontsize=9, legend_loc="upper right"):
-    """Sizes are parameterised (2026-10-28) so figS19_cortex_cosine_composite.py can
+    """Sizes are parameterised (2026-10-28) so figS20_cortex_cosine_composite.py can
     pack this panel into a narrow column; the defaults reproduce the standalone
     figure exactly, and letter=None omits the panel letter."""
     _fs = {} if label_fontsize is None else {"fontsize": label_fontsize}
@@ -166,10 +166,10 @@ def main():
               show_x=(i >= len(panels)-ncols))
     # No suptitle (2026-10-28): it sat at y=.975 while the panel letters sit at axes
     # y=1.04 of the top row, so the two collided -- and the figure carries a caption in
-    # the manuscript anyway. Same call as figS20. `top` is raised to reclaim the space.
+    # the manuscript anyway. Same call as figS21. `top` is raised to reclaim the space.
     if not a.no_save:
         for ext in ("png", "pdf"):
-            p = FIG_DIR / f"figS19b_v2_cosine_by_off_stratum.{ext}"
+            p = FIG_DIR / f"figS20b_v2_cosine_by_off_stratum.{ext}"
             fig.savefig(p, bbox_inches="tight"); print(f"✓ {p}")
     if a.no_show: plt.close(fig)
     else: plt.show()

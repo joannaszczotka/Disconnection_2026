@@ -9,7 +9,7 @@ missing inputs:
 
     10_subcx_cos_lmm.R          PROCESSED/cosine_curves/{cosine_hybrid_subcort,
                                 cosine_wake_template_subcort}/
-    fig4_cosine.py, figS18a,    PROCESSED/cosine_curves/{cosine_hybrid,
+    fig4_cosine.py, figS19a,    PROCESSED/cosine_curves/{cosine_hybrid,
     build_cos_for_r.py          cosine_wake_template_crossstate}/
     11_OFF_class_BH_slope_lmm.R R_STATS/off_lmm/inputs/{cosine_hybrid_per_trial,
                                 off_truncation_aligned,population_classes_v14_200ms_per_trial}/

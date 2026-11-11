@@ -1,5 +1,5 @@
 # 15_crowding_lmm.R
-# Fig S24: does crowding predict the loss of sensory discriminability in REM?
+# Fig S25: does crowding predict the loss of sensory discriminability in REM?
 #
 #   REM discriminability ~ C + wake discriminability + tier + wake latency
 #                          + (1 | animal/session/probe)
@@ -7,7 +7,7 @@
 # fitted twice, once with AUROC as the outcome and once with d', because the figure
 # shows both and they are not redundant: AUROC is bounded and rank-based, d' is not.
 #
-# WHY THIS EXISTS. fig S24 carries the paper's crowding claim and its panels show
+# WHY THIS EXISTS. fig S25 carries the paper's crowding claim and its panels show
 # medians, bootstrap CIs and a decile dose-response, but no inferential statistic. The
 # supporting fit lived only inside rem_dprime.ipynb cell 36, in statsmodels, and was not
 # part of the figure. Decile bins are for READING the shape; inference belongs on the

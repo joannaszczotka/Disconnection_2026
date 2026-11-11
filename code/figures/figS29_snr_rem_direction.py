@@ -1,5 +1,5 @@
 """
-Fig. S28 - SNr units split by the direction of their spontaneous rate change in REM.
+Fig. S29 - SNr units split by the direction of their spontaneous rate change in REM.
 
 Four panels, substantia nigra pars reticulata only:
 
@@ -14,7 +14,7 @@ the one honest question visible, namely what the NREM axis does once REM has bee
 to sort the units.
 
 Rates are spontaneous: the mean of fr_hz over the pre-stimulus window [-1, 0) s per unit
-per state, pooled over stimuli -- the Fig. S8 definition, reused rather than reinvented,
+per state, pooled over stimuli -- the Fig. S9 definition, reused rather than reinvented,
 via build_brainstem_baseline_fr.py. Group assignment is made once in
 code/preprocessing/stage_snr_rem_direction.py and read here, so the figure and the model
 cannot drift apart.
@@ -46,10 +46,10 @@ Inputs:
   <r_stats>/pvalues_figS28_snr_rem_direction.csv   (16_snr_rem_direction_lmm.R, optional)
 
 Outputs:
-  figures/<artifact>/figS28_snr_rem_direction.{png,pdf}
+  figures/<artifact>/figS29_snr_rem_direction.{png,pdf}
 
 Run:  DISCO_ARTIFACT=masked DISCO_COHORT=published \
-          python code/figures/figS28_snr_rem_direction.py
+          python code/figures/figS29_snr_rem_direction.py
 """
 import sys as _sys
 from pathlib import Path as _P
@@ -170,8 +170,8 @@ for j, g in enumerate(GROUPS):
     # assumption that the right-hand scale differs from the left.
     ax.set_ylabel("Spontaneous firing rate (Hz)")
 
-png = FIG_DIR / "figS28_snr_rem_direction.png"
-pdf = FIG_DIR / "figS28_snr_rem_direction.pdf"
+png = FIG_DIR / "figS29_snr_rem_direction.png"
+pdf = FIG_DIR / "figS29_snr_rem_direction.pdf"
 fig.savefig(png, bbox_inches="tight"); fig.savefig(pdf, bbox_inches="tight")
 print(f"Saved: {png}\nSaved: {pdf}")
 

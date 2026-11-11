@@ -14,7 +14,7 @@
 #   - Per-trial denominator, conditional fractions
 #   - Saves THREE grains, all from the same single pass:
 #       aggregate.csv        region x stim x state          -> fig4 violins (via build_popclass_for_R)
-#       per_trial.csv        + trial                        -> figS19, 11_OFF_class_BH_slope_lmm.R
+#       per_trial.csv        + trial                        -> figS20, 11_OFF_class_BH_slope_lmm.R
 #       per_neuron.parquet   + neuron_uid                   -> fig4 stats (via 8_unit_classes_glmm.R)
 #     The per-neuron grain was previously computed and discarded; it is the file
 #     build_popclass_for_R.py reads, which had no producer in the repo.

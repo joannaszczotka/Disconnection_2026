@@ -1,11 +1,11 @@
 """Stage the phasic/tonic per-neuron-trial table for the R mixed models.
 
-WHY THIS EXISTS. fig S26 printed a P value on every panel computed from
+WHY THIS EXISTS. fig S27 printed a P value on every panel computed from
 scipy.stats.ttest_1samp over animal-level differences: nine tests, no random effects,
 no FDR. The paper's framework (Statistical methods, "General framework") is mixed
 models that respect the nesting, fitted in R, with BH-FDR within a pre-specified
 family. This writes the long table those models need; the fitting is
-code/analysis/13_phasic_tonic_lmm.R, and figS26 reads the contrasts back.
+code/analysis/13_phasic_tonic_lmm.R, and figS27 reads the contrasts back.
 
 GRAIN. One row per neuron x labelled REM trial -- the grain the comparison is actually
 made at. The previous approach collapsed to one value per animal before testing, which
@@ -16,7 +16,7 @@ Outcomes staged:
   increment  evoked minus pre-stimulus rate, the panel A "evoked increment"
   is_ongoer / is_newcomer / is_persister   binary, for binomial GLMMs
 
-FAMILY assignment mirrors figS26's GROUP_REGIONS exactly, including pooling the
+FAMILY assignment mirrors figS27's GROUP_REGIONS exactly, including pooling the
 superior and inferior colliculus layers (SC*, IC*), which are one structure sampled at
 different depths. Regions outside those lists are dropped and counted, not silently
 discarded.

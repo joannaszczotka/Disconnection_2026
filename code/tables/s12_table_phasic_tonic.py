@@ -1,16 +1,16 @@
 """
-Table S12: Phasic versus tonic REM (Fig S26).
+Table S12: Phasic versus tonic REM (Fig S27).
 
 Reads the mixed-model contrasts written by 13_phasic_tonic_lmm.R and formats them
 into a publication-ready supplementary table (CSV + DOCX). Two panels, matching the
 two families of tests the R script fits:
 
-  A) Pre-stimulus firing rate, one model per anatomical family (Fig S26 panels B-F):
+  A) Pre-stimulus firing rate, one model per anatomical family (Fig S27 panels B-F):
      log2(pre-stimulus FR) ~ rem_class + (rem_class | subject) + (1 | neuron_uid).
      The estimate is a log2 ratio, so a fold-change column (2^estimate) is carried
      alongside it rather than left for the reader to exponentiate.
 
-  B) Population-level outcomes, pooled across families (Fig S26 panel A):
+  B) Population-level outcomes, pooled across families (Fig S27 panel A):
      pre-stimulus rate, evoked increment, ongoer fraction, and single-neuron AUROC
      at matched trial counts.
 
@@ -59,7 +59,7 @@ FAMILY_LABELS = {"BASAL_GANGLIA": "Basal ganglia", "BRAINSTEM": "Brainstem",
                  "THALAMUS": "Thalamus"}
 FAMILY_ORDER = ["BASAL_GANGLIA", "BRAINSTEM", "CORTEX", "HIPPOCAMPUS", "THALAMUS"]
 
-# Panel B: pooled outcomes, in the order Fig S26 panel A draws them. The unit is in
+# Panel B: pooled outcomes, in the order Fig S27 panel A draws them. The unit is in
 # the label because the four estimates are on four different scales.
 OUTCOME_LABELS = {
     "prestim_log2fr":   "Pre-stimulus firing rate (log₂ Hz)",
@@ -100,7 +100,7 @@ def fmt_p(p):
 
 
 def stars_or_ns(q):
-    """House convention, identical to figS26: a MARKER, never a number. A missing q
+    """House convention, identical to figS27: a MARKER, never a number. A missing q
     is an em dash — 'n.s.' would claim a test that was never run."""
     if pd.isna(q):
         return EM

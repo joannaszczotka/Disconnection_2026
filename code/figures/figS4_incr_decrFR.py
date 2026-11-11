@@ -1,5 +1,5 @@
 """
-Fig S3 — Increased and decreased firing rate responses to sensory stimuli.
+Fig S4 — Increased and decreased firing rate responses to sensory stimuli.
 
 Panel A: Cortical PSTHs for neurons classified as showing increased,
     decreased, or both increased+decreased firing-rate responses to flashes.
@@ -19,7 +19,7 @@ Inputs:
   data/processed/df_responders.parquet
 
 Outputs:
-  figures/figS3_exc_inh_responders.png + .pdf
+  figures/figS4_exc_inh_responders.png + .pdf
 """
 from pathlib import Path
 
@@ -553,8 +553,8 @@ def main():
                      edgecolor="#DDD", fontsize=16, ncol=4)
 
     # Save
-    png_path = FIG_DIR / "figS3_exc_inh_responders.png"
-    pdf_path = FIG_DIR / "figS3_exc_inh_responders.pdf"
+    png_path = FIG_DIR / "figS4_exc_inh_responders.png"
+    pdf_path = FIG_DIR / "figS4_exc_inh_responders.pdf"
     fig.savefig(png_path, dpi=300, bbox_inches="tight")
     fig.savefig(pdf_path, bbox_inches="tight")
     print(f"\nSaved: {png_path}")

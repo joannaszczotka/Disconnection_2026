@@ -1,6 +1,6 @@
-"""Stage the crowding / discriminability table for the R mixed models (fig S24).
+"""Stage the crowding / discriminability table for the R mixed models (fig S25).
 
-WHY THIS EXISTS. fig S24 carries the paper's crowding claim -- that REM intrinsic firing
+WHY THIS EXISTS. fig S25 carries the paper's crowding claim -- that REM intrinsic firing
 occupying the sensory-response range is what costs discriminability -- and its five
 panels show medians, bootstrap CIs and a decile dose-response, but NO inferential
 statistic. The hierarchical fit that supports the claim exists only inside

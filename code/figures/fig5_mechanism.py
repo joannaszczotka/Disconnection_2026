@@ -67,7 +67,7 @@ FIG_DIR.mkdir(parents=True, exist_ok=True)
 # three n's do not sum to the pooled n, and should not.
 # ONE stimulus for panel A and the film, and it is PUFF (v7, 2026-11-06). The
 # harvested script still said "click": v6 had both on click, v7 moved both to puff
-# and figS22_modality_mechanism.py took flash+click, which is why that figure's
+# and figS23_modality_mechanism.py took flash+click, which is why that figure's
 # docstring says "fig 5 moved to puff". Overridable, but the two must agree -- the
 # film's rows and panel A's responder set are the same trials.
 PANEL_AB_STIM = _os_h.environ.get("FIG5_PANEL_STIM", "puff")
@@ -114,7 +114,7 @@ from scipy.ndimage import uniform_filter1d
 warnings.filterwarnings("ignore")
 
 # Repo root, resolved rather than hardcoded: this module is tracked and gets exec'd by
-# code/figures/figS24_rem_headroom.py, so it has to work on a clone. It is read with
+# code/figures/figS25_rem_headroom.py, so it has to work on a clone. It is read with
 # exec(..., globals()), which means __file__ here is the CALLER's path, not this file's
 # -- so search upward from the caller AND from the working directory, and let DISCO_REPO
 # override both. The old literal is gone; a wrong root used to fail as missing inputs.
@@ -729,7 +729,7 @@ _HERO_MK   = {"cortex": "o", "thalamus": "s", "brainstem": "^"}
 # FIG 5 PANEL A — heatmap by tier + ridgeline summary beneath
 # ═══════════════════════════════════════════════════════════════════════════════
 # Built to drop into another figure's gridspec: pass `fig` and `subplot_spec` and it
-# renders in place, exactly as figS18a/b do for the S18 composite. Called with
+# renders in place, exactly as figS19a/b do for the S18 composite. Called with
 # neither, it makes its own figure so it can be judged on its own first.
 #
 # ROW ORDER IS RANDOM WITHIN REGION, not by latency. Latency ordering produces the
@@ -1771,7 +1771,7 @@ SYS={"VISp":"#C7382D","VISpm":"#C7382D","VISam":"#C7382D","VISa":"#C7382D","VISl
 print(f"paths set | {_cfg.describe().splitlines()[0]}\n  OT={OT}")
 
 # ===== Flash percolation film — dense time, smooth colour =====
-# Same 9 areas, same staged strata and per-stratum baseline as Fig S22, flash only.
+# Same 9 areas, same staged strata and per-stratum baseline as Fig S23, flash only.
 # Two display changes:
 #   * TIME: a frame every 10 ms (S22 jumps 30/50/70/100/140 and skips the onset sequence)
 #   * COLOUR: each area's value is spread with a Gaussian (SMOOTH_UM) by normalised
@@ -3487,7 +3487,7 @@ def _placeholder(ax, title, note, col):
 # ── shared per-neuron table: occupancy vs own ceiling, with E/I ────────────────────
 def _neuron_table():
     """per_neuron_state + 2 s ceiling + E/I (FSI for cortex, Lozano CCG for brainstem).
-    Same construction as rem_dprime.ipynb so the numbers match fig S22."""
+    Same construction as rem_dprime.ipynb so the numbers match fig S23."""
     if "_NTAB" in globals(): return globals()["_NTAB"]
     CEIL = "maxfr_2000ms_p999"
     tab = pd.read_parquet(f"{REVx}/rem_ceiling/per_neuron_state.parquet")
@@ -3525,7 +3525,7 @@ def _neuron_table():
 # ── D: headroom as the ceiling ladder (the d′ composite's panel A style) ─────────
 # Every typed neuron ranked by its OWN demonstrated ceiling, with W / N / R pre-stimulus
 # rates against it. The argument is the GAP between the REM trace and the filled ceiling.
-# No E/I split here: the split is fig S22A's job, and two half-width sub-axes with their
+# No E/I split here: the split is fig S23A's job, and two half-width sub-axes with their
 # own titles crowded the row without changing the message.
 def panel_D(ax):
     L = _neuron_table()
@@ -3554,7 +3554,7 @@ def panel_D(ax):
 # ── E: preferential inhibitory recruitment is not the explanation ────────────────
 # ONE claim, pooled: if reduced brainstem responsiveness in REM were caused by inhibitory
 # neurons being driven harder, the inhibitory distribution would sit to the RIGHT of the
-# excitatory one. It sits to the left. Per-nucleus breakdown is fig S23 -- the main figure
+# excitatory one. It sits to the left. Per-nucleus breakdown is fig S24 -- the main figure
 # only needs the summary, and 12 labelled rows were unreadable at this size.
 def panel_E(ax):
     from scipy.stats import mannwhitneyu, gaussian_kde
@@ -3615,7 +3615,7 @@ def _load_G_tier(path):
 
 # ── panel A (heatmaps + ridges) comes from 04_rem_crowding ────────────────────
 # Imported, not copied: fig5_panelA_pub takes fig/subplot_spec and renders in place,
-# the same contract figS18a/b use for the S18 composite. A copy here would drift from
+# the same contract figS19a/b use for the S18 composite. A copy here would drift from
 # the version in rem_panelC_orderings.ipynb the first time either changed.
 # COST: it needs PC, which needs the psth_cache build (~3 min on a cold kernel).
 ensure_perneuron(); ensure_raw()

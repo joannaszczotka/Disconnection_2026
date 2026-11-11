@@ -1,16 +1,16 @@
 """
 export_matched_responders.py
 
-Builds the matched-power neuron-level responder table for Fig S6 panel B, so the
+Builds the matched-power neuron-level responder table for Fig S7 panel B, so the
 Wake-vs-REM / NREM-vs-REM comparison can be run in the same neuron-level binomial
 GLMM framework as main Fig 2 (glmm_figS6_matched.R) instead of a Wilcoxon test.
 
-Matched-power subset (IDENTICAL rule to Fig S6 panel B): keep only
+Matched-power subset (IDENTICAL rule to Fig S7 panel B): keep only
 (probe x stimulus) combinations in which the mean post-stimulus trial count is
 >= TRIAL_FLOOR in ALL THREE states (W, N, R). Within those combinations, every
 neuron contributes one 0/1 responder indicator per state.
 
-A "responder" is is_excitatory OR is_inhibitory (same as Fig 2 / Fig S6).
+A "responder" is is_excitatory OR is_inhibitory (same as Fig 2 / Fig S7).
 
 Reads:  data/processed/df_responders.parquet
 Writes: data/r_stats/neuron_responders_matched.csv
@@ -35,7 +35,7 @@ OUT_PATH  = R_STATS / "neuron_responders_matched.csv"
 
 STATES = ["W", "N", "R"]
 STIMS = ["click", "flash", "puff"]
-TRIAL_FLOOR = 20          # must match Fig S6 panel B
+TRIAL_FLOOR = 20          # must match Fig S7 panel B
 
 df = pd.read_parquet(RESP_PATH)
 df = df[df["state"].isin(STATES)].copy()

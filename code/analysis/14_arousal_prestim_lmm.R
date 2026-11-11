@@ -1,5 +1,5 @@
 # 14_arousal_prestim_lmm.R
-# Fig S27 panels B and C: pre-stimulus cortical firing on REM arousal trials.
+# Fig S28 panels B and C: pre-stimulus cortical firing on REM arousal trials.
 #
 #   B   log2(pre-stimulus population rate) ~ outcome + (outcome | animal) + (1 | sep)
 #       one model per cortical area; contrast = arousal - asleep; BH-FDR across areas
@@ -8,7 +8,7 @@
 #       one model per area, the arousal-asleep contrast taken WITHIN each stimulus via
 #       emmeans; BH-FDR across the whole area x stimulus family
 #
-# WHY THIS REPLACES WHAT WAS THERE. figS27 drew its asterisks from
+# WHY THIS REPLACES WHAT WAS THERE. figS28 drew its asterisks from
 # scipy.stats.mannwhitneyu computed inside the figure: ten tests for panel B, up to
 # thirty for panel C, none corrected and none respecting that trials nest within probes
 # within animals. It was the last figure in the paper performing its own inference.
