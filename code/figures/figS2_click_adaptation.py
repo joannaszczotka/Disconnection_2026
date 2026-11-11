@@ -59,6 +59,17 @@ INPUTS (both built by revision/build_habituation_caches.py, ~45 min):
   arm (Sep 19 18:37 vs 20:24) keyed by subject rather than session. Not used. Do not
   substitute it: it merges each animal's two days.
 
+STATISTICS. The panels' bands are descriptive bootstraps over neurons; every STAR and
+every q comes from the mixed model, so the figure and the paper infer the same way:
+  code/preprocessing/stage_adaptation_for_r.py  ->  per_neuron_bin.csv
+  code/analysis/18_adaptation_lmm.R             ->  adaptation_contrasts.csv
+  code/tables/s15_table_adaptation.py           ->  table S15
+The model is y ~ pos_c * regime + (1 | animal/session) + (1 | neuron_uid), fitted per
+state and per unit. It matters: pooling neurons made the submitted schedule's waking
+forebrain response a SIGNIFICANT INCREASE (+0.27 Hz [+0.14, +0.41], n = 7,236
+neurons); the model puts it at +0.35 Hz with the session structure respected, and
+the train's extra slope at -1.86 Hz (q = 1.2e-06).
+
 OUTPUTS:
   figures/<artifact>/figS2_click_adaptation_population.{png,pdf}
   figures/<artifact>/figS2_click_adaptation_structures.{png,pdf}
@@ -133,6 +144,44 @@ def _src(name):
 
 SRC = {"fast": _src("habituation_perneuron_fasttrain.parquet"),
        "reg":  _src("habituation_perneuron_irregular.parquet")}
+
+# ── the inference comes from the model, not from the bootstrap ──────────────
+# The bootstrap bands below describe the data and stay; what they must NOT do is
+# carry the significance claim. Resampling NEURONS pooled across sessions treats
+# 7,236 neurons from 46 sessions as 7,236 independent units, and on this figure that
+# was not harmless: wake forebrain on the submitted schedule read +0.27 Hz
+# [+0.14, +0.41] that way. Every star and every q here comes from
+# code/analysis/18_adaptation_lmm.R, which fits
+#     y ~ pos_c * regime + (1 | animal/session) + (1 | neuron_uid)
+# per state and per unit, exactly as the rest of the paper fits things.
+LMM_CSV = _cfg.R_STATS / "adaptation" / "adaptation_contrasts.csv"
+
+
+def _lmm():
+    """The fitted contrasts, or None with a loud note. The figure still draws."""
+    if "_LMM" in globals():
+        return globals()["_LMM"]
+    if not LMM_CSV.exists():
+        print(f"!! {LMM_CSV} missing -- panels will draw WITHOUT model statistics.\n"
+              f"   Run: python code/preprocessing/stage_adaptation_for_r.py\n"
+              f"        Rscript code/analysis/18_adaptation_lmm.R")
+        globals()["_LMM"] = None
+        return None
+    L = pd.read_csv(LMM_CSV)
+    globals()["_LMM"] = L
+    return L
+
+
+def _term(scope, unit, state, term):
+    L = _lmm()
+    if L is None: return None
+    r = L[(L.scope == scope) & (L.unit == unit) & (L.state == state) & (L.term == term)]
+    return None if not len(r) else r.iloc[0]
+
+
+def _stars(q):
+    if q is None or not np.isfinite(q): return ""
+    return "***" if q < .001 else "**" if q < .01 else "*" if q < .05 else "n.s."
 
 # ── windows, and why the artifact axis cannot reach them ────────────────────
 # These are the windows build_habituation_caches.py used; they are restated here so the
@@ -370,13 +419,13 @@ def finish(ax, lo, up, ny=4, fs=7.2):
 # ═══ figure 1 · population + family averages ════════════════════════════════
 def fig_population(D, PN_FAM, PN_ALL, NB, SESS):
     POP = {(k, st): population(D, PN_ALL, NB, k, st) for k in REG for st in STATES}
-    A_H, B_H = 72, len(FAM)*23
+    A_H, B_H = 86, len(FAM)*23
     FIG_H = 18 + A_H + 24 + B_H + 10
     fig = plt.figure(figsize=(180/25.4, FIG_H/25.4)); mm = lambda v: v/FIG_H
 
     # ── A · population, forebrain and brainstem ─────────────────────────────
     gsS = fig.add_gridspec(len(DIV), 3, left=.262, right=.985, top=1 - mm(18),
-                           bottom=1 - mm(18 + A_H), hspace=1.15, wspace=.17)
+                           bottom=1 - mm(18 + A_H), hspace=1.55, wspace=.17)
     rng_pop = np.random.default_rng(3)
     for r_, (dname, dset, dcol) in enumerate(DIV):
         axs, vals = [fig.add_subplot(gsS[r_, c]) for c in range(3)], []
@@ -404,6 +453,25 @@ def fig_population(D, PN_FAM, PN_ALL, NB, SESS):
                         color=col)
                 vals += list(lo_) + list(up_)
             ax.axhline(0, color="#CCCCCC", lw=.7, zorder=1)
+            # the model, under the two descriptive lines. "schedule" is pos_c -- the
+            # slope under the submitted 13-17 s design, which is the paper's own
+            # claim -- and "train" is the interaction, the positive control.
+            _sc = _term("division", dname, st, "pos_c")
+            _tr = _term("division", dname, st, "pos_c:regimefast")
+            # stacked, not one line: at 6.4 pt a single line is wider than the
+            # panel and runs into its neighbour.
+            if _sc is not None:
+                ax.text(.5, -.57, "LMM \u0394/session", transform=ax.transAxes,
+                        ha="center", va="top", fontsize=5.8, color="#777777")
+                ax.text(.5, -.68,
+                        f"schedule {_sc.estimate:+.2f}{_stars(_sc.q_fdr)}",
+                        transform=ax.transAxes, ha="center", va="top",
+                        fontsize=6.4, color="#333333")
+                if _tr is not None:
+                    ax.text(.5, -.80,
+                            f"train {_tr.estimate:+.2f}{_stars(_tr.q_fdr)}",
+                            transform=ax.transAxes, ha="center", va="top",
+                            fontsize=6.4, color="#333333")
         lo_, up_ = (min(0, min(vals)), max(0, max(vals))) if vals else (0, 1)
         pad = .18*(up_ - lo_ or 1)
         for c, st in enumerate(STATES):
@@ -571,10 +639,15 @@ def fig_structures(D, PN_AREA, P, DIF):
                     if v < XS[0] or v > XS[1]:
                         ax.scatter(XS[0] if v < XS[0] else XS[1], i + off, marker=mk,
                                    s=8, color="#333333", alpha=.5, zorder=5)
-            q = DIF[(DIF.grp == g) & (DIF.state == st)]
-            if len(q) and q.sig.iloc[0]:
-                ax.text(-.02, i, "*", transform=ax.get_yaxis_transform(), fontsize=11,
-                        color="#333333", ha="right", va="center", zorder=6, clip_on=False)
+            # The mark is the MODEL's interaction term for this family and state --
+            # "does the train adapt more than the submitted schedule here" -- BH
+            # corrected across families within the state. It replaces a bootstrap
+            # difference-of-percentages that treated neurons as independent.
+            _ix = _term("family", g, st, "pos_c:regimefast")
+            if _ix is not None and np.isfinite(_ix.q_fdr) and _ix.q_fdr < .05:
+                ax.text(-.02, i, _stars(_ix.q_fdr), transform=ax.get_yaxis_transform(),
+                        fontsize=8, color="#333333", ha="right", va="center",
+                        zorder=6, clip_on=False)
         ax.set_ylim(len(fams) - .4, -.6); ax.set_xlim(*XS)
         ax.set_yticks(range(len(fams))); ax.set_yticklabels(fams, fontsize=8)
         for t, g in zip(ax.get_yticklabels(), fams): t.set_color(FCOL[g])
