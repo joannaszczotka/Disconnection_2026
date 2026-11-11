@@ -1,0 +1,115 @@
+# ── figure ────────────────────────────────────────────────────────────────────────
+# Five rows now: panel A on top, everything that was A-I shifts down one row.
+fig = plt.figure(figsize=(17.8*CM, 28.0*CM), dpi=200)
+# left margin widened from .082: panel A carries a rotated label and a bracket in
+# the left gutter, and at .082 they collided with its tier labels.
+gs = fig.add_gridspec(5, 12, height_ratios=[2.6, 1, 1, 1, 2.4], hspace=.86, wspace=3.3,
+                      left=.165, right=.988, top=.962, bottom=.030)
+_pa_fig, _pa = fig5_panelA_pub(fig=fig, subplot_spec=gs[0, :], order="crowding",
+                               norm="wake_peak", CMAX=1.15, xmax_ms=260, seed=0,
+                               letter=None, tier_counts=False, heat_xlabels=False)
+# Two plots per row, three on the last plot row. The two arousal panels (pre-stim
+# SWA, pre-stim rate) were dropped, which takes the count from 9 to 7: 2 + 2 + 3.
+A  = fig.add_subplot(gs[1, 0:6]);  B  = fig.add_subplot(gs[1, 6:12])
+Dx = fig.add_subplot(gs[2, 0:6]);  Ex = fig.add_subplot(gs[2, 6:12])
+F  = fig.add_subplot(gs[3, 0:4]);  G  = fig.add_subplot(gs[3, 4:8])
+H  = fig.add_subplot(gs[3, 8:12])
+ORDER = [("A", _pa["heat"]),
+         ("B", A), ("C", B), ("D", Dx), ("E", Ex),
+         ("F", F), ("G", G), ("H", H)]
+RES = {}
+
+try:
+    g, note = load_C(); assert g is not None, note
+    traj_panel(A, g, note, NRC, _cos_label())
+    _tidy(A)
+    leg = A.get_legend()
+    if leg is not None: leg.remove()
+    _strip_notes(A); _simplify_legend(A, loc="upper right")
+except Exception as e:
+    _placeholder(A, "cosine ~ OFF onset", f"{type(e).__name__}: {e}"[:80], NRC)
+try:
+    d, note = load_D(); assert d is not None, note
+    RES["C"] = _dose_centred(B, d, "OFF onset (ms)",
+                             "\u0394 cortical reach", NRC,
+                             edges=[50, 80, 110, 140, 170, 200],
+                             rnd=10, fmt="{:.0f}")
+    _tidy(B)
+except Exception as e:
+    _placeholder(B, "reach ~ OFF onset", f"{type(e).__name__}: {e}"[:80], NRC)
+try:
+    RES["D"] = panel_D(Dx)   # no _tidy: it would re-shrink the legend
+except Exception as e:
+    _placeholder(Dx, "NOT saturation\nREM rate vs own ceiling",
+                 f"{type(e).__name__}: {e}"[:80], REC)
+try:
+    RES["E"] = panel_E(Ex)
+except Exception as e:
+    _placeholder(Ex, "no preferential inhibition",
+                 f"{type(e).__name__}: {e}"[:80], REC)
+try:
+    g, note = load_G(); assert g is not None, note
+    traj_panel(F, g, note, REC, _cos_label())
+    _tidy(F)
+    _strip_notes(F); _simplify_legend(F, loc="upper right")
+    F.set_title("CORTEX", fontsize=6.6, fontweight="bold", color=REC, pad=3)
+except Exception as e:
+    _placeholder(F, "cosine ~ crowding\ncortex", f"{type(e).__name__}: {e}"[:80], REC)
+try:
+    assert BS_READY, "brainstem cosine not assembled"
+    g, note = _load_G_tier(BS_COS); assert g is not None, note
+    traj_panel(G, g, note, REC, _cos_label())
+    _tidy(G)
+    _strip_notes(G); _simplify_legend(G, loc="upper right")
+    G.set_title("BRAINSTEM", fontsize=6.6, fontweight="bold", color=REC, pad=3)
+    RES["G"] = note
+except Exception as e:
+    _placeholder(G, "cosine ~ crowding\nbrainstem", f"{type(e).__name__}: {e}"[:80], REC)
+try:
+    d, note = load_H(); assert d is not None, note
+    RES["H"] = _dose_centred(H, d, "fraction of neurons crowded",
+                             "\u0394 cortical reach", REC,
+                             rnd=.05, fmt="{:.2f}")
+    _tidy(H)
+except Exception as e:
+    _placeholder(H, "reach ~ crowding", f"{type(e).__name__}: {e}"[:80], REC)
+
+# I J K — conceptual summary: ensemble composition per state, with the mechanism named
+# above each sleep state and one shared class legend underneath (class_legend from cell 1).
+# Cascade strips are not drawn here -- see the note on the ridge helper removal.
+_gsJ = GridSpecFromSubplotSpec(2, 3, subplot_spec=gs[4, :], wspace=.0,
+                               height_ratios=[1, .30], hspace=.46)
+_MECH = {"W": "", "N": "intrinsic bistability", "R": "intrinsic crowding"}
+for c_, (st, ttl, edge) in enumerate([("W", "WAKE", "#1a1a1a"),
+                                      ("N", "NREM", NRC), ("R", "REM", REC)]):
+    axs = fig.add_subplot(_gsJ[0, c_])
+    ORDER.append(("IJK"[c_], axs))
+    try:
+        # drawn here, not passed in: schematic_panel renders the whole title bold
+        # and in the state colour, while the mechanism line wants italic grey.
+        schematic_panel(axs, st, "", edge, FR, nresp=62, legend=False)
+        axs.text(0, 1.28, ttl, ha="center", va="bottom", fontsize=8.5,
+                 fontweight="bold", color=edge)
+        if _MECH[st]:
+            axs.text(0, 1.03, _MECH[st], ha="center", va="bottom", fontsize=6.4,
+                     style="italic", color="#7b8794")
+    except Exception as e:
+        _placeholder(axs, f"{ttl} ensemble", f"{type(e).__name__}: {e}"[:70], CNC)
+_axL = fig.add_subplot(_gsJ[1, :])
+try:
+    class_legend(_axL)
+    _axL.set_ylim(0, 1.35)
+    for t in _axL.texts: t.set_fontsize(6.0)
+    for col in _axL.collections: col.set_sizes([22])
+except Exception as e:
+    _placeholder(_axL, "class legend", f"{type(e).__name__}: {e}"[:70], CNC)
+
+for lab, ax in ORDER:
+    p = ax.get_position()
+    fig.text(p.x0 - .055, p.y1 + .022, lab, fontsize=15, fontweight="bold",
+             va="top", ha="left", color=INK)
+plt.show()
+
+print(f"brainstem cosine ready: {BS_READY}")
+for k, v in RES.items(): print(f"  {k}: {v}")
+ 
