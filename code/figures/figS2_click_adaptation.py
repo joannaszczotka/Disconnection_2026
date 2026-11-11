@@ -206,8 +206,7 @@ REG    = ["fast", "reg"]
 RNAME  = {"fast": "fast train  ·  clicks every 2.1 s",
           "reg":  "irregular  ·  one stimulus every 13–17 s"}
 RCOL   = {"fast": None, "reg": "#9A9A9A"}   # fast takes the family colour, submitted grey
-MIN_UNITS, MIN_RESP, NBOOT, PAD = 10, 3, 2000, .14
-AMP_FLOOR = .30          # a percentage of a ~0 Hz response is arithmetic, not biology
+MIN_UNITS, NBOOT, PAD = 10, 2000, .14
 # a faint wash of the state's own colour behind every panel; REM stays lighter than the
 # SD shading drawn on top of it, so the band never disappears into the background
 SBG  = {"W": "white", "N": "#EBF2F9", "R": "#FDF4F3"}
@@ -334,46 +333,6 @@ def ticks_for(D, SESS, k, col, key, st):
     return int(round(np.median(v))) if v else 0
 
 
-def pct_lost(PN_FAM, NB):
-    """Share of the first window's response that is gone by the last window.
-
-    Hz cannot answer "does the fast train adapt MORE": the submitted response starts
-    three to four times larger, so an equal proportional decline is a bigger number of
-    Hz. The comparable quantity is the share lost, and the answer is the gap between
-    the two regimes. Families whose first window is under AMP_FLOOR are dropped.
-    """
-    rng = np.random.default_rng(1); out, boots = [], {}
-    for k in REG:
-        pn = PN_FAM[k]
-        for g in FAM:
-            for st in STATES:
-                nb = NB[k].get(st)
-                if nb is None: continue
-                d = pn[(pn.grp == g) & (pn.state == st)]
-                b = (d[d.bin == 0].set_index("uid").y.rename("f").to_frame()
-                     .join(d[d.bin == nb - 1].set_index("uid").y.rename("l"), how="inner"))
-                if len(b) < MIN_RESP or b.f.mean() < AMP_FLOOR: continue
-                fv, lv = b.f.to_numpy(), b.l.to_numpy()
-                idx = rng.integers(0, len(b), (NBOOT, len(b)))
-                bo = 100*(lv[idx].mean(1) - fv[idx].mean(1))/fv[idx].mean(1)
-                boots[(k, g, st)] = bo
-                out.append(dict(regime=k, grp=g, state=st, n=len(b), first=fv.mean(),
-                                pct=100*(lv.mean() - fv.mean())/fv.mean(),
-                                lo=np.percentile(bo, 2.5), up=np.percentile(bo, 97.5)))
-    P = pd.DataFrame(out)
-    dif = []
-    for g in FAM:
-        for st in STATES:
-            if ("fast", g, st) in boots and ("reg", g, st) in boots:
-                b = boots[("fast", g, st)] - boots[("reg", g, st)]   # negative = fast loses more
-                row = {c: float(P[(P.regime == c) & (P.grp == g) & (P.state == st)].pct.iloc[0])
-                       for c in REG}
-                dif.append(dict(grp=g, state=st, d=row["fast"] - row["reg"],
-                                lo=np.percentile(b, 2.5), up=np.percentile(b, 97.5)))
-    DIF = pd.DataFrame(dif); DIF["sig"] = (DIF.lo > 0) | (DIF.up < 0)
-    return P, DIF
-
-
 def population(D, PN_ALL, NB, k, st):
     """Every responder as a row: its own response in Hz across the session.
 
@@ -458,15 +417,13 @@ def fig_population(D, PN_FAM, PN_ALL, NB, SESS):
                 # panel to say which to believe. Resampling 99 neurons drawn from two
                 # animals answers a question nobody should ask; its only honest
                 # content is the mean. The one interval on this panel is the model's.
-                # The ANIMAL count sits next to the n because it is the reason a large
-                # train effect is not significant -- better stated on the panel than
-                # left to be inferred from a neuron count.
-                _na = (None if _sc is None else
-                       int(_sc.n_animals_fast if k == "fast"
-                           else _sc.n_animals_irregular))
+                # The ANIMAL count is deliberately NOT here (JS, 2026-11-11): it goes
+                # in the legend instead. It still matters -- two animals per cell in
+                # the train arm is why a large effect is n.s. -- so if the legend
+                # ever loses it, put it back on the panel rather than nowhere.
+                # Table S1 carries it per cell as `n animals (train)`.
                 ax.text(.5, -.22 - .17*(k == "reg"),
-                        f"{d_.mean():+.2f} Hz   n = {len(V):,} neurons"
-                        + (f", {_na} animals" if _na else ""),
+                        f"{d_.mean():+.2f} Hz   n = {len(V):,} neurons",
                         transform=ax.transAxes, ha="center", va="top", fontsize=6.6,
                         color=col)
                 vals += list(lo_) + list(up_)
@@ -558,7 +515,7 @@ def fig_population(D, PN_FAM, PN_ALL, NB, SESS):
 
 
 # ═══ figure 2 · every structure + share of the first window lost ════════════
-def fig_structures(D, PN_AREA, P, DIF):
+def fig_structures(D, PN_AREA):
     # structures present in both regimes, pooled, ordered by family then size
     u = {k: D[k].groupby(["grp", "area"], observed=True).uid.nunique() for k in REG}
     both = [(g, a) for (g, a) in u["fast"].index
@@ -581,8 +538,9 @@ def fig_structures(D, PN_AREA, P, DIF):
 
     # explicit mm-from-the-bottom layout: the bar band is 34 mm of AXES, not a 52 mm
     # band with 34 mm of air inside it, which is what left the gap between A and B
-    A_H, B_H = sum(HL)*14.5, 34
-    FIG_H = 14 + A_H + 74
+    # single panel: the 34 mm of bar axes and the space around them went with panel B
+    A_H = sum(HL)*14.5
+    FIG_H = 14 + A_H + 22
     fig = plt.figure(figsize=(180/25.4, FIG_H/25.4)); mm = lambda v: v/FIG_H
 
     # ── A · every structure, all recorded units ─────────────────────────────
@@ -632,53 +590,18 @@ def fig_structures(D, PN_AREA, P, DIF):
             fig.text(x - .012, (p1.y0 + p0.y1)/2, g, rotation=90, fontsize=7.6,
                      fontweight="bold", color=FCOL[g], ha="center", va="center")
 
-    # ── B · share of the first window lost, by family ───────────────────────
-    DFAM = [g for g in FAM if g != "cerebellum"]   # facilitates, and stretches the axis
-    Pd = P[P.grp.isin(DFAM)]
-    gsD = fig.add_gridspec(1, 3, left=.145, right=.985, top=mm(26 + B_H), bottom=mm(26),
-                           wspace=.42)
-    XS = (min(-110, Pd.pct.min()*1.05), max(40, Pd.pct.max()*1.05))
-    for c, st in enumerate(STATES):
-        ax = fig.add_subplot(gsD[0, c]); ax.set_facecolor(SBG[st])
-        fams = [g for g in DFAM if len(Pd[(Pd.grp == g) & (Pd.state == st)])]
-        ax.axvline(0, color="#999999", lw=.9, zorder=3)
-        for i, g in enumerate(fams):
-            for k, off, col in (("fast", -.19, FCOL[g]), ("reg", .19, RCOL["reg"])):
-                r = Pd[(Pd.regime == k) & (Pd.grp == g) & (Pd.state == st)]
-                if not len(r): continue
-                r = r.iloc[0]
-                ax.barh(i + off, max(min(r.pct, XS[1]), XS[0]), height=.34, color=col,
-                        zorder=2, edgecolor="none")
-                ax.plot([max(r.lo, XS[0]), min(r.up, XS[1])], [i + off]*2,
-                        color="#333333", lw=.8, alpha=.6, zorder=4)
-                for v, mk in ((r.lo, "<"), (r.up, ">")):
-                    if v < XS[0] or v > XS[1]:
-                        ax.scatter(XS[0] if v < XS[0] else XS[1], i + off, marker=mk,
-                                   s=8, color="#333333", alpha=.5, zorder=5)
-            # The mark is the MODEL's interaction term for this family and state --
-            # "does the train adapt more than the submitted schedule here" -- BH
-            # corrected across families within the state. It replaces a bootstrap
-            # difference-of-percentages that treated neurons as independent.
-            _ix = _term("family", g, st, "pos_c:regimefast")
-            if _ix is not None and np.isfinite(_ix.q_fdr) and _ix.q_fdr < .05:
-                ax.text(-.02, i, _stars(_ix.q_fdr), transform=ax.get_yaxis_transform(),
-                        fontsize=8, color="#333333", ha="right", va="center",
-                        zorder=6, clip_on=False)
-        ax.set_ylim(len(fams) - .4, -.6); ax.set_xlim(*XS)
-        ax.set_yticks(range(len(fams))); ax.set_yticklabels(fams, fontsize=8)
-        for t, g in zip(ax.get_yticklabels(), fams): t.set_color(FCOL[g])
-        ax.tick_params(axis="y", length=0)
-        ax.tick_params(labelsize=7.2, length=2.4, colors="#555555")
-        ax.locator_params(axis="x", nbins=4)
-        for sp in ("top", "right", "left"): ax.spines[sp].set_visible(False)
-        ax.spines["bottom"].set_color("#BBBBBB")
-        ax.set_title(SNAME[st], fontsize=8.6, fontweight="bold", color=SCOL[st], pad=5)
-        if c == 1:
-            ax.set_xlabel("change (% of first window)", fontsize=7.4, color="#555555",
-                          labelpad=3)
-
-    for y_, lab in ((1 - mm(3), "A"), (mm(26 + B_H + 10), "B")):
-        fig.text(.012, y_, lab, fontsize=12, fontweight="bold", ha="left", va="top")
+    # PANEL B WAS CUT (JS, 2026-11-11). It showed the first-to-last change as a
+    # percentage of each family's own first window, with bootstrap CIs over neurons.
+    # Three things killed it, recorded so it is not rebuilt:
+    #   * two of fifteen cells had NO train bar -- wake brainstem and NREM cortex fall
+    #     below the 0.3 Hz floor a percentage needs -- so the panel showed gaps it could
+    #     not explain, and cerebellum (+534% in wake) was omitted for stretching the axis;
+    #   * REM cortex carried a CI of -3,066% to +1,868%, the metric saying do not use me;
+    #   * after the LMM its bars came from a neuron-level bootstrap while its stars came
+    #     from the model -- the same split this figure removed from panel A.
+    # Its question -- does the train adapt MORE, proportionally -- is the model's
+    # pos_c:regimefast term, which table S1 panel B reports for every family and state
+    # with no floor exclusions.
     fig.legend(handles=[Line2D([], [], color="#333333", lw=1.8, label=RNAME["fast"]),
                         Line2D([], [], color=RCOL["reg"], lw=1.5, ls=(0, (3.2, 1.6)),
                                label=RNAME["reg"])],
@@ -708,7 +631,6 @@ def main():
         print(f"  [{_w}] {_n}")
     print("\ncohort:")
     D, PN_FAM, PN_AREA, PN_ALL, NB, SESS = load()
-    P, DIF = pct_lost(PN_FAM, NB)
 
     if PART in ("both", "population"):
         fig, POP = fig_population(D, PN_FAM, PN_ALL, NB, SESS)
@@ -731,16 +653,8 @@ def main():
                 print(line)
 
     if PART in ("both", "structures"):
-        fig = fig_structures(D, PN_AREA, P, DIF)
+        fig = fig_structures(D, PN_AREA)
         save(fig, "structures")
-
-    print("\nshare of the first window's response lost by the end "
-          f"(families with a first window >= {AMP_FLOOR} Hz)\n")
-    for st in STATES:
-        q = P[P.state == st].pivot_table(index="grp", columns="regime", values="pct")
-        q = q.join(DIF[DIF.state == st].set_index("grp")[["d", "lo", "up", "sig"]])
-        print(f"--- {SNAME[st]}")
-        print(q.to_string(float_format=lambda v: f"{v:+.1f}"))
 
 
 if __name__ == "__main__":
