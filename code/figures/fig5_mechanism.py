@@ -1650,18 +1650,21 @@ def paired_panel(ax, df, note, ylab, colour, labels=("stayed","aroused"), minpos
 # start at >= 50 ms, so the pre-stimulus window is ordinary NREM -- unlike the OFF-at-onset
 # film row, where it held the OFF itself and the subtraction cancelled a real response.
 # The wake line of each panel is computed with that panel's own measure.
-import matplotlib.pyplot as plt, numpy as np, pandas as pd, sys as _syv, nbformat as _nbv
+import matplotlib.pyplot as plt, numpy as np, pandas as pd, sys as _syv
 
-_NBV = ("/Users/szczotka@ad.wisc.edu/projects/ece2/discoflow/analysis/manuscript/Disconnection/"
-        "notebooks/revision_reply/15_mechanism_figure/mechanism_figure.ipynb")
-if "dose_active" not in globals():   # cold kernel: define the % active helpers without drawing
-    _show = plt.show; plt.show = lambda *a, **k: None
-    try:
-        exec(compile("".join(next(c for c in _nbv.read(_NBV, as_version=4).cells
-                                  if "def dose_active" in "".join(c.source)).source),
-                     "pct-active", "exec"), globals())
-    finally:
-        plt.show = _show; plt.close("all")
+# WAS a runtime read of the gitignored mechanism_figure.ipynb: this block exec'd the
+# notebook cell containing `def dose_active` purely to pick up the three constants below
+# as a side effect. Nothing else that cell defines is used here -- `dose_active`,
+# `load_D_active`, `_wake_active`, `_active_per_trial` and `_ensure_fig5v2` are never
+# called, and `_tidy` / `CM` are defined in this file. So the three constants are stated
+# directly, exactly as code/preprocessing/stage_neurons_active_per_trial.py states them,
+# and the notebook read is gone. ACT_DIR follows DISCO_ARTIFACT through config, which the
+# notebook's own copy also did.
+_syv.path.insert(0, f"{MAN}/Disconnection/code")
+import config as _cfg_act
+ACT_DIR   = str(_cfg_act.REVISION_OUT)
+ACT_FILES = ["active_timecourse.parquet", "active_timecourse_click-puff.parquet"]
+ACT_T     = 0.1875      # centre of the last 5 ms bin before 195 ms -> "active by 190 ms"
 
 MEASURES = [("cum",      "cumulative, raw",          "Δ neurons active (%)"),
             ("cum_ch",   "cumulative − own chance", "Δ neurons active (%)"),
