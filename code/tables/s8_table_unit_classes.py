@@ -62,6 +62,11 @@ TABLES_DIR.mkdir(parents=True, exist_ok=True)
 IN_SUFFIX = "_slope"     # matches OUT_SUFFIX in 8_unit_classes_glmm.R
 OUT_SUFFIX = "_slope"
 OUT_PATH = TABLES_DIR / f"table_s8_popclass_glmm{OUT_SUFFIX}.docx"
+# CSV sibling (added 2026-11-20). This table is a COMPOSITE: panels a-g are seven
+# different dataframes built from five R outputs, which is why it had no .csv while
+# every other table producer emits one. The sibling is the union of those panels with
+# a leading `panel` column, so a reader can diff the release against the DOCX.
+CSV_OUT  = TABLES_DIR / f"table_s8_popclass_glmm{OUT_SUFFIX}.csv"
 
 # Never silently clobber the output DOCX on a re-run.
 OVERWRITE_OUTPUT = True   # 2026-11-12: was False, which silently wrote a
@@ -457,6 +462,8 @@ def main():
 
     common_left = {"Population class"}
 
+    _panels = []   # (letter, dataframe) in the order they are written to the DOCX
+
     # Random-effects description used across footnotes (the ACTUAL fitted model).
     RE_PRIMARY = ("(1|neuron_uid) + (1|subject) + (1 + state | sep_stim), "
                   "sep_stim = probe \u00d7 stimulus")
@@ -470,6 +477,7 @@ def main():
     # S7a
     if contrasts is not None:
         s7a = build_s7a(contrasts)
+        _panels.append(("a", s7a))
         add_table_section(
             doc, s7a,
             title_bold="Table S8a. ",
@@ -502,6 +510,7 @@ def main():
     # S7b
     if emmeans is not None:
         s7b = build_s7b(emmeans)
+        _panels.append(("b", s7b))
         add_table_section(
             doc, s7b,
             title_bold="Table S8b. ",
@@ -522,6 +531,7 @@ def main():
     if anova is not None and len(anova) > 0:
         s7c = build_s7c(anova)
         if len(s7c) > 0:
+            _panels.append(("c", s7c))
             add_table_section(
                 doc, s7c,
                 title_bold="Table S8c. ",
@@ -545,6 +555,7 @@ def main():
     if by_stim is not None and len(by_stim) > 0:
         s7d = build_s7d(by_stim)
         if len(s7d) > 0:
+            _panels.append(("d", s7d))
             add_table_section(
                 doc, s7d,
                 title_bold="Table S8d. ",
@@ -569,6 +580,7 @@ def main():
     if contrasts is not None:
         s7e = build_s7e(contrasts)
         if len(s7e) > 0:
+            _panels.append(("e", s7e))
             add_table_section(
                 doc, s7e,
                 title_bold="Table S8e. ",
@@ -594,6 +606,7 @@ def main():
     if conv is not None and len(conv) > 0:
         s7f = build_s7f(conv)
         if len(s7f) > 0:
+            _panels.append(("f", s7f))
             add_table_section(
                 doc, s7f,
                 title_bold="Table S8f. ",
@@ -629,6 +642,7 @@ def main():
     if baseline is not None and len(baseline) > 0:
         s7g = build_s7g(baseline)
         if len(s7g) > 0:
+            _panels.append(("g", s7g))
             add_table_section(
                 doc, s7g,
                 title_bold="Table S8g. ",
@@ -668,6 +682,20 @@ def main():
     portrait_1in(doc)   # journal: 1in margins, portrait
     doc.save(out_path)
     print(f"\nSaved: {out_path}")
+
+    # --- CSV sibling ------------------------------------------------------
+    if _panels:
+        frames = []
+        for letter, df in _panels:
+            d = df.copy()
+            d.insert(0, "panel", f"S8{letter}")
+            frames.append(d)
+        combined = pd.concat(frames, ignore_index=True, sort=False)
+        combined.to_csv(CSV_OUT, index=False)
+        print(f"Saved: {CSV_OUT}  ({len(combined)} rows, panels "
+              f"{'/'.join(l for l, _ in _panels)})")
+    else:
+        print("No panels built - CSV sibling not written.")
 
 
 if __name__ == "__main__":
