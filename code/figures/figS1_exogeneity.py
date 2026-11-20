@@ -75,6 +75,11 @@ def frac_hist(ph, nb=NBIN):
 
 # ── data ─────────────────────────────────────────────────────────────────────────────
 ph_jit = np.load(f"{CACHE}/exo_phase.npz", allow_pickle=True)["allph"]
+# exo_phase.npz (no producer) stores each trial once per recording channel/probe: 42,217
+# entries but 13,456 distinct phases, each repeated 1-6 times (one value 30 times). The
+# legend's n was entries, not stimuli, and exceeded the 20,599 NREM trials that exist.
+# Collapse to one phase per trial; identical values to 1e-9 rad are the same trial.
+ph_jit = np.unique(np.round(ph_jit[np.isfinite(ph_jit)], 9))
 _tr    = np.load(f"{CACHE}/train_phase.npz", allow_pickle=True)
 ph_trn = np.concatenate([_tr[k] for k in _tr.files if k.endswith("_click_ph")])
 
