@@ -1,4 +1,4 @@
-"""Table S15: spontaneous firing of CCG-typed brainstem neurons by state and E/I type.
+"""Table S12: spontaneous firing of CCG-typed brainstem neurons by state and E/I type.
 
 Two panels from one fitted model (code/analysis/17_brainstem_ei_lmm.R):
 
@@ -30,10 +30,10 @@ strongly than a null would: there is not merely no preferential recruitment of
 inhibitory neurons, there is relatively less recruitment than of excitatory neurons.
 
 Input:  <r_stats>/brainstem_ei/brainstem_ei_contrasts.csv
-Output: tables/<artifact>/table_s15_brainstem_ei.{csv,docx}
+Output: tables/<artifact>/table_s12_brainstem_ei.{csv,docx}
 
 Usage:
-  DISCO_ARTIFACT=masked DISCO_COHORT=standard python code/tables/s15_table_brainstem_ei.py
+  DISCO_ARTIFACT=masked DISCO_COHORT=standard python code/tables/s12_table_brainstem_ei.py
 """
 
 import sys
@@ -50,8 +50,8 @@ import config as _cfg  # noqa: E402
 
 SRC = Path(_cfg.R_STATS) / "brainstem_ei" / "brainstem_ei_contrasts.csv"
 TAB_DIR = Path(_cfg.TAB_DIR)
-CSV_OUT = TAB_DIR / "table_s15_brainstem_ei.csv"
-DOCX_OUT = TAB_DIR / "table_s15_brainstem_ei.docx"
+CSV_OUT = TAB_DIR / "table_s12_brainstem_ei.csv"
+DOCX_OUT = TAB_DIR / "table_s12_brainstem_ei.docx"
 
 LABEL = {"R vs W | excitatory": "REM vs wake, excitatory",
          "R vs W | inhibitory": "REM vs wake, inhibitory",
@@ -72,28 +72,43 @@ def _fmt_q(q):
     return "<0.001" if q < 0.001 else f"{q:.3f}"
 
 
+import sys as _sh; _sh.path.insert(0, str(Path(__file__).resolve().parent))
+from _hairline import hairline
+import sys as _sp, pathlib as _pp
+_sp.path.insert(0, str(_pp.Path(__file__).resolve().parent))
+from _page import portrait_1in
+
+
+
 def _ci(r):
     return f"[{r.ci_lo:+.2f}, {r.ci_hi:+.2f}]"
 
 
 def _grid(doc, header, rows, widths=None):
     t = doc.add_table(rows=1, cols=len(header))
-    t.style = "Table Grid"
     for i, h in enumerate(header):
         c = t.rows[0].cells[i]
         c.text = ""
         run = c.paragraphs[0].add_run(h)
         run.bold = True
-        run.font.size = Pt(8.5)
+        run.font.size = Pt(8)
     for row in rows:
         cells = t.add_row().cells
         for i, v in enumerate(row):
             cells[i].text = ""
             run = cells[i].paragraphs[0].add_run(str(v))
-            run.font.size = Pt(8.5)
+            run.font.size = Pt(8)
             if i:
                 cells[i].paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    return t
+    return hairline(t)
+
+
+def _hdr(par):
+    """House style for a panel header: bold + italic 9 pt, matching every other table."""
+    for r in par.runs:
+        r.bold = True; r.italic = True; r.font.size = Pt(9)
+    par.paragraph_format.space_before = Pt(8)
+    par.paragraph_format.space_after = Pt(2)
 
 
 def main():
@@ -118,64 +133,63 @@ def main():
         s.left_margin = s.right_margin = Pt(40)
 
     p = doc.add_paragraph()
-    r = p.add_run("Table S15. Spontaneous firing rate of cross-correlogram-typed brainstem "
-                  "neurons across vigilance states, by excitatory/inhibitory type "
-                  "(linear mixed models, Benjamini-Hochberg FDR-corrected within contrast type).")
+    r = p.add_run("Table S12. ")
     r.bold = True
-    r.font.size = Pt(9.5)
+    r.font.size = Pt(10)
+    p.add_run("Spontaneous firing rate of cross-correlogram-typed brainstem "
+              "neurons across vigilance states, by excitatory/inhibitory type "
+              "(linear mixed models, Benjamini–Hochberg FDR-corrected within contrast type)."
+              ).font.size = Pt(10)
 
     ex = pooled.iloc[0]
-    doc.add_paragraph().add_run(
+    # Held back and emitted with the footnote AFTER the panels -- Science style puts the
+    # note under the table, and the house style is ONE consolidated note, not two.
+    _METHOD = (
         f"log2(firing rate) ~ state x type + ({ex.re_struct.replace('|', ' | ')}). "
         f"Excitatory is the reference type and wake the reference state, so a positive "
         f"interaction means inhibitory neurons change more positively than excitatory "
         f"neurons. Estimates are log2 fold changes; 1 unit = a doubling. "
         f"n = {int(ex.n_exc)} excitatory and {int(ex.n_inh)} inhibitory neurons from "
-        f"{int(ex.n_subjects)} animals. Cohort {ex.cohort}, artifact {ex.artifact}."
-    ).font.size = Pt(8.5)
+        f"{int(ex.n_subjects)} animals. Cohort {ex.cohort}, artifact {ex.artifact}. ")
 
     doc.add_paragraph().add_run(
-        "A. Pooled across brainstem nuclei (neurons above 0.05 Hz in every state)").bold = True
+        "A. Pooled across brainstem nuclei (neurons above 0.05 Hz in every state)")
+    _hdr(doc.paragraphs[-1])
     _grid(doc,
           ["Contrast", "log2 fold", "95% CI", "SE", "t", "df", "q", ""],
           [[LABEL.get(r.contrast, r.contrast), f"{r.log2_fold:+.3f}", _ci(r),
             f"{r.se:.3f}", f"{r.t:+.2f}", f"{r.df:.0f}", _fmt_q(r.q_fdr), r.stars]
            for r in pooled.itertuples()])
 
-    if floored is not None:
-        doc.add_paragraph()
-        doc.add_paragraph().add_run(
-            "B. The same fit including neurons that fall below 0.01 Hz (not quotable as "
-            "rates; shown because the floor reverses the sign)").bold = True
-        _grid(doc, ["Contrast", "log2 fold", "95% CI", "SE", "t", "df", "q", ""],
-              [[LABEL.get(r.contrast, r.contrast), f"{r.log2_fold:+.3f}", _ci(r),
-                f"{r.se:.3f}", f"{r.t:+.2f}", f"{r.df:.0f}", _fmt_q(r.q_fdr), r.stars]
-               for r in floored.itertuples()])
-
+    # The floored fit ("pooled") is NOT drawn. It existed only to show that the 0.01 Hz
+    # floor rather than the data sets the sign, which is an argument about our own method,
+    # not a result -- and a panel a reader is told not to quote is a panel that should not
+    # be in the table. It stays in the CSV, where the audit trail belongs.
     doc.add_paragraph()
     doc.add_paragraph().add_run(
-        "C. Per nucleus: REM vs wake, inhibitory vs excitatory (interaction)").bold = True
+        "B. Per nucleus: REM vs wake, inhibitory vs excitatory (interaction)")
+    _hdr(doc.paragraphs[-1])
     _grid(doc,
           ["Nucleus", "n exc", "n inh", "log2 fold", "95% CI", "t", "q", ""],
           [[r.region, int(r.n_exc), int(r.n_inh), f"{r.log2_fold:+.3f}", _ci(r),
             f"{r.t:+.2f}", _fmt_q(r.q_fdr), r.stars] for r in nuc.itertuples()])
 
     foot = doc.add_paragraph()
-    foot.add_run(
+    foot.paragraph_format.space_before = Pt(8)
+    _fr = foot.add_run(
+        _METHOD +
         "*, q < 0.05; **, q < 0.01; ***, q < 0.001; n.s., not significant. "
-        "Panel B is reported only to show that the 0.01 Hz floor, not the data, sets the "
-        "sign there: 13% of excitatory neurons fall below it in REM against 0.8% of "
-        "inhibitory neurons, so that fit counts silencing rather than measuring rate. "
-        "FDR is applied within contrast type (marginal, interaction, level) across all "
-        "scopes, because the interaction family is the one the text's claim rests on. "
-        "Nuclei with fewer than 8 neurons of either type were not fitted. "
-        "Ambiguous CCG calls are excluded from the contrast and are not a middle category. "
-        "Because a cross-correlogram trough is bounded below by the coincidence density "
-        "while a peak is not, inhibitory labels are censored at low firing rates and only "
-        "a minority of brainstem neurons are typable at all; these results therefore "
-        "describe typable neurons and are not a random sample of the brainstem."
-    ).font.size = Pt(7.5)
+        "Rates are measured on neurons detectable in every state; 13% of excitatory "
+        "neurons fall below 0.01 Hz in REM against 0.8% of inhibitory neurons, and those "
+        "are counted as silencing rather than entered as a rate. "
+        "FDR within contrast type (marginal, interaction, level). Nuclei with fewer "
+        "than 8 neurons of either type were not fitted; ambiguous CCG calls are "
+        "excluded. Inhibitory labels are censored at low firing rates, so these "
+        "results describe CCG-typable neurons rather than a random sample of the "
+        "brainstem.")
+    _fr.italic = True; _fr.font.size = Pt(7.5)
 
+    portrait_1in(doc)   # journal: 1in margins, portrait
     doc.save(DOCX_OUT)
     print(f"wrote {CSV_OUT}")
     print(f"wrote {DOCX_OUT}")

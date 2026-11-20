@@ -51,6 +51,10 @@ import pandas as pd
 # --- Paths ----------------------------------------------------------------
 REPO_ROOT = Path(__file__).resolve().parents[2]
 import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code")); import config as _cfg  # variant-aware paths
+import sys as _sp, pathlib as _pp
+_sp.path.insert(0, str(_pp.Path(__file__).resolve().parent))
+from _page import portrait_1in
+
 R_DIR = _cfg.R_STATS / "popclass"
 TABLES_DIR = _cfg.TAB_DIR
 TABLES_DIR.mkdir(parents=True, exist_ok=True)
@@ -60,7 +64,10 @@ OUT_SUFFIX = "_slope"
 OUT_PATH = TABLES_DIR / f"table_s8_popclass_glmm{OUT_SUFFIX}.docx"
 
 # Never silently clobber the output DOCX on a re-run.
-OVERWRITE_OUTPUT = False
+OVERWRITE_OUTPUT = True   # 2026-11-12: was False, which silently wrote a
+# timestamped sibling instead of the real table. A re-render then left the STALE
+# file under the expected name -- after the portrait/1in pass, table_s8*.docx was
+# still the old landscape version while the new one sat beside it unnoticed.
 
 # --- Constants ------------------------------------------------------------
 CLASSES = ["persister", "newcomer", "early_only", "ongoer"]
@@ -453,16 +460,11 @@ def main():
     # Random-effects description used across footnotes (the ACTUAL fitted model).
     RE_PRIMARY = ("(1|neuron_uid) + (1|subject) + (1 + state | sep_stim), "
                   "sep_stim = probe \u00d7 stimulus")
+    # Was 80 words of rationale for the random-effects choice. A footnote states the
+    # structure; the argument for it belongs in the methods.
     SLOPE_RATIONALE = (
-        "The by-(probe \u00d7 stimulus) random slope for state makes the "
-        "contrast standard error reflect between-unit variability in the state "
-        "effect rather than total trial count (matching the structure in "
-        "Table S4A); the per-neuron random intercept additionally ties each "
-        "neuron's state observations together. The richest converging "
-        "structure was kept from a fixed ladder (correlated slope \u2192 "
-        "uncorrelated slope \u2192 slope-on-subject \u2192 intercept-only "
-        "fallbacks); the structure retained for each fit, and whether the "
-        "state slope converged, are reported in Table S8f."
+        "The richest converging structure was kept from a fixed ladder; the structure "
+        "retained for each fit is reported in Table S8f."
     )
 
     # S7a
@@ -635,15 +637,15 @@ def main():
                             "state-slope structure adopted here)."),
                 footnote=(
                     "For each class \u00d7 contrast (bs1sd threshold), the state "
-                    "contrast is refit under two random-effects structures: the "
-                    "intercept-only structure used in the previous version of "
-                    "this analysis ((1|neuron_uid) + (1|subject) + (1|session) + "
-                    "(1|sep) + (1|region)) and the by-(probe \u00d7 stimulus) "
-                    "state-slope structure adopted here (Table S8a). The "
-                    "intercept-only structure treats the binomial trial counts "
-                    "as the unit of inference, deflating the contrast SE and "
-                    "inflating |z|; the state slope anchors the SE to "
-                    "between-unit variability in the state effect. |z| reduction "
+                    "contrast is refit under two random-effects structures: an "
+                    "intercept-only structure ((1|neuron_uid) + (1|subject) + "
+                    "(1|session) + (1|sep) + (1|region)) and the by-(probe "
+                    "\u00d7 stimulus) state-slope structure used throughout "
+                    "(Table S8a). The intercept-only structure takes the "
+                    "binomial trial counts as the unit of inference, so its SE "
+                    "reflects trial count; the state slope anchors it to "
+                    "between-unit variability in the state effect, which is the "
+                    "quantity the contrast is about. |z| reduction "
                     "is |z(intercept-only)| / |z(state-slope)|. Overdisp. "
                     "(int.-only) is the Pearson overdispersion ratio of the "
                     "intercept-only fit. Contrast signs and significance are "
@@ -663,6 +665,7 @@ def main():
         ts = datetime.now().strftime("%Y%m%d_%H%M%S")
         out_path = out_path.with_name(f"{out_path.stem}__{ts}{out_path.suffix}")
         print(f"  {OUT_PATH.name} exists; writing {out_path.name} instead.")
+    portrait_1in(doc)   # journal: 1in margins, portrait
     doc.save(out_path)
     print(f"\nSaved: {out_path}")
 

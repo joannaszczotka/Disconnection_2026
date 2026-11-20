@@ -30,6 +30,10 @@ import pandas as pd
 # Paths
 REPO_ROOT = Path(__file__).resolve().parents[2]
 import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code")); import config as _cfg  # variant-aware paths
+import sys as _sp, pathlib as _pp
+_sp.path.insert(0, str(_pp.Path(__file__).resolve().parent))
+from _page import portrait_1in
+
 R_DIR = _cfg.R_STATS / "baseline"
 TABLES_DIR = _cfg.TAB_DIR
 TABLES_DIR.mkdir(parents=True, exist_ok=True)
@@ -40,7 +44,7 @@ STIMS = ["flash", "click", "puff", "all"]
 STATE_LABELS = {"W": "Wake", "N": "NREM", "R": "REM"}
 STIM_LABELS = {
     "flash": "Flash", "click": "Click",
-    "puff": "Puff", "all": "All modalities",
+    "puff": "Puff", "all": "All",
 }
 
 # Flag symbols
@@ -293,41 +297,25 @@ def save_docx(table, meta, out_path):
     n_floor = meta.get("n_floor", 0)
     n_subj_only = meta.get("n_subj_only", 0)
     footnote = (
-        "One linear mixed-effects model was fit per anatomical group "
-        "(Cortex, Thalamus, Basal ganglia, Hippocampus, Brainstem, "
-        "Cerebellum) within each state \u00d7 stimulus condition: "
+        "Linear mixed model per anatomical group within each state \u00d7 stimulus: "
         "log\u2082(FR) ~ is_responder + (1 | region) + (1 | subject), REML "
-        "estimation with bobyqa optimizer (lme4); Satterthwaite degrees of "
-        "freedom (lmerTest). Each unit of analysis is one neuron's mean "
-        "pre-stimulus firing rate, computed over the 1-s window before each "
-        "trial onset and averaged across all trials of that "
-        "state \u00d7 stimulus condition for that neuron (one observation "
-        "per neuron). Firing rates were floored at 0.01 Hz prior to log\u2082 "
-        "transformation; descriptive mean firing rates are reported on the "
-        "original Hz scale. The by-region random intercept accounts for "
-        "systematic baseline differences between regions within an anatomical "
-        "group (e.g., V1 vs RSP within Cortex). When an anatomical group "
-        "contained only a single region, the model reduced to (1 | subject); "
-        f"these rows are marked '{FLAG_SUBJ}' in the Flags column "
-        f"(n = {n_subj_only} row(s)). The Benjamini\u2013Hochberg FDR "
-        "correction was applied across anatomical groups within each "
-        "state \u00d7 stimulus condition (the FDR family is the set of "
-        "anatomical-group tests within one state \u00d7 stimulus). log\u2082 "
-        "fold is the contrast estimate on the log\u2082 firing-rate scale "
-        "(responders minus non-responders); exp\u2082(log\u2082 fold) gives "
-        "the multiplicative fold change. Rows where either group's mean "
-        "baseline firing rate is \u22640.05 Hz are flagged "
-        f"'{FLAG_FLOOR}' (n = {n_floor} row(s)); for these the log\u2082 "
-        "transform amplifies sampling noise and effect sizes should be "
-        "interpreted with caution. The full table including n (regions), "
-        "\u0394 (Hz), and Satterthwaite df is in the accompanying CSV. "
-        "P, uncorrected Wald test. q, Benjamini\u2013Hochberg FDR-corrected "
-        "P. *, q < 0.05; **, q < 0.01; ***, q < 0.001."
+        "(lme4/lmerTest, bobyqa), Satterthwaite df. One observation per neuron: its "
+        "mean pre-stimulus rate over the 1-s pre-trial window, averaged across that "
+        "condition's trials and floored at 0.01 Hz before transformation; descriptive "
+        "means are on the Hz scale. Where a group held a single region the model "
+        f"reduces to (1 | subject), flagged \u2018\u2021\u2019 (n = {n_subj_only}). "
+        "log\u2082 fold, responders minus non-responders on the log\u2082 scale. "
+        "q, Benjamini\u2013Hochberg across anatomical groups within each state "
+        "\u00d7 stimulus. "
+        f"\u2018\u2020\u2019 marks rows where either group's mean is \u2264 0.05 Hz "
+        f"(n = {n_floor}). P, uncorrected Wald. "
+        "*, q < 0.05; **, q < 0.01; ***, q < 0.001."
     )
     r = fn.add_run(footnote)
     r.font.size = Pt(7.5)
     r.italic = True
 
+    portrait_1in(doc)   # journal: 1in margins, portrait
     doc.save(out_path)
 
 

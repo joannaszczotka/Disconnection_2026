@@ -26,6 +26,10 @@ import pandas as pd
 # --- Paths ----------------------------------------------------------------
 REPO_ROOT = Path(__file__).resolve().parents[2]
 import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code")); import config as _cfg  # variant-aware paths
+import sys as _sp, pathlib as _pp
+_sp.path.insert(0, str(_pp.Path(__file__).resolve().parent))
+from _page import portrait_1in
+
 R_DIR = _cfg.R_STATS / "cosine"
 TABLES_DIR = _cfg.TAB_DIR
 TABLES_DIR.mkdir(parents=True, exist_ok=True)
@@ -384,38 +388,27 @@ def main():
     fn = doc.add_paragraph()
     fn.paragraph_format.space_before = Pt(8)
     fr = fn.add_run(
-        "Linear mixed model: metric ~ state + (1|subject) + (1|session) + (1|sep) "
-        "+ (1|region) + (1|sep:region), where sep denotes a unique probe-session "
-        "combination. The (1|sep:region) interaction term absorbs the dependence "
-        "from the same neuron population contributing to multiple stimulus \u00d7 "
-        "state cells within a given probe \u00d7 region. "
-        "Panel A: Model 1b dependent variable is peak cosine similarity to the "
-        "wake-evoked stimulus-specific template (connectedness measure); Model 2 "
-        "dependent variable is time to half-peak of within-state cosine similarity, "
-        "in ms (ensemble persistence measure). "
-        "Panel B reports pairwise state contrasts adjusted with Benjamini\u2013"
-        "Hochberg FDR correction. "
-        "Panels C\u2013D test the double dissociation between connectedness and "
-        "persistence: Model 4 fits both metrics jointly after z-scoring within "
-        "metric, with state \u00d7 metric interaction. Panel C is the Type III "
-        "ANOVA on this interaction model; Panel D reports the interaction "
-        "contrasts. "
-        "Panel E provides a subject-level robustness check by averaging each "
-        "metric within subject across all probes, regions, and stimuli, then "
-        "applying paired Wilcoxon signed-rank tests. "
-        "Panel F reports pairwise state contrasts on peak cosine similarity to "
-        "the wake template, fit independently within each cortical region using a "
-        "reduced LMM (peak_cos ~ state + (1|subject)) due to within-region sample "
-        "size constraints; P-values are BH-FDR-corrected across cortical regions "
-        "within each state contrast. "
-        "EMM, estimated marginal mean. CI, 95% confidence interval. "
-        "df\u2081, numerator df. df\u2082, Satterthwaite denominator df. "
+        "Linear mixed model: metric ~ state + (1|subject) + (1|session) + (1|sep) + "
+        "(1|region) + (1|sep:region), where sep is a unique probe-session combination "
+        "and the interaction absorbs the same neuron population contributing to several "
+        "stimulus \u00d7 state cells. Panel A: Model 1b is peak cosine similarity to "
+        "the wake-evoked stimulus-specific template; Model 2 is time to half-peak of "
+        "within-state cosine similarity (ms). Panel B, pairwise state contrasts, "
+        "BH-FDR. Panels C\u2013D test the connectedness \u00d7 persistence "
+        "dissociation: Model 4 fits both metrics jointly, z-scored within metric, with "
+        "a state \u00d7 metric interaction; C is the Type III ANOVA, D the interaction "
+        "contrasts. Panel E averages each metric within subject and applies paired "
+        "Wilcoxon signed-rank tests. Panel F fits peak cosine within each cortical "
+        "region (peak_cos ~ state + (1|subject)), BH-FDR across regions within each "
+        "contrast. EMM, estimated marginal mean. CI, 95% confidence interval. "
+        "df\u2081, numerator df; df\u2082, Satterthwaite denominator df. "
         "W, Wake; N, NREM; R, REM. "
         "*, P < 0.05; **, P < 0.01; ***, P < 0.001; n.s., not significant."
     )
     fr.font.size = Pt(7.5)
     fr.italic = True
 
+    portrait_1in(doc)   # journal: 1in margins, portrait
     doc.save(OUT_PATH)
     print(f"\nSaved: {OUT_PATH}")
 

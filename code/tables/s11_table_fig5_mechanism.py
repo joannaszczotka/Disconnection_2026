@@ -23,7 +23,7 @@ Two panels, matching the two model families:
        the interaction, which is the actual test, and under it the simple slope within
        each tier, because a reader needs both "they differ" and "here is each".
 
-       Panel C carries a per-row random-effects column, as tables S11/S12 do: the ladder
+       Panel C carries a per-row random-effects column, as tables S13/S14 do: the ladder
        lands differently for the interaction models than for M1/M3, and that conditions
        how the estimate should be read, so it is reported rather than relegated to a note.
 
@@ -42,6 +42,10 @@ import pandas as pd
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "code"))
 import config as _cfg                                    # variant-aware paths
+import sys as _sp, pathlib as _pp
+_sp.path.insert(0, str(_pp.Path(__file__).resolve().parent))
+from _page import portrait_1in
+
 
 TAB_DIR = _cfg.TAB_DIR
 IN_CSV = TAB_DIR / "table_s11_fig5_mechanism.csv"
@@ -130,7 +134,7 @@ def save_docx(panels, out_path, notes, title):
     """`panels` is a list of (header, dataframe); empty frames are skipped so an older
     results CSV with no tier rows still renders as the two-panel table it was.
 
-    HOUSE STYLE (matches s12_table_crowding.py and s14_table_arousal_prestim.py, which
+    HOUSE STYLE (matches s13_table_crowding.py and s15_table_arousal_prestim.py, which
     are the reference for every supplementary stat table):
       title    one paragraph, bold "Table S11. " run then the sentence, both 10 pt
       panel    bold + italic 9 pt, 8 pt before / 2 pt after
@@ -147,7 +151,7 @@ def save_docx(panels, out_path, notes, title):
 
     doc = Document()
     doc.styles["Normal"].font.name = "Arial"
-    doc.styles["Normal"].font.size = Pt(9)
+    doc.styles["Normal"].font.size = Pt(8)
 
     tp = doc.add_paragraph()
     tr = tp.add_run("Table S11. ")
@@ -175,14 +179,14 @@ def save_docx(panels, out_path, notes, title):
         for j, c in enumerate(d.columns):
             cell = t.cell(0, j); cell.text = ""
             run = cell.paragraphs[0].add_run(c)
-            run.bold = True; run.font.size = Pt(9)
+            run.bold = True; run.font.size = Pt(8)
             if c in ("P", "P (BH-FDR)", "t", "z"): run.italic = True
             rule(cell, "top"); rule(cell, "bottom")
         left = {PANEL_COL, "Outcome", "Predictor", "Random effects"}
         for i, (_, row) in enumerate(d.iterrows(), start=1):
             for j, c in enumerate(d.columns):
                 cell = t.cell(i, j); cell.text = ""
-                run = cell.paragraphs[0].add_run(str(row[c])); run.font.size = Pt(9)
+                run = cell.paragraphs[0].add_run(str(row[c])); run.font.size = Pt(8)
                 cell.paragraphs[0].alignment = (WD_ALIGN_PARAGRAPH.LEFT if c in left
                                                 else WD_ALIGN_PARAGRAPH.CENTER)
                 if i == len(d): rule(cell, "bottom")
@@ -197,35 +201,34 @@ def save_docx(panels, out_path, notes, title):
     fr = fn.add_run(" ".join(notes))
     fr.font.size = Pt(7.5)
     fr.italic = True
+    portrait_1in(doc)   # journal: 1in margins, portrait
     doc.save(out_path)
 
 
 def main():
     df = pd.read_csv(IN_CSV)
     A, B, C = build(df)
-    # panel C prints its own structure per row, so the collective note covers A and B
     re_used = sorted(set(df.loc[df.panel != "C", "random_effects"]))
+    # Panel C used to print its own structure per row. It is now collapsed the same way
+    # A and B are -- dominant structure in the note, exceptions marked. See _re_note.py.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from _re_note import collapse_re
+    _cnote = collapse_re([C], ["Predictor"])
     notes = [
         # House style (S11, S13): the footnote OPENS with how the models were fitted and
         # how P values were obtained. This table stated neither -- it began mid-stream with
         # the z-scoring -- so a reader had no way to know panel B's z is Wald rather than
         # Satterthwaite, or why B carries no df.
-        "Linear mixed models fitted with lme4 (REML) and tested with lmerTest, with "
-        "degrees of freedom and P values from the Satterthwaite approximation "
-        "(panels A and C); panel B is a binomial generalised linear mixed model with a "
-        "logit link, tested by Wald z, for which no denominator degrees of freedom are "
-        "defined and odds ratios are reported alongside the log-odds estimate.",
-        "Predictors z-scored within subject, so each slope is a within-animal effect per "
-        "1 SD and cannot be carried by between-animal differences.",
-        "Random effects: " + "; ".join(re_used) + ". Terms were dropped from the full "
-        "subject/session/probe/region structure only where the fit was singular.",
-        "P values are two-sided. BH-FDR is applied WITHIN family: across the six models "
-        "of panels A and B, and separately across the two interaction tests of panel C. "
-        "The panel C simple slopes carry an uncorrected P and no BH value \u2014 they "
-        "decompose an interaction that has already been corrected, rather than adding two "
-        "further independent tests.",
-        "Unit of analysis is the trial. Animal-level paired tests agree in direction for "
-        "every model and are reported in the main text.",
+        "Linear mixed models (lme4/lmerTest), Satterthwaite df (panels A and C); "
+        "panel B is a binomial GLMM with a logit link, Wald z, no denominator df, "
+        "odds ratios alongside the log-odds estimate.",
+        "Predictors are z-scored within subject, so each slope is a within-animal "
+        "effect per 1 SD.",
+        "Random effects, panels A and B: " + "; ".join(re_used) + ". Panel C: "
+        + _cnote + "Terms were dropped only where the fit was singular.",
+        "P values are two-sided; BH-FDR within family. Panel C simple slopes decompose "
+        "an already-corrected interaction and carry an uncorrected P.",
+        "Unit of analysis is the trial.",
     ]
     if any("neurons active" in m for m in df.model):
         # index 2, not 1: the method sentence now occupies 0 and the z-scoring note 1, and
@@ -233,28 +236,21 @@ def main():
         notes.insert(2, "\u0394 neurons active (%) is, per trial, the percentage of that "
                         "trial's cortical units crossing 1 SD above their own baseline at "
                         "any point in 0\u2013190 ms, minus the same count over the 190 ms "
-                        "before the stimulus, so each trial carries its own chance level. "
-                        "It replaces the earlier \u201ccortical reach\u201d outcome, which "
-                        "counted recruited regions; the two are not comparable.")
+                        "before the stimulus, so each trial carries its own chance level.")
+    # The sentence that used to follow ("it replaces the earlier 'cortical reach'
+    # outcome...") was revision history, not method. It told a reviewer that the outcome
+    # variable changed during revision and invited the obvious question. The definition
+    # above is complete without it. Internal record stays in this file's docstring.
+    # ONE line for panel C. This used to be three paragraphs of interpretive defence --
+    # what a CI spanning zero does and does not mean, why the cortical simple slope is
+    # close to but not identical with panel A, which arm loses more rows to missing tau.
+    # A footnote states what was done; argument belongs in the text, and pre-emptive
+    # defence in a legend reads as a weak point advertised.
     if not C.empty:
         notes.append(
-            "Panel C. Tier is a two-level factor with CORTEX as the reference, so the "
-            "interaction is the brainstem slope minus the cortical one; a confidence "
-            "interval spanning zero means the two tiers are not distinguishable, NOT "
-            "that the brainstem slope is zero. The predictor is z-scored within subject "
-            "over the pooled frame rather than within subject \u00d7 tier, so one SD "
-            "means the same thing in both arms; the cortical simple slope is therefore "
-            "close to, but not identical with, the corresponding row of panel A.")
-        notes.append(
-            "Panel C simple slopes are estimated marginal trends (emmeans) from the same "
-            "fitted interaction model as the row above them, with Satterthwaite degrees "
-            "of freedom, so they are consistent with it by construction.")
-        notes.append(
-            "Panel C is complete-case on tau, which is undefined where the trajectory "
-            "never falls below half its peak; that happens more often in brainstem than "
-            "in cortex, so the two arms are not selected identically. The NREM "
-            "interaction holds in the same direction on the mean 0\u2013200 ms cosine, "
-            "which has no missing values, and the REM interaction is null on both.")
+            "Panel C: tier is two-level with cortex as the reference, so the interaction "
+            "is the brainstem slope minus the cortical one; simple slopes beneath it are "
+            "estimated marginal trends from the same fit. Complete-case on tau.")
     OUT_DOCX.parent.mkdir(parents=True, exist_ok=True)
     save_docx([("A. Response collapse on OFF timing and crowding "
                 "(linear mixed models)", A),

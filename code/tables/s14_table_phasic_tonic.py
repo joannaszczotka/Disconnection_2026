@@ -1,5 +1,5 @@
 """
-Table S13: Phasic versus tonic REM (Fig S27).
+Table S14: Phasic versus tonic REM (Fig S27).
 
 Reads the mixed-model contrasts written by 13_phasic_tonic_lmm.R and formats them
 into a publication-ready supplementary table (CSV + DOCX). Two panels, matching the
@@ -25,8 +25,8 @@ Inputs:
         (from code/analysis/13_phasic_tonic_lmm.R)
 
 Outputs:
-    tables/<artifact>/table_s13_phasic_tonic.csv
-    tables/<artifact>/table_s13_phasic_tonic.docx
+    tables/<artifact>/table_s14_phasic_tonic.csv
+    tables/<artifact>/table_s14_phasic_tonic.docx
 
 Run after 13_phasic_tonic_lmm.R has produced the contrasts CSV.
 """
@@ -38,14 +38,18 @@ import pandas as pd
 # ─── Paths ────────────────────────────────────────────────────────────────
 REPO_ROOT = Path(__file__).resolve().parents[2]
 import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code")); import config as _cfg  # variant-aware paths
+import sys as _sp, pathlib as _pp
+_sp.path.insert(0, str(_pp.Path(__file__).resolve().parent))
+from _page import portrait_1in
+
 R_DIR = _cfg.R_STATS / "phasic_tonic"
 TAB_DIR = _cfg.TAB_DIR
 
-TABLE_NUM = "S12"
+TABLE_NUM = "S14"
 
 IN_CSV = R_DIR / "phasic_tonic_contrasts.csv"
-OUT_CSV = TAB_DIR / "table_s13_phasic_tonic.csv"
-OUT_DOCX = TAB_DIR / "table_s13_phasic_tonic.docx"
+OUT_CSV = TAB_DIR / "table_s14_phasic_tonic.csv"
+OUT_DOCX = TAB_DIR / "table_s14_phasic_tonic.docx"
 
 # Columns the R script writes. Absent ones are a hard error: a silently missing
 # re_struct or q_fdr would turn into a blank column rather than a failed run.
@@ -416,68 +420,35 @@ def save_docx(panel_a, panel_b, meta, out_path):
     fn.paragraph_format.space_before = Pt(6)
 
     contrast_disp = meta["contrast"].replace("-", "−")   # 'phasic - tonic'
+    # SCIENCE STYLE. A table footnote says what was fitted, how P was obtained and
+    # corrected, what the non-obvious columns mean, and what the symbols mean. It does
+    # not argue for the choices -- the ladder narration, the "fit at the grain the
+    # comparison occurs at" rationale and the per-panel justifications were 250 words of
+    # that and are gone. Anything a reader must have to READ the table stays.
+    _a = meta.get("auroc_n")
+    _aur_txt = ("" if not _a else
+                f" ({_a[0]:,} rows, {_a[1]:,} neurons, {_a[2]} subjects)")
     parts = [
-        "Linear mixed models fit at the grain the comparison occurs at — neuron "
-        "× labelled REM trial — with subject and neuron as random effects: "
-        "outcome ~ rem_class + (rem_class | subject) + (1 | neuron_uid), tonic as the "
-        "reference level. Every contrast is "
-        f"{contrast_disp}, so a POSITIVE estimate means "
-        "the outcome is HIGHER in phasic REM."
-    ]
-
-    parts.append(
-        "The random-effects structure was chosen per model by a ladder, keeping the "
-        "richest structure that converged without a singular fit: "
-        "(rem_class | subject) + (1 | neuron_uid), then (1 | subject) + "
-        "(1 | neuron_uid), then (1 | neuron_uid). The 'Random effects' column reports "
-        "the structure actually fitted for that row."
-    )
-
-    parts.append(
-        "Panel A: dependent variable is log₂ of the pre-stimulus firing rate, so "
-        "the estimate is a log₂ ratio and 'Fold change' is 2^estimate, the "
-        "phasic-to-tonic ratio of pre-stimulus rate. The pooled pre-stimulus row of "
-        "panel B is fitted on the same dependent variable and carries a fold change "
-        "for the same reason; the other panel B outcomes are on their own scales and "
-        "show an em dash there. "
-        f"P (FDR) is the Benjamini–Hochberg-corrected P across the "
-        f"{meta['n_families']} anatomical families, which form one hypothesis family."
-    )
-
-    aur = meta["auroc_n"]
-    aur_str = (f" ({aur[0]:,} rows, {aur[1]:,} neurons, {aur[2]} subjects)"
-               if aur else "")
-    parts.append(
-        "Panel B: each pooled outcome is a single pre-specified comparison and is "
-        "reported uncorrected, so P (FDR) equals the model P for these rows; the "
-        "Benjamini–Hochberg correction is taken only within the panel-A family. "
-        "Ongoer fraction is a binomial GLMM fit by Laplace approximation, so its "
-        "statistic is a Wald z and it has no Satterthwaite denominator df (shown as "
-        "an em dash); all other rows report Satterthwaite df and t. Single-neuron "
-        "AUROC is computed on the firing-rate-matched subset" + aur_str +
-        ", in which each neuron contributes one AUROC per sub-state at matched trial "
-        "counts — hence its much smaller n."
-    )
-
-    n_nf = meta["n_not_fitted"]
-    parts.append(
-        f"{n_nf} row(s) could not be fitted and are shown with the reason in the "
-        "'Random effects' column and em dashes for every statistic."
-        if n_nf else
-        "Every row in the source table was fitted; no row is marked not fitted."
-    )
-
-    parts.append(
-        "n is reported as neuron × trial rows, distinct neurons, and subjects. "
+        "Linear mixed models (lme4/lmerTest), Satterthwaite df: "
+        "outcome ~ rem_class + (rem_class | subject) + (1 | neuron_uid), tonic the "
+        "reference. " + meta.get("re_note", "") +
+        f"Contrasts are {contrast_disp}, so a positive estimate is higher in phasic REM.",
+        "Panel A: log\u2082 pre-stimulus firing rate; Fold change is 2^estimate. "
+        "P (FDR), Benjamini\u2013Hochberg across the "
+        f"{meta['n_families']} anatomical families.",
+        "Panel B: pre-specified comparisons, reported uncorrected. Ongoer fraction is a "
+        "binomial GLMM (Wald z, no denominator df). Single-neuron AUROC uses the "
+        "firing-rate-matched subset" + _aur_txt + ".",
+        "n, neuron \u00d7 trial rows, distinct neurons, and subjects. "
         "*, P < 0.05; **, P < 0.01; ***, P < 0.001; n.s., not significant; "
-        "em dash, not applicable or not estimated."
-    )
-
+        "\u2014, not applicable.",
+    ]
     r = fn.add_run(" ".join(parts))
     r.font.size = Pt(7.5)
     r.italic = True
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    portrait_1in(doc)   # journal: 1in margins, portrait
     doc.save(out_path)
     print(f"✓ DOCX saved: {out_path}")
 
@@ -498,6 +469,11 @@ def main():
             f"{IN_CSV.name} must land in a panel; check outcome/family values.")
 
     save_csv(panel_a, panel_b, OUT_CSV)
+    # The CSV keeps the per-row structure; the DOCX states the dominant one in the note
+    # and marks the exceptions. See code/tables/_re_note.py for why.
+    import sys as _s; _s.path.insert(0, str(Path(__file__).resolve().parent))
+    from _re_note import collapse_re
+    meta["re_note"] = collapse_re([panel_a, panel_b], ["Family", "Outcome"])
     save_docx(panel_a, panel_b, meta, OUT_DOCX)
 
     print("\n" + "=" * 80)

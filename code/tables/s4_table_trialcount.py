@@ -31,12 +31,16 @@ import pandas as pd
 # ─── Paths ────────────────────────────────────────────────────────────────
 REPO_ROOT = Path(__file__).resolve().parents[2]
 import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code")); import config as _cfg  # variant-aware paths
+import sys as _sp, pathlib as _pp
+_sp.path.insert(0, str(_pp.Path(__file__).resolve().parent))
+from _page import portrait_1in
+
 R_STATS_DIR = _cfg.R_STATS
 TAB_DIR = _cfg.TAB_DIR
 
 # Renumbered 2026-11-06: the S-renumbering changed only the output FILENAME, so
 # table_s4_trialcount.docx was still captioned "Table S7." in its own title.
-TABLE_NUM = "S3"
+TABLE_NUM = "S4"
 
 # Display labels (Panel A)
 TERM_LABELS = {
@@ -332,8 +336,7 @@ def save_docx(panel_a, meta_a, panel_b, meta_b, out_path):
             f"({re_b if re_b else 'random-effects structure stored in the source CSV'}); "
             "wake as the reference. The by-unit random slope for state makes "
             "the contrast standard error reflect between-unit variability "
-            "rather than total neuron count. This replaces the Wilcoxon "
-            "signed-rank test originally reported for this comparison. "
+            "rather than total neuron count. "
             "q is the Benjamini\u2013Hochberg FDR across the two REM contrasts" + pct_str + "."
         )
         parts.append(b_text)
@@ -348,6 +351,7 @@ def save_docx(panel_a, meta_a, panel_b, meta_b, out_path):
     r.italic = True
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    portrait_1in(doc)   # journal: 1in margins, portrait
     doc.save(out_path)
     print(f"✓ DOCX saved: {out_path}")
 

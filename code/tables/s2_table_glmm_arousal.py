@@ -18,6 +18,10 @@ import pandas as pd
 # ── Paths ───────────────────────────────────────────────────────────────────
 REPO_ROOT = Path(__file__).resolve().parents[2]
 import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code")); import config as _cfg  # variant-aware paths
+import sys as _sp, pathlib as _pp
+_sp.path.insert(0, str(_pp.Path(__file__).resolve().parent))
+from _page import portrait_1in
+
 TAB_DIR = _cfg.TAB_DIR
 IN_CSV = TAB_DIR / "table_s2_arousal_glmm.csv"
 OUT_DOCX = TAB_DIR / "table_s2_arousal_glmm.docx"
@@ -37,7 +41,10 @@ RE_USED = {
     "B": "(1 + stimulus | animal)",
     "pooled": "(1 + state | animal)",
 }
-N_ANIMALS = 25  # animals contributing to all stimulus modalities
+# Animals in the fits (standard cohort, N/R trials, flash/click/puff): 28. It read 25,
+# the animals with all three modalities, but every animal enters with the stimuli it
+# has (flash 28, click 27, puff 25; REM trials from 26) -- checked 2026-11-17.
+N_ANIMALS = 28
 
 
 # ── Display formatting ───────────────────────────────────────────────────────
@@ -105,16 +112,16 @@ def save_docx(panel_A, panel_B, out_path):
             r1 = p.add_run(italic_lead)
             r1.bold = True
             r1.italic = True
-            r1.font.size = Pt(9)
+            r1.font.size = Pt(8)
             rest = text[len(italic_lead):]
             if rest:
                 r2 = p.add_run(rest)
                 r2.bold = True
-                r2.font.size = Pt(9)
+                r2.font.size = Pt(8)
         else:
             r = p.add_run(text)
             r.bold = True
-            r.font.size = Pt(9)
+            r.font.size = Pt(8)
 
     def write_panel(doc, header, df_panel):
         h = doc.add_paragraph()
@@ -139,7 +146,7 @@ def save_docx(panel_A, panel_B, out_path):
                 c.text = str(rd[col])
                 for p in c.paragraphs:
                     for r in p.runs:
-                        r.font.size = Pt(9)
+                        r.font.size = Pt(8)
                     p.alignment = (
                         WD_ALIGN_PARAGRAPH.LEFT
                         if col in ("Comparison", "Within")
@@ -159,7 +166,7 @@ def save_docx(panel_A, panel_B, out_path):
     doc = Document()
     style = doc.styles["Normal"]
     style.font.name = "Arial"
-    style.font.size = Pt(9)
+    style.font.size = Pt(8)
 
     title_p = doc.add_paragraph()
     tr = title_p.add_run("Table S2. ")
@@ -177,30 +184,23 @@ def save_docx(panel_A, panel_B, out_path):
     fn = doc.add_paragraph()
     fn.paragraph_format.space_before = Pt(6)
     r = fn.add_run(
-        "Binomial generalized linear mixed models (logit link; lme4) with "
-        f"by-animal random effects (n = {N_ANIMALS} animals). Because sleep "
-        "state and stimulus modality were manipulated within animal, each "
-        "contrast was estimated from a model carrying a by-animal random "
-        "slope for the factor over which it was taken; the most complex "
-        "random-effects structure that converged without a singular fit was "
-        "retained. Random-effects structures used: state contrasts "
-        f"(panel A), {RE_USED['A']}; stimulus contrasts (panel B), "
-        f"{RE_USED['B']}; pooled state contrast ('All'), {RE_USED['pooled']}. "
-        "Pairwise contrasts and 95% confidence intervals were computed on the "
-        "log-odds scale (estimated marginal means) and exponentiated to odds "
-        "ratios. OR, odds ratio for arousal in the first category relative "
-        "to the second (OR > 1 indicates higher arousal odds in the first). "
-        "CI, confidence interval. P (BH-FDR), Benjamini\u2013Hochberg "
-        "FDR-corrected P applied within hypothesis family: state contrasts "
-        "across the three stimulus modalities (panel A, 3 tests) and stimulus "
-        "contrasts (panel B, 6 tests), each corrected separately. 'All' "
-        "pooled across flash, click, and puff trials. Analyses restricted to "
-        "flash, click, and puff trials."
+        "Binomial generalised linear mixed models (logit link; lme4), "
+        f"{N_ANIMALS} animals. Each contrast comes from a model carrying a by-animal "
+        "random slope for the factor it is taken over \u2014 (1 + state | animal) for "
+        "state contrasts, (1 + stimulus | animal) for stimulus contrasts \u2014 the "
+        "richest structure that converged without a singular fit. Contrasts and 95% CIs "
+        "are estimated marginal means on the log-odds scale, exponentiated to odds "
+        "ratios. OR, odds of arousal in the first category relative to the second. "
+        "CI, confidence interval. P (BH-FDR), Benjamini\u2013Hochberg within family: "
+        "panel A (3 tests) and panel B (6 tests), corrected separately. "
+        "\u2018All\u2019 pools flash, click and puff, to which the analysis is "
+        "restricted."
     )
-    r.font.size = Pt(8)
+    r.font.size = Pt(7.5)
     r.italic = True
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    portrait_1in(doc)   # journal: 1in margins, portrait
     doc.save(out_path)
     print(f"\u2713 DOCX saved: {out_path}")
 

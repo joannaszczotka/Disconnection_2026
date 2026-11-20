@@ -28,13 +28,17 @@ import pandas as pd
 # ─── Paths ────────────────────────────────────────────────────────────────
 REPO_ROOT = Path(__file__).resolve().parents[2]
 import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code")); import config as _cfg  # variant-aware paths
+import sys as _sp, pathlib as _pp
+_sp.path.insert(0, str(_pp.Path(__file__).resolve().parent))
+from _page import portrait_1in
+
 R_STATS_DIR = _cfg.R_STATS
 TAB_DIR = _cfg.TAB_DIR
 
 # ─── Constants ────────────────────────────────────────────────────────────
 STIMS = ["flash", "click", "puff", "all"]
 STIM_LABELS = {"flash": "Flash", "click": "Click", "puff": "Puff",
-               "all": "All modalities"}
+               "all": "All"}
 
 # Per-fit random-effects structure (re_used / fit_method / singular) is NOT
 # rendered as a table column — it stays in the raw pvalues_*_neuron.csv and is
@@ -110,7 +114,7 @@ def build_table():
             "Stimulus":       r["stimulus"],
             "Region":         r["region"],
             "Contrast":       contrast_fmt,
-            "n (subjects)":   int(r["n_subjects"]),
+            "n subj":   int(r["n_subjects"]),
             "n (wake)":       int(r["n_wake"]),
             "n (test)":       int(r["n_sleep"]),
             "Wake (%)":       f"{r['mean_wake_pct']:.1f}",
@@ -225,7 +229,7 @@ def save_docx(table, out_path, conv_note=""):
     doc_table.alignment = WD_TABLE_ALIGNMENT.CENTER
 
     center_cols = {
-        "n (subjects)", "n (wake)", "n (test)", "Wake (%)", "Test state (%)",
+        "n subj", "n (wake)", "n (test)", "Wake (%)", "Test (%)",
         "Δ (pp)", "β", "SE", "z", "P", "q (FDR)", "Sig.",
     }
     italic_lead = {"z": "z", "P": "P", "q (FDR)": "q"}
@@ -297,27 +301,18 @@ def save_docx(table, out_path, conv_note=""):
     fn = doc.add_paragraph()
     fn.paragraph_format.space_before = Pt(6)
     footnote = (
-        "Binomial GLMM fit per region per stimulus on neuron-level responder "
-        "status: is_resp ~ state + (1|neuron) + (1|subject), bobyqa optimizer "
-        "(lme4), wake as the reference level. Each neuron is coded as responder "
-        "(1) or non-responder (0) in each state; the by-neuron random intercept "
-        "accounts for the same neurons contributing across wake, NREM, and REM. "
-        "When the full random-effects structure did not converge, random terms "
-        "were removed along a fixed ladder (neuron, then subject) down to a "
-        "plain GLM. Contrast: N vs W, NREM vs. wake; R vs W, REM vs. wake. "
-        "Test state, the non-wake state in each contrast (NREM or "
-        "REM). n (wake) and n (test), neurons contributing to the wake and "
-        "test-state observations. β, log-odds coefficient for the test state "
-        "vs. wake. Δ, difference in percentage points (test state − wake). "
-        "P, uncorrected Wald test P-value. q, Benjamini–Hochberg FDR-corrected "
-        "P-value (corrected separately per contrast). *, q < 0.05; "
-        "**, q < 0.01; ***, q < 0.001. The structure retained for each fit "
-        "(after the convergence ladder) is given in pvalues_*_neuron.csv "
-        "(re_used, fit_method, singular). Contrasts with complete separation "
-        "(a state at 0% or 100% responders) or a degenerate coefficient after "
-        "the convergence ladder were omitted before FDR correction. Sensitivity "
-        "of each contrast to the neuron random intercept is reported in "
-        "sensitivity_neuron_term.csv."
+        "Binomial GLMM per region per stimulus on neuron-level responder status: "
+        "is_resp ~ state + (1|neuron) + (1|subject), wake the reference (lme4, bobyqa). "
+        "Each neuron is scored responder (1) or non-responder (0) in each state; the "
+        "by-neuron intercept accounts for the same neurons contributing across wake, "
+        "NREM and REM. Where the full structure did not converge, random terms were "
+        "removed along a fixed ladder (neuron, then subject) down to a plain GLM. "
+        "Contrast: N vs W, NREM vs wake; R vs W, REM vs wake. Test state, the non-wake "
+        "state in the contrast. n (wake), n (test), neurons contributing. "
+        "\u03b2, log-odds for test state vs wake. \u0394, difference in percentage "
+        "points. P, uncorrected Wald. q, Benjamini\u2013Hochberg within contrast. "
+        "Contrasts with complete separation (a state at 0% or 100%) were omitted before "
+        "correction. *, q < 0.05; **, q < 0.01; ***, q < 0.001."
     )
     if conv_note:
         footnote += " " + conv_note
@@ -325,6 +320,7 @@ def save_docx(table, out_path, conv_note=""):
     r.font.size = Pt(7.5)
     r.italic = True
 
+    portrait_1in(doc)   # journal: 1in margins, portrait
     doc.save(out_path)
     print(f"✓ DOCX saved: {out_path}")
 

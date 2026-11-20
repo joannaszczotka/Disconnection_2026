@@ -1,5 +1,5 @@
 """
-Table S12: REM crowding and sensory discriminability (linear mixed models, lme4).
+Table S13: REM crowding and sensory discriminability (linear mixed models, lme4).
 
 Backs fig. S25 panel E, which draws the wake -> REM drop in discriminability and the
 dose-response on the crowding index but carries no inferential statistic of its own.
@@ -20,8 +20,8 @@ actually reached differs between rows and is part of the result.
 
 Reads:  data/r_stats/<artifact>/crowding/crowding_contrasts.csv
           (code/analysis/15_crowding_lmm.R)
-Writes: tables/<artifact>/table_s12_crowding.csv
-        tables/<artifact>/table_s12_crowding.docx
+Writes: tables/<artifact>/table_s13_crowding.csv
+        tables/<artifact>/table_s13_crowding.docx
 """
 
 import sys
@@ -32,13 +32,17 @@ import pandas as pd
 # ── Paths ───────────────────────────────────────────────────────────────────
 REPO_ROOT = Path(__file__).resolve().parents[2]
 import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code")); import config as _cfg  # variant-aware paths
+import sys as _sp, pathlib as _pp
+_sp.path.insert(0, str(_pp.Path(__file__).resolve().parent))
+from _page import portrait_1in
+
 R_DIR = _cfg.R_STATS / "crowding"
 TABLES_DIR = _cfg.TAB_DIR
 TABLES_DIR.mkdir(parents=True, exist_ok=True)
 
 IN_CSV   = R_DIR / "crowding_contrasts.csv"
-CSV_OUT  = TABLES_DIR / "table_s12_crowding.csv"
-DOCX_OUT = TABLES_DIR / "table_s12_crowding.docx"
+CSV_OUT  = TABLES_DIR / "table_s13_crowding.csv"
+DOCX_OUT = TABLES_DIR / "table_s13_crowding.docx"
 
 # Everything the table reads. A missing column means the R script changed shape, and
 # a quietly blank column would look like a missing result rather than a broken chain.
@@ -322,7 +326,7 @@ def add_panel(doc, header_text, df_panel, left_cols=None, group_col=None,
             prev_gg = cur_g
 
 
-def save_docx(panel_a, panel_b, n_rows, n_not_fitted, out_path):
+def save_docx(panel_a, panel_b, n_rows, n_not_fitted, out_path, re_note=""):
     from docx import Document
     from docx.shared import Inches, Pt
 
@@ -340,7 +344,7 @@ def save_docx(panel_a, panel_b, n_rows, n_not_fitted, out_path):
     section.bottom_margin = Inches(0.6)
 
     tp = doc.add_paragraph()
-    tr = tp.add_run("Table S12. ")
+    tr = tp.add_run("Table S13. ")
     tr.bold = True
     tr.font.size = Pt(10)
     tp.add_run(
@@ -373,45 +377,29 @@ def save_docx(panel_a, panel_b, n_rows, n_not_fitted, out_path):
     fn = doc.add_paragraph()
     fn.paragraph_format.space_before = Pt(8)
     fr = fn.add_run(
-        "Linear mixed models fitted with lme4 and tested with lmerTest; degrees of "
-        "freedom and P-values from the Satterthwaite approximation. "
-        "Panel A: value ~ state + random effects, fitted separately within each "
-        "outcome × tier over every wake responder (not the crowding subset), "
-        "with the wake/REM pairing carried by a random intercept on the "
-        "neuron-stimulus rather than by collapsing to a difference; the estimate is "
-        "REM minus wake. "
-        "Panel B: REM discriminability ~ C + wake discriminability + tier + wake peak "
-        "latency + random effects, on the C ≥ 0 subset, where C is the crowding "
-        "index (the rise of REM pre-stimulus firing expressed in units of the wake "
-        "response increment). Continuous predictors are z-scored, so each slope reads "
-        "as the change in REM discriminability per 1 SD. C and latency are z-scored "
-        "over the full staged frame and the wake covariate within the fitted subset, "
-        "so the slopes are not on an identical footing; the tier term contrasts "
-        "brainstem against cortex. "
-        "Random effects: each panel walks its own ladder and keeps the richest "
-        "structure that converged without a singular fit, reported per row in the "
-        "random-effects column since it differs between rows and conditions the "
-        "standard errors. Where no rung of the panel A ladder was non-singular the "
-        "last rung is retained and tagged [boundary]; ns denotes the neuron-stimulus. "
-        "P (FDR), Benjamini–Hochberg-corrected q, taken within outcome — "
-        "the six AUROC rows (panels A and B together) form one family and the six "
-        "d′ rows the other. Significance markers are read from this corrected q. "
-        "Throughout, d′ rows exclude neurons whose pre-stimulus SD is below "
-        "1 × 10⁻³, where d′ is undefined rather than large, and the surviving d′ "
-        "values are winsorised at the 1st and 99th percentiles, pooled across states "
-        "and applied identically in both panels, so wake and REM and the two panels "
-        "are on the same footing. AUROC is bounded in [0,1] and is left untouched. "
-        + coverage +
-        "n counts the rows entering each fit, which differ in kind between the "
-        "panels: panel A is long-format and carries two rows per neuron-stimulus "
-        "(one wake, one REM), panel B one row per neuron-stimulus. Animals, animals "
-        "contributing to the fit. SE, standard error. "
+        re_note +
+        "Linear mixed models (lme4/lmerTest), Satterthwaite df. Panel A: "
+        "value ~ state + random effects, fitted within each outcome \u00d7 tier over "
+        "every wake responder, the wake/REM pairing carried by a random intercept on "
+        "the neuron-stimulus (ns); the estimate is REM minus wake. Panel B: REM "
+        "discriminability ~ C + wake discriminability + tier + wake peak latency + "
+        "random effects, on the C \u2265 0 subset, where C is the crowding index. "
+        "Continuous predictors are z-scored, so each slope is the change per 1 SD; "
+        "tier contrasts brainstem against cortex. "
+        "d\u2032 excludes neurons with pre-stimulus SD below 1 \u00d7 10\u207b\u00b3 "
+        "and is winsorised at the 1st and 99th percentiles, pooled across states and "
+        "applied identically in both panels; AUROC is untouched. "
+        "n, rows entering the fit \u2014 panel A carries two per neuron-stimulus (wake "
+        "and REM), panel B one. Animals, animals contributing to the fit. SE, standard "
+        "error. P (FDR), Benjamini\u2013Hochberg within outcome: the six AUROC rows "
+        "form one family and the six d\u2032 rows the other. "
         "*, q < 0.05; **, q < 0.01; ***, q < 0.001; n.s., not significant; "
-        "—, no test taken."
+        "\u2014, no test taken."
     )
     fr.font.size = Pt(7.5)
     fr.italic = True
 
+    portrait_1in(doc)   # journal: 1in margins, portrait
     doc.save(out_path)
     return out_path
 
@@ -447,7 +435,10 @@ def main():
         print(f"  WARNING: {len(orphan)} input row(s) not rendered: {orphan}")
 
     print(f"Saved {CSV_OUT}")
-    print(f"Saved {save_docx(panel_a, panel_b, len(tidy), len(failures), DOCX_OUT)}")
+    import sys as _s; _s.path.insert(0, str(Path(__file__).resolve().parent))
+    from _re_note import collapse_re
+    _note = collapse_re([panel_a, panel_b], ["Contrast", "Term"])
+    print(f"Saved {save_docx(panel_a, panel_b, len(tidy), len(failures), DOCX_OUT, _note)}")
 
     with pd.option_context("display.max_colwidth", 34, "display.width", 240):
         print("\nPanel A:")

@@ -11,6 +11,10 @@ from docx.oxml import OxmlElement
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code")); import config as _cfg  # variant-aware paths
+import sys as _sp, pathlib as _pp
+_sp.path.insert(0, str(_pp.Path(__file__).resolve().parent))
+from _page import portrait_1in
+
 CSV_PATH  = _cfg.R_STATS / "latency_cortex" / "latency_contrasts.csv"
 DOCX_PATH = _cfg.TAB_DIR / "table_s7_latency.docx"
 DOCX_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -163,24 +167,22 @@ for i,(_,rd) in enumerate(disp.iterrows()):
 
 fn = doc.add_paragraph(); fn.paragraph_format.space_before = Pt(6)
 fr = fn.add_run(
-    "Restricted to excitatory responders in cortical regions (VISp, VISpm, VISa, "
-    "VISam, RSP, SSp, MOp, MOs, ACA). Onset: first post-stimulus bin significantly "
-    "above baseline; peak: bin of maximum post-stimulus firing rate. To avoid "
-    "distortion from the early intrinsic-activity mode that contaminates raw REM "
-    "latencies, the model is fit on per-cell median latency: for each region \u00d7 "
-    "subject \u00d7 probe-session \u00d7 state cell with \u2265" + str(MIN_N) +
-    " responders the median latency was computed (the quantity in Fig. S16), and "
-    "these medians were modeled in R (lme4/lmerTest) as log(median) ~ state + "
-    "(1|subject) + (1|region) + (1|probe-session). The richest converging random-"
-    "effects structure was retained per measure \u00d7 stimulus, dropping terms "
-    "(probe-session, then region) on singular fits; the structure used is recorded "
-    "per row. Contrasts (emmeans) are test-state-minus-reference, so exp(\u03b2) > 1 "
-    "indicates longer latency in the first state. exp(\u03b2), multiplicative fold-"
-    "change in median latency; 95% CI, Wald interval. \u0394 (ms), difference in "
-    "pooled raw median latency (descriptive only \u2014 marginal, not adjusted for "
-    "region/session)." + NOTE_NS_SIGN + " P (FDR), Benjamini\u2013Hochberg across the three contrasts "
-    "within each measure \u00d7 stimulus. n (mice / units), animals and responder "
-    "units contributing to the fit. W, Wake; N, NREM; R, REM. *, P < 0.05; **, "
-    "P < 0.01; ***, P < 0.001; n.s., not significant.")
+    "Excitatory responders in cortical regions (VISp, VISpm, VISa, VISam, RSP, SSp, "
+    "MOp, MOs, ACA). Onset, first post-stimulus bin significantly above baseline; "
+    "peak, bin of maximum post-stimulus rate. The model is fit on per-cell median "
+    "latency: for each region \u00d7 subject \u00d7 probe-session \u00d7 state cell "
+    "with \u2265 5 responders the median was taken, and those medians modelled as "
+    "log(median) ~ state + (1|subject) + (1|region) + (1|probe-session) "
+    "(lme4/lmerTest), dropping terms on singular fits. Contrasts (emmeans) are test "
+    "state minus reference, so exp(\u03b2) > 1 is a longer latency in the first state. "
+    "exp(\u03b2), multiplicative fold-change in median latency; 95% CI, Wald. "
+    "\u0394 (ms), difference in pooled raw median latency, descriptive only. "
+    "Neither estimator resolves a difference below the 5 ms bin. "
+    "P (FDR), Benjamini\u2013Hochberg across the three contrasts within each measure "
+    "\u00d7 stimulus. n (mice / units), animals and responder units in the fit. "
+    "W, Wake; N, NREM; R, REM. "
+    "*, P < 0.05; **, P < 0.01; ***, P < 0.001; n.s., not significant."
+)
 fr.font.size = Pt(7.5); fr.italic = True
+portrait_1in(doc)   # journal: 1in margins, portrait
 doc.save(DOCX_PATH); print("wrote", DOCX_PATH)

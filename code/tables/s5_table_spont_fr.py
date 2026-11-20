@@ -28,10 +28,14 @@ import pandas as pd
 # ─── Paths ────────────────────────────────────────────────────────────────
 REPO_ROOT = Path(__file__).resolve().parents[2]
 import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code")); import config as _cfg  # variant-aware paths
+import sys as _sp, pathlib as _pp
+_sp.path.insert(0, str(_pp.Path(__file__).resolve().parent))
+from _page import portrait_1in
+
 R_STATS_DIR = _cfg.R_STATS
 TAB_DIR = _cfg.TAB_DIR
 
-TABLE_NUM = "S4"
+TABLE_NUM = "S5"
 
 # Display labels for contrasts (CSV uses "N vs W" etc.)
 CONTRAST_LABELS = {
@@ -284,39 +288,26 @@ def save_docx(table, meta, out_path):
     n_floor = meta.get("n_floor", 0)
     n_reint = meta.get("n_reint_regions", 0)
     footnote = (
-        "Linear mixed-effects model fit per region on log\u2082-transformed "
-        "pre-stimulus firing rate: log\u2082(FR) ~ state + (state | subject) + "
-        "(1 | neuron_uid), bobyqa optimizer (lme4 with lmerTest), wake as the "
-        "reference level. The by-subject random slope for state ensures that "
-        "between-subject heterogeneity in the state effect contributes to the "
-        "contrast standard error rather than being treated as residual neuron "
-        "variability; the by-neuron random intercept ties each neuron's wake/"
-        "NREM/REM rows together. When the maximal random-effects structure was "
-        "singular or did not converge, the model fell back to "
-        "(1 | subject) + (1 | neuron_uid); regions with this fallback are "
-        f"marked '{FLAG_REINT}' in the Flags column (n = {n_reint} region(s)). "
-        "Standard errors and degrees of freedom are computed by the "
-        "Satterthwaite approximation; t and P are from "
-        "lmerTest::contest1D on the corresponding linear contrast. log\u2082 "
-        "fold is the contrast estimate on the log\u2082 firing-rate scale "
-        "(test state minus reference). q is the Benjamini\u2013Hochberg "
-        "FDR-corrected P-value across regions within each contrast "
-        "(N-vs-W, R-vs-W, R-vs-N separately). Contrast: N vs W, NREM vs. "
-        "wake; R vs W, REM vs. wake; R vs N, REM vs. NREM. *, q < 0.05; **, q < 0.01; "
-        "***, q < 0.001; n.s., not significant. Contrasts in which either "
-        "involved state had a region-level median firing rate \u22640.05 Hz "
-        f"are flagged '{FLAG_FLOOR}' (n = {n_floor} contrast(s)); for these, "
-        "the log\u2082 transform amplifies sampling noise and effect sizes "
-        "should be interpreted with caution. Pre-stimulus firing rates were "
-        "computed in a 1-s baseline window prior to each trial and averaged "
-        "per neuron per state before model fitting; a floor of 0.01 Hz was "
-        "applied before log\u2082 transformation."
+        "Linear mixed model per region on log\u2082 pre-stimulus firing rate: "
+        "log\u2082(FR) ~ state + (state | subject) + (1 | neuron_uid), wake the "
+        "reference (lme4/lmerTest, bobyqa), Satterthwaite df. Where the maximal "
+        "structure was singular the model falls back to (1 | subject) + "
+        f"(1 | neuron_uid), flagged \u2018\u2021\u2019 (n = {n_reint}). "
+        "Rates are the mean over a 1-s pre-trial window, averaged per neuron per state, "
+        "floored at 0.01 Hz before transformation. "
+        "log\u2082 fold, contrast on the log\u2082 scale (test state minus reference). "
+        "Contrast: N vs W, NREM vs wake; R vs W, REM vs wake; R vs N, REM vs NREM. "
+        "q, Benjamini\u2013Hochberg across regions within each contrast. "
+        f"\u2018\u2020\u2019 marks contrasts where either state's region-level median "
+        f"is \u2264 0.05 Hz (n = {n_floor}). "
+        "*, q < 0.05; **, q < 0.01; ***, q < 0.001; n.s., not significant."
     )
     r = fn.add_run(footnote)
     r.font.size = Pt(7.5)
     r.italic = True
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    portrait_1in(doc)   # journal: 1in margins, portrait
     doc.save(out_path)
     print(f"✓ DOCX saved: {out_path}")
 

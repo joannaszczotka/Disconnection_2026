@@ -1,5 +1,5 @@
 """
-Table S14: Pre-stimulus firing on the REM trials that ended in arousal (Fig. S28).
+Table S15: Pre-stimulus firing on the REM trials that ended in arousal (Fig. S28).
 
 Backs figure S27 panels B, C and D. Every cell the figure draws an asterisk on is a
 fitted contrast of log2 pre-stimulus population rate, arousal minus asleep, taken from
@@ -19,8 +19,8 @@ would report the grid as better covered than it is.
 
 Inputs:  data/r_stats/<artifact>/arousal_prestim/arousal_prestim_contrasts.csv
            (code/analysis/14_arousal_prestim_lmm.R)
-Output:  tables/<artifact>/table_s14_arousal_prestim.docx
-         tables/<artifact>/table_s14_arousal_prestim.csv
+Output:  tables/<artifact>/table_s15_arousal_prestim.docx
+         tables/<artifact>/table_s15_arousal_prestim.csv
 """
 
 import sys
@@ -31,13 +31,17 @@ import pandas as pd
 # --- Paths ----------------------------------------------------------------
 REPO_ROOT = Path(__file__).resolve().parents[2]
 import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code")); import config as _cfg  # variant-aware paths
+import sys as _sp, pathlib as _pp
+_sp.path.insert(0, str(_pp.Path(__file__).resolve().parent))
+from _page import portrait_1in
+
 R_DIR = _cfg.R_STATS / "arousal_prestim"
 TABLES_DIR = _cfg.TAB_DIR
 TABLES_DIR.mkdir(parents=True, exist_ok=True)
 
 IN_CSV   = R_DIR / "arousal_prestim_contrasts.csv"
-DOCX_OUT = TABLES_DIR / "table_s14_arousal_prestim.docx"
-CSV_OUT  = TABLES_DIR / "table_s14_arousal_prestim.csv"
+DOCX_OUT = TABLES_DIR / "table_s15_arousal_prestim.docx"
+CSV_OUT  = TABLES_DIR / "table_s15_arousal_prestim.csv"
 
 # --- Constants ------------------------------------------------------------
 # Nothing here is recomputed: every statistic is read from IN_CSV. If the R script
@@ -277,7 +281,7 @@ def add_panel(doc, header_text, df_panel, left_cols=None, group_col=None,
 
 
 # --- Save -----------------------------------------------------------------
-def save_docx(panel_a, panel_b, panel_c, n_not_fitted, out_path):
+def save_docx(panel_a, panel_b, panel_c, n_not_fitted, out_path, re_note=""):
     from docx import Document
     from docx.shared import Inches, Pt
 
@@ -295,7 +299,7 @@ def save_docx(panel_a, panel_b, panel_c, n_not_fitted, out_path):
     section.bottom_margin = Inches(0.6)
 
     tp = doc.add_paragraph()
-    tr = tp.add_run("Table S14. ")
+    tr = tp.add_run("Table S15. ")
     tr.bold = True
     tr.font.size = Pt(10)
     tp.add_run(
@@ -319,45 +323,27 @@ def save_docx(panel_a, panel_b, panel_c, n_not_fitted, out_path):
     fn = doc.add_paragraph()
     fn.paragraph_format.space_before = Pt(8)
     fr = fn.add_run(
-        "Linear mixed models (lme4/lmerTest) on log₂ pre-stimulus population "
-        "firing rate, fitted separately within each cortical area (panels A and B) and "
-        "within each anatomical family (panel C). The reported contrast is always "
-        "arousal − asleep, on the log₂ scale, so a NEGATIVE estimate means "
-        "LOWER pre-stimulus activity on trials that ended in arousal. "
-        "Degrees of freedom are Satterthwaite where the fit is a linear mixed model. "
-        "Rows fitted as binomial GLMMs are estimated by Laplace approximation and "
-        "report a Wald z with no finite denominator df, shown as an em dash; the "
-        "statistic column is headed accordingly. "
-        "Random effects: the fitted structure is reported per row rather than assumed, "
-        "because each model keeps the richest structure that converged without a "
-        "singular fit, descending (outcome | animal) + (1 | sep) → (1 | animal) + "
-        "(1 | sep) → (1 | animal), where sep denotes a unique probe–session "
-        "combination; which rung a row reached is part of its result. "
-        "Panel A pools every stimulus, including movie, because the comparison concerns "
-        "what preceded an arousal rather than which stimulus followed it; panel B is the "
-        "click / flash / puff grid only, so its per-area n do not sum to panel A's. "
-        "Panel B contrasts are taken within stimulus by estimated marginal means from "
-        "one model per area, which lets sparse cells borrow strength through the shared "
-        "animal and probe terms. Panel C fits the trial × region rows weighted by "
-        "n_units, preserving the unit weighting of the figure's per-animal family rate "
-        "while animals and probes enter as random effects instead of being averaged "
-        "away first. "
-        f"{n_not_fitted} rows could not be fitted and are retained, marked with the "
-        "reason in place of an estimate, so that coverage is not overstated; their "
-        "significance marker is an em dash, not 'n.s.'. "
-        "n, trials entering the model (in panel C, where the trial × region rows "
-        "are kept, trial × region observations). n arousal, of those, the ones "
-        "that ended in arousal. "
-        "P (FDR), Benjamini–Hochberg-corrected P within the panel's own family: "
-        "the cortical areas that yielded a P in panel A (VISl was not fitted and so "
-        "contributes nothing to the correction), the area × stimulus cells (panel B), "
-        "and the three anatomical families (panel C), each corrected separately. "
+        re_note +
+        "Linear mixed models (lme4/lmerTest), Satterthwaite df, on log\u2082 "
+        "pre-stimulus population firing rate, fitted within each cortical area (panels "
+        "A and B) and each anatomical family (panel C). The contrast is arousal "
+        "\u2212 asleep, so a negative estimate is lower pre-stimulus activity on "
+        "trials that ended in arousal. Rows fitted as binomial GLMMs report a Wald z "
+        "with no denominator df (\u2014). "
+        "Panel A pools every stimulus including movie; panel B is the click / flash / "
+        "puff grid only, so its per-area n do not sum to panel A. Panel B contrasts are "
+        "estimated marginal means within stimulus, one model per area. Panel C fits "
+        "trial \u00d7 region rows weighted by n_units. "
+        "n, trials entering the model (panel C, trial \u00d7 region observations). "
+        "n arousal, those that ended in arousal. P (FDR), Benjamini\u2013Hochberg "
+        "within each panel's own family. "
         "*, P < 0.05; **, P < 0.01; ***, P < 0.001; n.s., not significant; "
-        "—, not estimated."
+        "\u2014, not estimated."
     )
     fr.font.size = Pt(7.5)
     fr.italic = True
 
+    portrait_1in(doc)   # journal: 1in margins, portrait
     doc.save(out_path)
     print(f"✓ DOCX saved: {out_path}")
 
@@ -422,7 +408,10 @@ def main():
         return
 
     save_csv(panel_a, panel_b, panel_c, CSV_OUT)
-    save_docx(panel_a, panel_b, panel_c, n_not_fitted, DOCX_OUT)
+    import sys as _s; _s.path.insert(0, str(Path(__file__).resolve().parent))
+    from _re_note import collapse_re
+    _note = collapse_re([panel_a, panel_b, panel_c], ["Region", "Region", "Family"])
+    save_docx(panel_a, panel_b, panel_c, n_not_fitted, DOCX_OUT, _note)
 
     with pd.option_context("display.max_colwidth", 32, "display.width", 220):
         print("\nPanel A (per cortical area):")

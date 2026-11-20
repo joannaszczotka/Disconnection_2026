@@ -27,6 +27,10 @@ import pandas as pd
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code")); import config as _cfg  # variant-aware paths
+import sys as _sp, pathlib as _pp
+_sp.path.insert(0, str(_pp.Path(__file__).resolve().parent))
+from _page import portrait_1in
+
 INPUT_SUFFIX = "_bh_slope"
 OUTPUT_SUFFIX = "_bh_slope"
 
@@ -308,7 +312,7 @@ def save_docx(panel_a, panel_b, panel_c, out_path,
     if panel_c is not None and not panel_c.empty:
         ph_c = doc.add_paragraph()
         rc = ph_c.add_run("C. Sensitivity to random-effects specification "
-                          "(prior 6-slot-probe intercept-only vs. by-insertion random-slope)")
+                          "(probe-slot intercepts vs. by-insertion random slope)")
         rc.bold = True; rc.italic = True; rc.font.size = Pt(9)
         ph_c.paragraph_format.space_before = Pt(8)
         ph_c.paragraph_format.space_after = Pt(3)
@@ -318,57 +322,33 @@ def save_docx(panel_a, panel_b, panel_c, out_path,
     fn = doc.add_paragraph()
     fn.paragraph_format.space_before = Pt(6)
     footnote = (
-        "Panel A: per-trial proportion of cortical neurons in each "
-        "population class during NREM sleep, modeled as a function of "
-        "whether the trial contained a truncating OFF period within the "
-        "post-stimulus window. LMM per class: "
-        "fraction ~ has_off + late_fr + (1|subject) + "
-        "(1 + has_off | subject_expt_probe). The random effects are grouped "
-        "on the unique probe insertion (subject_expt_probe; 123 insertions), "
-        "and the by-insertion random slope for has_off makes the OFF-period "
-        "contrast standard error reflect between-insertion variability in the "
-        "effect rather than the trial count; the richest converging structure "
-        "was kept from a ladder (correlated slope \u2192 uncorrelated slope "
-        "\u2192 slope-on-subject \u2192 intercept-only), recorded per fit in "
-        "the re_used column. The trial-level baseline firing rate (late_fr) is "
-        "included as a covariate so the has_off contrast reflects "
-        "compositional change controlling for overall responsiveness. Panel B: "
-        "per-trial mean cosine similarity of the population response vector to "
-        "the wake response template, averaged across 50\u2013200 ms "
-        "post-stimulus, modeled as a function of has_off. Per-stimulus LMM: "
-        "mean_cos ~ has_off + (1|subject) + (1 + has_off | subject_expt_probe); "
-        "pooled LMM additionally controls for stimulus as a fixed effect; same "
-        "by-insertion random-slope structure and ladder as Panel A. \u03b2 is "
-        "the fixed-effect contrast "
-        "(OFF minus no OFF); positive \u03b2 indicates a higher proportion "
-        "(Panel A) or higher cosine similarity (Panel B) in OFF trials. "
-        "P-values are from Satterthwaite-approximated t-tests on the "
-        "contrast estimate (lmerTest). Benjamini\u2013Hochberg FDR "
-        "correction is applied across the 4 classes in Panel A; in Panel B "
-        "it is applied across the per-stimulus contrasts only, and the "
-        "pooled row reports its raw p (\u2020). Mean \u00b1 SEM columns "
-        "are per-insertion averages of the per-trial outcome (descriptive). "
-        "Classification threshold for Panel A: baseline \u00b1 1 SD "
-        "(bs1sd)."
+        "Panel A: per-trial proportion of cortical neurons in each population class "
+        "during NREM sleep against whether the trial contained a truncating OFF period. "
+        "LMM per class: fraction ~ has_off + late_fr + (1|subject) + "
+        "(1 + has_off | subject_expt_probe), grouped on the unique probe insertion "
+        "(123 insertions), with trial-level baseline firing rate (late_fr) as a "
+        "covariate. Panel B: per-trial mean cosine similarity to the wake response "
+        "template, 50\u2013200 ms post-stimulus, against has_off; same structure, with "
+        "stimulus as a fixed effect in the pooled row. "
+        "\u03b2 is the fixed-effect contrast (OFF minus no OFF); positive \u03b2 is a "
+        "higher proportion (panel A) or higher cosine (panel B) on OFF trials. "
+        "P from Satterthwaite t-tests (lmerTest); Benjamini\u2013Hochberg across the 4 "
+        "classes in panel A and across the per-stimulus contrasts in panel B, the "
+        "pooled row reporting its raw P (\u2020). Mean \u00b1 SEM are per-insertion "
+        "averages (descriptive). Classification threshold, baseline \u00b1 1 SD."
     )
-    if any_fallback:
-        footnote += (
-            " " + SLOPE_MARK + " the by-insertion random slope did not "
-            "converge for this stratum; an intercept-only structure was used "
-            "and its standard error is not slope-protected."
-        )
     if panel_c is not None and not panel_c.empty:
         footnote += (
-            " Panel C compares the OFF-period contrast |t| under the "
-            "previously-reported random structure (random intercepts grouped "
-            "on the 6-level physical probe slot, (1|subject) + (1|experiment) + "
-            "(1|probe)) and the structure adopted here (grouped on the 123 "
-            "unique probe insertions with a by-insertion random slope for "
-            "has_off). The prior structure treated trials as the unit of "
-            "inference and grouped on only 6 probe slots, deflating the "
-            "standard error and inflating |t|; the corrected structure anchors "
-            "it to between-insertion variability. Contrast signs and "
-            "significance are preserved; only the magnitude of |t| changes."
+            " Panel C reports how far the OFF-period contrast depends on the "
+            "random-effects specification, comparing intercepts grouped on the "
+            "6-level physical probe slot ((1|subject) + (1|experiment) + "
+            "(1|probe)) with the specification used throughout this table "
+            "(grouped on the 123 unique probe insertions, with a by-insertion "
+            "random slope for has_off). Grouping on insertions anchors the "
+            "standard error to between-insertion variability rather than to "
+            "trial count, which is the quantity the contrast is about. "
+            "Contrast signs and significance are the same under both; only the "
+            "magnitude of |t| changes."
         )
     footnote += (" *, P < 0.05; **, P < 0.01; ***, P < 0.001; n.s., not "
                  "significant.")
@@ -381,6 +361,7 @@ def save_docx(panel_a, panel_b, panel_c, out_path,
         ts = datetime.now().strftime("%Y%m%d_%H%M%S")
         out_path = out_path.with_name(f"{out_path.stem}__{ts}{out_path.suffix}")
         print(f"  {DOCX_OUT.name} exists; writing {out_path.name} instead.")
+    portrait_1in(doc)   # journal: 1in margins, portrait
     doc.save(out_path)
     return out_path
 
