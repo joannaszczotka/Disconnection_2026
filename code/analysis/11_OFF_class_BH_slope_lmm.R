@@ -69,6 +69,19 @@ if (is.na(script_path) || length(script_path) == 0) {
 # into data/r_stats/off_lmm/inputs/, preserving the subfolders below
 # (see that folder's README.md for the expected columns).
 source(file.path(REPO_ROOT, "code", "config.R")); .dp <- disco_paths(REPO_ROOT)  # variant-aware paths
+.dc <- disco_cohort(REPO_ROOT)     # DISCO_COHORT: run this with standard
+# The per-trial inputs are the 31-animal SUPERSET and carry the FAST_ISI animals'
+# relabelled stimuli. Both are filtered at read time, independently, as in
+# 10_subcx_cos_lmm.R. Before 2026-11-17 this script had neither, so ~3,500 train /
+# omission trials were in the pooled table-S10 models (per-stimulus fits were clean).
+STIMS <- c("flash", "click", "puff")
+keep_cohort <- function(d, label) {
+  n0 <- nrow(d)
+  d <- d[.dc$in_cohort(d$subject_expt_probe) & d$stimulus %in% STIMS, ]
+  cat(sprintf("  %s: cohort=%s stimuli=%s : %d -> %d rows\n", label, .dc$COHORT,
+              paste(STIMS, collapse = "/"), n0, nrow(d)))
+  d
+}
 IN_DIR    <- file.path(.dp$R_STATS, "off_lmm", "inputs")
 PC_PATH   <- file.path(IN_DIR, "population_classes_v14_200ms_per_trial",
                        "per_trial.csv")
@@ -197,12 +210,10 @@ probe_mean_sem <- function(d, col_name, off_value) {
 # Load
 # ============================================================================
 cat("\nReading class data:", PC_PATH, "\n")
-pc_all <- read.csv(PC_PATH, stringsAsFactors = FALSE)
-cat(sprintf("  %d rows\n", nrow(pc_all)))
+pc_all <- keep_cohort(read.csv(PC_PATH, stringsAsFactors = FALSE), "classes")
 
 cat("Reading OFF data:", OFF_PATH, "\n")
-off_all <- read.csv(OFF_PATH, stringsAsFactors = FALSE)
-cat(sprintf("  %d rows\n", nrow(off_all)))
+off_all <- keep_cohort(read.csv(OFF_PATH, stringsAsFactors = FALSE), "OFF")
 
 for (c in c("subject", "experiment", "probe")) {
   if (!c %in% names(off_all)) {
@@ -274,7 +285,7 @@ class_df$p_fdr <- p.adjust(class_df$p, method = "BH")
 cat("\n", strrep("=", 60), "\nPanel B: cosine similarity\n",
     strrep("=", 60), "\n", sep = "")
 
-cos_all   <- read.csv(COS_PATH, stringsAsFactors = FALSE)
+cos_all   <- keep_cohort(read.csv(COS_PATH, stringsAsFactors = FALSE), "cosine")
 time_grid <- read.csv(TIME_PATH, stringsAsFactors = FALSE)$time_s
 
 cos_cols <- grep("^cos_", names(cos_all), value = TRUE)

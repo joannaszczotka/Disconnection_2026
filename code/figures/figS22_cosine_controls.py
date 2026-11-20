@@ -107,8 +107,9 @@ def jit(n, w=.055): return _rng.uniform(-w, w, n)
 
 con = pd.read_csv(RS / "lmm_contrasts.csv"); emm = pd.read_csv(RS / "lmm_emmeans.csv")
 # the cells the decay model was fitted on, so objection 2 can show its data too
-TAU = pd.read_csv(RS / "cosine_summary.csv")
-TAU = TAU[(TAU.analysis_type == "within_state") & TAU.state.isin(STATES)].copy()
+TAU = _cfg.select_cohort(pd.read_csv(RS / "cosine_summary.csv"))   # same filters as the LMM
+TAU = TAU[(TAU.analysis_type == "within_state") & TAU.state.isin(STATES)
+          & ~TAU.stimulus.isin(DROP_STIM)].copy()
 TAU["subject"] = TAU.subject_expt_probe.str.split("_").str[0]
 TAU_AN = TAU.groupby(["subject", "state"]).tau_ms.mean().unstack()
 m2c = con[con.model == "m2_tau_within_state"].copy()
