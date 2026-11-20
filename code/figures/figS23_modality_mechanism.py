@@ -1834,18 +1834,26 @@ def paired_panel(ax, df, note, ylab, colour, labels=("stayed","aroused"), minpos
 # start at >= 50 ms, so the pre-stimulus window is ordinary NREM -- unlike the OFF-at-onset
 # film row, where it held the OFF itself and the subtraction cancelled a real response.
 # The wake line of each panel is computed with that panel's own measure.
-import matplotlib.pyplot as plt, numpy as np, pandas as pd, sys as _syv, nbformat as _nbv
+import matplotlib.pyplot as plt, numpy as np, pandas as pd, sys as _syv
 
-_NBV = ("/Users/szczotka@ad.wisc.edu/projects/ece2/discoflow/analysis/manuscript/Disconnection/"
-        "notebooks/revision_reply/15_mechanism_figure/mechanism_figure.ipynb")
-if "dose_active" not in globals():   # cold kernel: define the % active helpers without drawing
-    _show = plt.show; plt.show = lambda *a, **k: None
-    try:
-        exec(compile("".join(next(c for c in _nbv.read(_NBV, as_version=4).cells
-                                  if "def dose_active" in "".join(c.source)).source),
-                     "pct-active", "exec"), globals())
-    finally:
-        plt.show = _show; plt.close("all")
+# WAS a runtime read of the gitignored mechanism_figure.ipynb, the same block that
+# fig5_mechanism.py replaced on 2026-11-12; this sibling was missed. It exec'd the
+# notebook cell containing `def dose_active` purely to pick up the three constants below
+# as a side effect. `dose_active` is never called here (its only two mentions were the
+# guard and the cell-matching string), and `load_D_active`, `_wake_active`,
+# `_active_per_trial` and `_ensure_fig5v2` appear nowhere in this file. Only ACT_DIR,
+# ACT_FILES and ACT_T are used, at the four lines just below. They are stated directly,
+# exactly as code/preprocessing/stage_neurons_active_per_trial.py states them, and
+# ACT_DIR follows DISCO_ARTIFACT through config as the notebook's own copy did.
+#
+# This was the last runtime notebook read in either mechanism figure: traced on
+# 2026-11-20, fig5_mechanism.py opened no notebook at all and this file opened
+# mechanism_figure.ipynb twice -- once here, once from the exec'd cell's own bootstrap.
+_syv.path.insert(0, f"{MAN}/Disconnection/code")
+import config as _cfg_act
+ACT_DIR   = str(_cfg_act.REVISION_OUT)
+ACT_FILES = ["active_timecourse.parquet", "active_timecourse_click-puff.parquet"]
+ACT_T     = 0.1875      # centre of the last 5 ms bin before 195 ms -> "active by 190 ms"
 
 MEASURES = [("cum",      "cumulative, raw",          "Δ neurons active (%)"),
             ("cum_ch",   "cumulative − own chance", "Δ neurons active (%)"),
