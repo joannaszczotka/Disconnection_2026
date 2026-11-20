@@ -6,7 +6,10 @@ Two pages, five panels. Page one:
     A  pre-stimulus rate against each neuron's own sustained ceiling, ranked, split by
        putative excitatory and inhibitory type
     B  REM occupancy per area as ridgelines, with the fraction exceeding each neuron's
-       wake-evoked peak
+       wake-evoked MEAN response. NOT the wake peak: the reference was changed to the
+       mean so that the right-hand histogram and the per-area ticks answer the same
+       question (see the comment on _satf_state). The in-figure labels say MEAN; this
+       docstring was the last place still saying "peak".
 
 Page two, relabelled A-C in the submitted figure:
 
