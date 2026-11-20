@@ -16,7 +16,7 @@ plots, so the model and the panels cannot describe different numbers:
 
     y      mean evoked increment (0-150 ms minus the preceding 1 s) in that bin, Hz
     pos    bin centre as position through that session's own clicks, 0 -> 1
-    regime "irregular" (the submitted 13-17 s schedule) or "fast" (the 2.09 s train)
+    regime "irregular" (the submitted 14-17 s schedule) or "fast" (the 2.09 s train)
     div    forebrain (cortex+hippocampus+thalamus) or brainstem; cerebellum is NEITHER
            -- it facilitates, and pooling it with brainstem cancels both
     grp    the five anatomical families, for the per-family table

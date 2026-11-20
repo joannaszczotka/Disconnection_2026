@@ -66,83 +66,122 @@ python code/preprocessing/build_popclass_for_R.py       # population-class data 
 
 ### 2. Analysis — mixed models (`code/analysis/`)
 
-R scripts (one Python) that fit the GLMM/LMM models and write results to
-`data/r_stats/`. Numbered by analysis step:
+R scripts that fit the GLMM/LMM models and write contrast/emmeans CSVs to
+`data/r_stats/`. Numbered by analysis step; the gaps (7) are retired steps.
 
 ```bash
-Rscript code/analysis/1_arousal_glmm.R              # Table S1 — evoked arousal (binomial GLMM)
-Rscript code/analysis/2_responders_glmm.R           # Fig 2 / Table S2 — neuron-level responders
-Rscript code/analysis/3_trialcountA_glmm.R          # Fig S6A / Table S3 — trial-count control
-Rscript code/analysis/3_trialcountB_glmm.R          # Fig S6B / Table S3 — matched-power control
-Rscript code/analysis/4_spont_fr_lmm.R              # Fig S8 / Table S4 — baseline firing rate
-Rscript code/analysis/5_baselineslog_lmm.R          # Fig S9 / Table S5 — responder vs non-responder FR
-Rscript code/analysis/6_latency_lmm.R               # Table S6 — response latencies
-Rscript code/analysis/8_unit_classes_glmm.R         # Table S7 — population-class membership
-Rscript code/analysis/9_cosinesimilarity_lmm.R      # Fig 4 / Table S8 — cortex cosine retention
-Rscript code/analysis/10_subcx_cos_lmm.R            # Fig 4 subcortical inset — subcortical cosine
-Rscript code/analysis/11_OFF_class_BH_slope_lmm.R   # Fig S19 / Table S9 — OFF-onset class slope
+Rscript code/analysis/1_arousal_glmm.R             # Fig 1H  / Table S2  — stimulus-evoked arousal
+Rscript code/analysis/2_responders_glmm.R          # Fig 2   / Table S3  — neuron-level responders
+Rscript code/analysis/3_trialcountA_glmm.R         # Fig S8A / Table S4A — trial-count covariate
+Rscript code/analysis/3_trialcountB_glmm.R         # Fig S8B / Table S4B — matched-power subset
+Rscript code/analysis/4_spont_fr_lmm.R             # Fig S10 / Table S5  — baseline firing rate
+Rscript code/analysis/5_baselineslog_lmm.R         # Fig S11 / Table S6  — responder vs non-responder FR
+Rscript code/analysis/6_latency_lmm.R              # Fig S17b/ Table S7  — response latencies
+Rscript code/analysis/8_unit_classes_glmm.R        # Fig 4   / Table S8  — population-class membership
+Rscript code/analysis/9_cosinesimilarity_lmm.R     # Fig 4   / Table S9  — cortex cosine retention
+Rscript code/analysis/10_subcx_cos_lmm.R           # Fig S19             — subcortical cosine
+Rscript code/analysis/11_OFF_class_BH_slope_lmm.R  #           Table S10 — OFF-period effects, NREM cortex
+Rscript code/analysis/12_fig5_mechanism_lmm.R      # Fig 5   / Table S11 — the mechanism models
+Rscript code/analysis/13_phasic_tonic_lmm.R        # Fig S27 / Table S14 — phasic vs tonic REM
+Rscript code/analysis/14_arousal_prestim_lmm.R     # Fig S28 / Table S15 — pre-stimulus firing on arousal trials
+Rscript code/analysis/15_crowding_lmm.R            # Fig S25 / Table S13 — REM crowding and discriminability
+Rscript code/analysis/16_snr_rem_direction_lmm.R   # Fig S29             — SNr by REM rate direction
+Rscript code/analysis/17_brainstem_ei_lmm.R        # Fig S26 / Table S12 — brainstem E/I firing by state
+Rscript code/analysis/18_adaptation_lmm.R          # Fig S2  / Table S1  — adaptation across a session
 ```
+
+Figure and table numbers above follow `code/qc/figure_map.csv` and the table filenames.
+Some of these scripts' own header comments still quote pre-revision numbers; the mapping
+here is the current one.
 
 ### 3. Figures (`code/figures/`)
 
 Each script reads the processed parquets / `r_stats` CSVs and writes PNG + PDF to
-`figures/`.
+`figures/`. **Every script is named for the figure it draws**; the authority for that
+mapping is `code/qc/figure_map.csv`, which also records confidence per figure and the
+panels that are Blender renders with no script (fig 1 A-G, S5 A-C, S10a, S17a).
 
 ```bash
 # Main figures
-python code/figures/fig1_arousalf_glmm.py            # Fig 1 — arousal rates by state × modality
-python code/figures/fig2_brainwide_responders_glmm.py# Fig 2 — brain-wide responders
-python code/figures/fig3_psth.py                     # Fig 3 — PSTH + evoked LFP per region
-python code/figures/fig4_cosine.py                   # Fig 4 — cortex cosine retention
-python code/figures/fig4_popclass.py                 # Fig 4 — population-class fractions
-python code/figures/fig5_summary.py                  # Fig 5 — summary
+python code/figures/fig1_arousalf_glmm.py              # Fig 1H  — arousal rate by state x modality (GLMM)
+python code/figures/fig2_brainwide_responders_glmm.py  # Fig 2   — brain-wide responders
+python code/figures/fig3_psth.py                       # Fig 3   — PSTH + evoked LFP per region
+python code/figures/fig3_main_regions.py               # Fig 3   — eight representative regions by division
+python code/figures/fig4_cosine.py                     # Fig 4   — cortex cosine retention
+python code/figures/fig4_popclass.py                   # Fig 4   — population-class violins
+python code/figures/fig5_mechanism.py                  # Fig 5   — OFF timing and REM crowding (see NOTE below)
+python code/figures/fig5_summary.py                    # Fig 5   — the summary schematics only
 
-# Supplementary figures.  Every script is named for the figure it draws; the authority
-# for that mapping is code/qc/figure_map.csv, which also records the four panels that
-# are Blender renders and have no script (S4 A-C, S9a, S16a, and fig 1 A-G).
-python code/figures/figS1_exogeneity.py              # Fig S1  — stimulus exogeneity
-python code/figures/figS2_recording_coverage.py      # Fig S2b — region coverage (DISCO_COHORT=extended)
-python code/figures/figS3_incr_decrFR.py             # Fig S3  — increased/decreased FR responses
-python code/figures/figS3b_crossmodal_suppressed.py  # Fig S3b — cross-modal suppressed units
-python code/figures/figS5_S6_S8_modality_supplements.py  # Figs S5, S6, S8 — modality supplements
-python code/figures/figS7_trials.py                  # Fig S7  — trial-count control
-python code/figures/figS9b_spontaneousFRtables.py    # Fig S9b — baseline firing rates
-python code/figures/figS10_baseline_responders_vs_nonresponders.py  # Fig S10
-python code/figures/figS16b_latencytables.py         # Fig S16b — latency heatmaps
-python code/figures/figS17_crossmodal_tuning.py      # Fig S17 — cross-modal overlap
-python code/figures/figS18_subcortical_cosine.py     # Fig S18 — subcortical cosine
-python code/figures/figS19_cortex_cosine_composite.py    # Fig S19 — cortical cosine composite
-python code/figures/figS19a_cosine_split_by_cortices.py  # Fig S19a — cosine by cortex × stimulus
-python code/figures/figS19b_cos_by_OFF_onset.py      # Fig S19b — cosine by OFF onset
-python code/figures/figS20_OFFonset_popclass.py      # Fig S20 — OFF-onset class composition
-python code/figures/figS21_cosine_controls.py        # Fig S21 — cosine controls
-python code/figures/figS22_cortical_spread_off_strata.py  # Fig S22 — cortical spread by OFF stratum
-python code/figures/figS23_cortex_arousal.py         # Fig S23 — cortical PSTHs split by arousal
-python code/figures/figS24_rem_headroom.py           # Fig S24 — REM headroom and crowding (A-E)
-python code/figures/figS25_brainstem_ei_states.py    # Fig S25 — brainstem E/I across states
-python code/figures/figS26_phasic_tonic.py           # Fig S26 — phasic vs tonic REM
-python code/figures/figS27_prestim_arousal_rem.py    # Fig S27 — pre-stimulus predictors of arousal
-python code/figures/figS28_snr_rem_direction.py  # Fig S28 — SNr by REM direction
-# NOTE S28 requires DISCO_COHORT=published (24 animals). `standard` gives 130/139
-# instead of the published 122/105, and FIG_DIR does not fork on cohort, so a
-# blanket re-render under `standard` overwrites it with no error.
+# Supplementary figures
+python code/figures/figS1_exogeneity.py                # S1   — stimulus delivery is not contingent on brain state
+python code/figures/figS2_click_adaptation.py          # S2a/b — the submitted click schedule does not habituate
+python code/figures/figS3_recording_coverage.py        # S3b  — region coverage      (DISCO_COHORT=extended)
+python code/figures/figS4_incr_decrFR.py               # S4   — increased / decreased FR responses
+python code/figures/figS4b_crossmodal_suppressed.py    # S4b  — cross-modal suppressed units
+python code/figures/figS6_S7_S9_modality_supplements.py  # S6, S7, S9 — per-modality supplements (one script)
+python code/figures/figS8_trials.py                    # S8   — trial count does not explain REM suppression
+python code/figures/figS10b_spontaneousFRtables.py     # S10b — baseline firing rates
+python code/figures/figS11_baseline_responders_vs_nonresponders.py  # S11 — responder vs non-responder baseline FR
+python code/figures/figS17b_latencytables.py           # S17b — response-latency heatmaps
+python code/figures/figS18_crossmodal_tuning.py        # S18  — cross-modal identity overlap
+python code/figures/figS19_subcortical_cosine.py       # S19  — subcortical cosine retention
+python code/figures/figS20_cortex_cosine_composite.py  # S20  — cortical cosine composite
+python code/figures/figS20a_cosine_split_by_cortices.py  # S20a — cosine by region x stimulus
+python code/figures/figS20b_v2_cos_by_OFF_stratum.py   # S20b — cosine trajectory by OFF stratum
+python code/figures/figS21_OFFonset_popclass.py        # S21  — OFF-onset class composition
+python code/figures/figS22_cosine_controls.py          # S22  — cosine similarity controls
+python code/figures/figS23_cortical_spread_off_strata.py  # S23 — cortical spread by OFF stratum
+python code/figures/figS24_cortex_arousal.py           # S24  — cortical PSTHs split by trial outcome
+python code/figures/figS25_rem_headroom.py             # S25  — REM firing-rate headroom and discriminability (A-E)
+python code/figures/figS26_brainstem_ei_states.py      # S26  — CCG-typed brainstem neurons across states
+python code/figures/figS27_phasic_tonic.py             # S27  — tonic vs phasic REM
+python code/figures/figS28_prestim_arousal_rem.py      # S28  — pre-stimulus firing on REM arousal trials
+python code/figures/figS29_snr_rem_direction.py        # S29  — SNr units by REM rate direction (DISCO_COHORT=published)
 ```
+
+Two scripts in `code/figures/` are **not** in the list above and do not ship a figure:
+`figS20b_cos_by_OFF_onset.py` and `figS21_v2_OFFstratum_popclass.py` are superseded
+variants, kept because they are the producers of intermediates the shipping versions
+read. A third, `figS23_modality_mechanism.py`, draws the same mechanism evidence for
+flash and click; its figure number is unresolved against
+`figS23_cortical_spread_off_strata.py` and it has no `figure_map.csv` row.
+
+**NOTE — cohort.** `figS29` requires `DISCO_COHORT=published` (24 animals); `standard`
+gives 130/139 instead of the published 122/105, and `FIG_DIR` does not fork on cohort,
+so a blanket re-render under `standard` overwrites it with no error. `figS3` is the
+mirror case and needs `DISCO_COHORT=extended` (31 animals).
+
+**NOTE — fig 5.** `fig5_mechanism.py` runs under `DISCO_ARTIFACT=masked` and still reads
+three function definitions out of `notebooks/revision_reply/02_percolation_off/
+allen_brain_percolation.ipynb` at run time. Notebooks are not tracked (see `.gitignore`),
+so this one script does not yet reproduce on a fresh clone. Harvesting those cells into
+`code/figures/` is outstanding.
 
 ### 4. Supplementary tables (`code/tables/`)
 
-DOCX renderers; each reads its `r_stats` CSV and writes to `tables/`.
+DOCX + CSV renderers; each reads its `r_stats` CSV and writes to `tables/`.
 
 ```bash
-python code/tables/s1_table_glmm_arousal.py      # Table S1 — evoked arousal
-python code/tables/s2_table_glmm_responders.py   # Table S2 — responder GLMM
-python code/tables/s3_table_trialcount.py        # Table S3 — trial-count controls
-python code/tables/s4_table_spont_fr.py          # Table S4 — baseline firing rate
-python code/tables/s5_table_baselineslog.py      # Table S5 — responder vs non-responder FR
-python code/tables/s6_table_latency_medians.py   # Table S6 — response latencies
-python code/tables/s7_table_unit_classes.py      # Table S7 — population classes
-python code/tables/s8_table_cosine_fdr.py        # Table S8 — cosine similarity
-python code/tables/s9_table_OFF_slope.py         # Table S9 — OFF-onset effects
+python code/tables/s1_table_adaptation.py        # S1  — adaptation of the evoked response across a session
+python code/tables/s2_table_glmm_arousal.py      # S2  — stimulus-evoked arousal (binomial GLMM)
+python code/tables/s3_table_glmm_responders.py   # S3  — region-level responder GLMM
+python code/tables/s4_table_trialcount.py        # S4  — trial-count controls
+python code/tables/s5_table_spont_fr.py          # S5  — region-level baseline firing rate
+python code/tables/s6_table_baselineslog.py      # S6  — responder vs non-responder baseline FR
+python code/tables/s7_table_latency_medians.py   # S7  — response latencies
+python code/tables/s8_table_unit_classes.py      # S8  — population-class GLMM
+python code/tables/s9_table_cosine_fdr.py        # S9  — cosine similarity (BH-FDR)
+python code/tables/s10_table_OFF_slope.py        # S10 — OFF-period effects in NREM cortex
+python code/tables/s11_table_fig5_mechanism.py   # S11 — the fig 5 mechanism models
+python code/tables/s12_table_brainstem_ei.py     # S12 — brainstem E/I firing by state
+python code/tables/s13_table_crowding.py         # S13 — REM crowding and discriminability
+python code/tables/s14_table_phasic_tonic.py     # S14 — phasic vs tonic REM
+python code/tables/s15_table_arousal_prestim.py  # S15 — pre-stimulus firing on REM arousal trials
 ```
+
+The supplementary **tables** are numbered as their own series and do not share numbers
+with the figures: table S11 backs fig 5, table S12 backs fig S26, table S13 backs
+fig S25, table S14 backs fig S27 and table S15 backs fig S28.
 
 ## Software requirements
 

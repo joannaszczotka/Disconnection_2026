@@ -160,7 +160,7 @@ def load_baseline_data():
     # Batman / Waxey / Dua the clicks arrive as a 2.087 s isochronous train, so that
     # window sits about half an inter-stimulus interval after the previous click and
     # carries its evoked tail. Their "pre-stimulus" rate is not comparable to the
-    # 13-17 s interleaved design's. Run this figure on DISCO_COHORT=standard.
+    # 14-17 s interleaved design's. Run this figure on DISCO_COHORT=standard.
     n0 = len(big)
     big = _cfg.select_cohort(big)
     print(f"[cohort] {_cfg.describe().splitlines()[0]}")
