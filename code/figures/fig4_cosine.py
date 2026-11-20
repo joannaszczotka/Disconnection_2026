@@ -5,13 +5,18 @@ Two-panel layout:
   Left:  within-state cosine + tau (half-life) inset
   Right: wake-template cosine + peak cosine inset
 
-Stars on insets pulled from R LMM contrasts (lmm_contrasts.csv).
-Subject-level dot plots in insets are display-only — stats are LMM.
+Insets show the quantity the LMM tests, so they agree with table S9 and the text:
+large point = LMM estimated marginal mean ± 95% CI (lmm_emmeans.csv), small points =
+per-animal means of the rows the model was fitted on (cosine_summary.csv), stars =
+LMM contrasts (lmm_contrasts.csv). They used to plot each animal's half-peak of its
+AVERAGED curve, a different estimator: on right-skewed tau (wake skew 1.8, max 324 ms)
+that sat ~18 ms below the model mean (wake ~49 vs 67 ms), so the text and the figure
+disagreed. The half-peak markers on the curves were removed for the same reason.
 
 Inputs:
   data/processed/cosine_curves/cosine_hybrid/{cosine_curves,time_grid}.csv
   data/processed/cosine_curves/cosine_wake_template_crossstate/{cosine_curves,time_grid}.csv
-  data/r_stats/cosine/lmm_contrasts.csv
+  data/r_stats/cosine/{lmm_contrasts,lmm_emmeans,cosine_summary}.csv
 
 Outputs:
   figures/fig4_cosine.png
@@ -104,7 +109,9 @@ cos_wk, wk_cols, t_wk_ms = load_curves(
 WK_STATE_COL = "measure_state" if "measure_state" in cos_wk.columns else "state"
 
 lmm_con = pd.read_csv(R_DIR / "lmm_contrasts.csv")
-print(f"Loaded LMM contrasts: {len(lmm_con)} rows")
+lmm_emm = pd.read_csv(R_DIR / "lmm_emmeans.csv")
+cos_sum = pd.read_csv(R_DIR / "cosine_summary.csv")       # the LMM's own input rows
+print(f"Loaded LMM contrasts: {len(lmm_con)} rows, emmeans: {len(lmm_emm)} rows")
 
 
 # ─── R-stat lookup ──────────────────────────────────────────────────────────
@@ -121,23 +128,13 @@ def get_lmm_star(model_name, s1, s2, stimulus=None):
 
 
 # ─── Subject-level metrics (for inset dot plots) ────────────────────────────
-def subject_metric(df, cos_cols, t_ms_arr, region_set, value_func,
-                   state_col="state"):
-    sub = df[df["region"].isin(region_set)]
-    rows = []
-    for (subj, st), grp in sub.groupby(["subject", state_col]):
-        m = np.nanmean(grp[cos_cols].values, axis=0)
-        rows.append({"subject": subj, "state": st, "value": value_func(t_ms_arr, m)})
-    return (pd.DataFrame(rows)
-            .pivot(index="subject", columns="state", values="value"))
-
-
-def tau_metric(t_arr, m):
-    return time_to_half_peak(t_arr, m)[0]
-
-
-def peak_metric(_t, m):
-    return float(np.nanmax(m))
+def model_rows_by_subject(analysis_type, col):
+    """per-animal mean of the rows the LMM was fitted on (W/N/R only)"""
+    d = _cfg.select_cohort(cos_sum)           # same filters as 9_cosinesimilarity_lmm.R
+    d = d[d.stimulus.isin(["flash", "click", "puff"])]
+    d = d[(d.analysis_type == analysis_type) & d.state.isin(STATES)]
+    d = d[np.isfinite(d[col])]
+    return d.groupby(["subject", "state"])[col].mean().unstack()
 
 
 # ─── Inset dot-plot with R LMM stars ────────────────────────────────────────
@@ -155,7 +152,8 @@ def draw_stat_inset(ax_parent, piv, ylabel, title, lmm_model):
                            [row[s1], row[s2]],
                            color="#e0e0e0", lw=0.4, zorder=1)
 
-    # Per-state dots + mean ± SEM
+    # Per-animal dots + LMM estimate ± 95% CI
+    emm = lmm_emm[lmm_emm.model == lmm_model].set_index("state")
     for si, st in enumerate(STATES):
         if st not in piv:
             continue
@@ -166,11 +164,14 @@ def draw_stat_inset(ax_parent, piv, ylabel, title, lmm_model):
         ax_in.scatter(np.full(len(vals), si) + jit, vals,
                       c=COL[st], s=18, alpha=0.5,
                       edgecolors="white", linewidths=0.3, zorder=3)
-        ax_in.errorbar(si, np.mean(vals),
-                       yerr=np.std(vals, ddof=1) / np.sqrt(len(vals)),
+        e = emm.loc[st]
+        ax_in.errorbar(si, e.emmean,
+                       yerr=[[e.emmean - e["lower.CL"]], [e["upper.CL"] - e.emmean]],
                        fmt="o", color=COL[st], markersize=7, capsize=2.5,
                        markeredgecolor="white", markeredgewidth=0.4,
                        lw=0.8, zorder=5)
+        print(f"  {lmm_model} {st}: EMM {e.emmean:.3f} [{e['lower.CL']:.3f}, {e['upper.CL']:.3f}]"
+              f"  animals n={len(vals)}")
 
     # Significance brackets — only for significant LMM contrasts
     y_top = piv.max().max() * 1.08 if piv.max().max() > 0 else 1
@@ -231,12 +232,12 @@ fig, (ax_ws, ax_wt) = plt.subplots(1, 2, figsize=(14, 5.5))
 fig.subplots_adjust(bottom=0.14)
 
 # Left panel — within-state
-plot_state_curves(ax_ws, cos_w, ws_cols, t_ms, "state", mark_half_peak=True)
+plot_state_curves(ax_ws, cos_w, ws_cols, t_ms, "state")
 ax_ws.set_xlabel("Time from peak (ms)", fontsize=10)
 ax_ws.set_ylabel("Cosine similarity", fontsize=10)
 ax_ws.set_title("Same-state template", fontsize=12, fontweight="bold", loc="left")
 
-piv_tau = subject_metric(cos_w, ws_cols, t_ms, CORTEX, tau_metric)
+piv_tau = model_rows_by_subject("within_state", "tau_ms")
 draw_stat_inset(ax_ws, piv_tau, "t½ (ms)", "Half-life",
                 lmm_model="m2_tau_within_state")
 
@@ -246,8 +247,7 @@ ax_wt.set_xlabel("Time from Wake peak (ms)", fontsize=10)
 ax_wt.set_ylabel("Cosine to Wake template", fontsize=10)
 ax_wt.set_title("Wake template re-expression", fontsize=12, fontweight="bold", loc="left")
 
-piv_pk = subject_metric(cos_wk, wk_cols, t_wk_ms, CORTEX, peak_metric,
-                        state_col=WK_STATE_COL)
+piv_pk = model_rows_by_subject("wake_template", "peak_cos")
 draw_stat_inset(ax_wt, piv_pk, "Peak cos", "Peak cosine",
                 lmm_model="m1b_peak_cos_wake_template")
 
