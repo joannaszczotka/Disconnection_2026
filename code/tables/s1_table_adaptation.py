@@ -63,6 +63,9 @@ UNIT_LABEL = {"forebrain": "Forebrain", "brainstem": "Brainstem", "cortex": "Cor
               "cerebellum": "Cerebellum"}
 
 
+SCHED_COL = "14–17 s schedule (95% CI)"
+
+
 def _mn(s):
     """ASCII hyphen -> U+2212. The footnote already uses a true minus; a table that
     mixes the two in the same column reads as a typo."""
@@ -118,7 +121,7 @@ def build(df, scope, order):
     return pd.DataFrame(rows)
 
 
-def build_train():
+def build_train(sched=None):
     """Panel C - the 2 s train, DESCRIPTIVE. One OLS slope per session, no model.
 
     Three animals, one session each, and they sample different structures (forebrain
@@ -148,10 +151,17 @@ def build_train():
                     if len(pn) < 4:
                         continue
                     sl = np.polyfit(pn.index.values, pn.values, 1)[0]
-                    rows.append({"State": STATE_LABEL[st],
-                                 "Unit": UNIT_LABEL.get(unit, unit),
+                    _k = (STATE_LABEL[st], UNIT_LABEL.get(unit, unit))
+                    rows.append({"State": _k[0],
+                                 "Unit": _k[1],
                                  "Animal": _ANON[an],
                                  "Δ Hz / session": _mn(f"{sl:+.2f}"),
+                                 # the SAME cell under the 14-17 s schedule, carried over
+                                 # from panels A/B. No new statistic: it is the reference
+                                 # the train slopes are to be read against, and holding it
+                                 # in the reader's head across two panels is what made
+                                 # panel C look like it was dodging the comparison.
+                                 SCHED_COL: (sched or {}).get(_k, ""),
                                  "Neurons": f"{g.neuron_uid.nunique():,}"})
     return pd.DataFrame(rows).drop_duplicates(subset=["State", "Unit", "Animal"])
 
@@ -194,7 +204,9 @@ def save_docx(a, b, c, path):
         "variance is unidentified and every random-effects structure was singular "
         "(waking forebrain −1.55 Hz per session, 95% CI −4.05 to +0.96, q = 0.47). "
         "Panel C therefore reports the train descriptively, as an ordinary least-squares "
-        "slope per session, with no P or q. The three train animals sample different "
+        "slope per session, with no P or q; its last column repeats the modelled slope for "
+        "the same state and unit under the 14–17 s schedule (panels A and B) so the two "
+        "regimes can be read side by side. The three train animals sample different "
         "structures (forebrain, animals 2 and 3; brainstem, animals 1 and 2; cerebellum, "
         "animal 1), so a cell holds one or two sessions. "
         "q, Benjamini–Hochberg within each state block of a panel. "
@@ -233,7 +245,15 @@ def main():
     df = pd.read_csv(IN_CSV)
     a = build(df, "division", DIV_ORDER)
     b = build(df, "family", FAM_ORDER)
-    c = build_train()
+    # (State, Unit) -> "estimate (95% CI)" from the schedule arm. "Brainstem" appears in
+    # both scopes with identical values, so a flat dict is unambiguous.
+    _sched = {}
+    for _p in (a, b):
+        for _, _r in _p.iterrows():
+            if _r["Δ Hz / session"] in ("", "not fitted"):
+                continue
+            _sched[(_r["State"], _r["Unit"])] = f'{_r["Δ Hz / session"]} ({_r["95% CI"]})'
+    c = build_train(_sched)
     tidy = pd.concat([a.assign(Panel="A"), b.assign(Panel="B"), c.assign(Panel="C")],
                      ignore_index=True)
     tidy.to_csv(CSV_OUT, index=False)
