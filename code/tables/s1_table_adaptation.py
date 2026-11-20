@@ -20,7 +20,7 @@ TWO TERMS CARRY THE ARGUMENT, and they answer different questions:
                        measurement that cannot detect adaptation where it exists says
                        nothing when it fails to find it.
 
-THE TRAIN ARM IS TWO ANIMALS per cell (forebrain Waxey+Dua, brainstem Batman+Dua), which
+THE TRAIN ARM IS TWO ANIMALS per cell (forebrain animals 2+3, brainstem animals 1+2), which
 is why `n animals (train)` is a column and not a footnote. Every interaction term in this
 table rests on two animals however small its q is. Where the animal variance was not
 identifiable the fit drops a rung and `random effects` says so.
@@ -122,13 +122,18 @@ def build_train():
     """Panel C - the 2 s train, DESCRIPTIVE. One OLS slope per session, no model.
 
     Three animals, one session each, and they sample different structures (forebrain
-    Waxey+Dua, brainstem Batman+Dua, cerebellum Batman), so a cell holds one or two
+    animals 2+3, brainstem animals 1+2, cerebellum animal 1), so a cell holds one or two
     sessions. That is too few to estimate between-animal variance, which is why this is
     a slope per session and carries no p or q.
     """
     import numpy as np
     d = pd.read_csv(TRAIN_IN)
     f = d[d.regime == "fast"]
+    # ANONYMISED 2026-11-20. The column used to print the lab's animal names. Publication
+    # tables carry no animal names; the map is alphabetical over the train-arm animals so
+    # it is stable across re-renders and reproducible from the data alone.
+    _ANON = {a: f"Animal {i}" for i, a in
+             enumerate(sorted(f.animal.unique(), key=lambda x: x.split("-")[-1]), start=1)}
     rows = []
     for scope, col, order in (("division", "div", DIV_ORDER), ("family", "grp", FAM_ORDER)):
         for st in STATE_ORDER:
@@ -145,7 +150,7 @@ def build_train():
                     sl = np.polyfit(pn.index.values, pn.values, 1)[0]
                     rows.append({"State": STATE_LABEL[st],
                                  "Unit": UNIT_LABEL.get(unit, unit),
-                                 "Animal": an.split("-")[-1],
+                                 "Animal": _ANON[an],
                                  "Δ Hz / session": _mn(f"{sl:+.2f}"),
                                  "Neurons": f"{g.neuron_uid.nunique():,}"})
     return pd.DataFrame(rows).drop_duplicates(subset=["State", "Unit", "Animal"])
@@ -190,8 +195,8 @@ def save_docx(a, b, c, path):
         "(waking forebrain −1.55 Hz per session, 95% CI −4.05 to +0.96, q = 0.47). "
         "Panel C therefore reports the train descriptively, as an ordinary least-squares "
         "slope per session, with no P or q. The three train animals sample different "
-        "structures (forebrain, Waxey and Dua; brainstem, Batman and Dua; cerebellum, "
-        "Batman), so a cell holds one or two sessions. "
+        "structures (forebrain, animals 2 and 3; brainstem, animals 1 and 2; cerebellum, "
+        "animal 1), so a cell holds one or two sessions. "
         "q, Benjamini–Hochberg within each state block of a panel. "
         + globals().get("_RE_NOTE", ""))
     for title, panel in (("A. Divisions, 14\u201317 s ISI schedule", a),
