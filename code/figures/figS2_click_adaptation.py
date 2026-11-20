@@ -1,7 +1,7 @@
 #!/usr/bin/env python
-"""Fig S2 - click adaptation: a dense 2.09 s train against the submitted 13-17 s schedule.
+"""Fig S2 - click adaptation: a dense 2.09 s train against the submitted 14-17 s schedule.
 
-THE QUESTION (Reviewer 2.3). The submitted experiments deliver one stimulus every 13-17 s,
+THE QUESTION (Reviewer 2.3). The submitted experiments deliver one stimulus every 14-17 s,
 drawn at random from flash / puff / click, so any one modality recurs about every 33 s. A
 reviewer can reasonably ask whether the evoked responses this paper reports are adapted
 away by repetition. The answer is an experiment run FOR the revision, not a re-analysis:
@@ -9,9 +9,16 @@ three animals (Batman, Waxey, Dua) received clicks as a fixed ~2.09 s isochronou
 The two regimes are never pooled - cohort.py forbids it - but they are overlaid, because x
 is the same quantity in both: position from the first to the last click of that state.
 
-The result is that the dense train DOES adapt the waking forebrain response, and the
-submitted schedule does not. That is evidence the submitted design was right, not a caveat
-it survived.
+THE RESULT, as the model has it since the random slope went in (2026-11-11). Under the
+14-17 s schedule the response is flat in wake and REM; in NREM it declines (cortex -1.04
+Hz/session, q = 0.028). The 2 s train arm is THREE ANIMALS, and its interaction with
+position is null everywhere with intervals ~6 Hz wide (wake forebrain -1.55, 95% CI
+-4.05 to +0.96, q = 0.47), so it neither shows the train adapting more nor establishes
+that the measure would have seen it. Do not cite it as a positive control.
+
+The bands drawn here are bootstraps over NEURONS and will look far more decisive than
+that -- thousands of neurons from three animals. The grain the claim lives at is the
+animal, which is what the model uses and the band does not.
 
 WHAT IT DRAWS. Two figures, selected by DISCO_FIG_PART (default: both).
 
@@ -64,11 +71,13 @@ every q comes from the mixed model, so the figure and the paper infer the same w
   code/preprocessing/stage_adaptation_for_r.py  ->  per_neuron_bin.csv
   code/analysis/18_adaptation_lmm.R             ->  adaptation_contrasts.csv
   code/tables/s1_table_adaptation.py            ->  table S1
-The model is y ~ pos_c * regime + (1 | animal/session) + (1 | neuron_uid), fitted per
-state and per unit. It matters: pooling neurons made the submitted schedule's waking
-forebrain response a SIGNIFICANT INCREASE (+0.27 Hz [+0.14, +0.41], n = 7,236
-neurons); the model puts it at +0.35 Hz with the session structure respected, and
-the train's extra slope at -1.86 Hz (q = 1.2e-06).
+The model is y ~ pos_c * regime + (pos_c | animal/session) + (1 | neuron_uid), fitted per
+state and per unit. The RANDOM SLOPE is the point: adaptation is a slope, and intercepts
+alone force every session to share one, letting the neuron-richest sessions decide it.
+Pooling neurons made the submitted schedule's waking forebrain response a SIGNIFICANT
+INCREASE (+0.27 Hz [+0.14, +0.41], n = 7,236 neurons), and the intercept-only fit put the
+train's extra slope at -1.86 Hz (q = 1.2e-06). Neither survives letting the slope vary:
+the train's extra slope is -1.55 Hz, q = 0.47. See 18_adaptation_lmm.R:79.
 
 OUTPUTS:
   figures/<artifact>/figS2a_click_adaptation.{png,pdf}   population + families
@@ -203,8 +212,8 @@ FAM    = ["cortex", "thalamus", "hippocampus", "brainstem", "cerebellum"]
 FCOL   = {"cortex": "#1F4E79", "hippocampus": "#3F8F80", "thalamus": "#C98A17",
           "brainstem": "#C1121F", "cerebellum": "#8E6BA8"}
 REG    = ["fast", "reg"]
-RNAME  = {"fast": "fast train  ·  clicks every 2.1 s",
-          "reg":  "irregular  ·  one stimulus every 13–17 s"}
+RNAME  = {"fast": "2 s ISI",
+          "reg":  "14–17 s ISI"}
 RCOL   = {"fast": None, "reg": "#9A9A9A"}   # fast takes the family colour, submitted grey
 MIN_UNITS, NBOOT, PAD = 10, 2000, .14
 # a faint wash of the state's own colour behind every panel; REM stays lighter than the
@@ -429,7 +438,7 @@ def fig_population(D, PN_FAM, PN_ALL, NB, SESS):
                 vals += list(lo_) + list(up_)
             ax.axhline(0, color="#CCCCCC", lw=.7, zorder=1)
             # the model, under the two descriptive lines. "schedule" is pos_c -- the
-            # slope under the submitted 13-17 s design, which is the paper's own
+            # slope under the submitted 14-17 s design, which is the paper's own
             # claim -- and "train" is the interaction, the positive control.
             # stacked, not one line: at 6.4 pt a single line is wider than the
             # panel and runs into its neighbour.
