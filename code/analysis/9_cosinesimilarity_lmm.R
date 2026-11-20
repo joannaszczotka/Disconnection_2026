@@ -43,7 +43,15 @@ if (length(script_arg) > 0) {
   REPO_ROOT <- normalizePath(file.path(dirname(sys.frame(1)$ofile), "..", ".."))
 }
 source(file.path(REPO_ROOT, "code", "config.R")); .dp <- disco_paths(REPO_ROOT)  # variant-aware paths
+.dc <- disco_cohort(REPO_ROOT)     # DISCO_COHORT: run this with standard
 BASE <- file.path(.dp$R_STATS, "cosine")
+
+# cosine_summary.csv is the 31-animal SUPERSET and carries the FAST_ISI animals'
+# relabelled stimuli. Both are filtered at read time, independently, as in
+# 10_subcx_cos_lmm.R: the cohort filter is the stated choice, the stimulus guard keeps
+# fast_isi_click / omission out even under DISCO_COHORT=extended. Before 2026-11-17 this
+# script had neither, so Waxey's train/omission cells (48 rows) were in table S9.
+STIMS <- c("flash", "click", "puff")
 dir.create(BASE, showWarnings = FALSE, recursive = TRUE)
 
 # Suffix applied to every output filename. "" makes the patched BH + sep:region
@@ -59,6 +67,10 @@ cat("BASE:        ", BASE, "\n")
 cat("OUT_SUFFIX:  ", OUT_SUFFIX, "\n\n")
 
 d <- read.csv(file.path(BASE, "cosine_summary.csv"), stringsAsFactors = FALSE)
+.n0 <- nrow(d)
+d <- d %>% filter(.dc$in_cohort(subject_expt_probe), stimulus %in% STIMS)
+cat(sprintf("cohort=%s stimuli=%s : %d -> %d rows\n",
+            .dc$COHORT, paste(STIMS, collapse = "/"), .n0, nrow(d)))
 
 # ── NESTING STRUCTURE ──────────────────────────────────────────────────────
 d$subject  <- as.factor(d$subject)

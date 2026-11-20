@@ -98,6 +98,19 @@ INPUT_PATH   <- file.path(POPCLASS_DIR, "popclass_neuron_data.csv")
 OUTPUT_DIR   <- POPCLASS_DIR
 dir.create(OUTPUT_DIR, recursive = TRUE, showWarnings = FALSE)
 
+# popclass_neuron_data.csv is built from the 31-animal SUPERSET and carries the
+# FAST_ISI animals' relabelled stimuli. Cohort and stimulus are filtered at read
+# time INDEPENDENTLY, as in 9_cosinesimilarity_lmm.R / 10_subcx_cos_lmm.R /
+# 11_OFF_class_BH_slope_lmm.R: the cohort filter is the stated choice, the
+# stimulus guard keeps fast_isi_click / omission out even under
+# DISCO_COHORT=extended. This script received the cohort half of the 2026-11-17
+# fix but not this half, so ANPIX58-Waxey's train (149,866 rows) and omission
+# (15,904 rows) cells entered EVERY model below -- including the primary
+# state-only fit, not just the state x stimulus one, because both read the same
+# `dthr`. omission trials deliver no stimulus at all, so a trial there cannot
+# carry an onset-referenced response class.
+STIMS <- c("flash", "click", "puff")
+
 # New outputs get this suffix so they sit alongside the previous run's CSVs
 # (popclass_glmm_*.csv) without overwriting them. e.g.
 #   popclass_glmm_contrasts_slope.csv  (new)  vs  popclass_glmm_contrasts.csv (old)
@@ -261,9 +274,12 @@ if (!file.exists(INPUT_PATH)) stop(sprintf("Not found: %s", INPUT_PATH))
 cat(sprintf("\nReading per-neuron data...\n"))
 t0_load <- Sys.time()
 d_raw <- read.csv(INPUT_PATH, stringsAsFactors = FALSE)
-# Cohort: READ-TIME filter (DISCO_COHORT; see disco_cohort in config.R).
-.n0 <- nrow(d_raw); d_raw <- d_raw[.dc$in_cohort_sub(d_raw$subject, d_raw$experiment), ]
-cat(sprintf("[cohort] %s  popclass: %d -> %d rows\n", .dc$COHORT, .n0, nrow(d_raw)))
+# Cohort + stimulus: READ-TIME filters, applied independently (see STIMS above).
+.n0 <- nrow(d_raw)
+d_raw <- d_raw[.dc$in_cohort_sub(d_raw$subject, d_raw$experiment) &
+               d_raw$stimulus %in% STIMS, ]
+cat(sprintf("[cohort] %s  stimuli=%s  popclass: %d -> %d rows\n",
+            .dc$COHORT, paste(STIMS, collapse = "/"), .n0, nrow(d_raw)))
 cat(sprintf("  %d rows in %.0fs\n", nrow(d_raw),
             as.numeric(difftime(Sys.time(), t0_load, units = "secs"))))
 
