@@ -177,6 +177,16 @@ def _lmm():
         globals()["_LMM"] = None
         return None
     L = pd.read_csv(LMM_CSV)
+    # THE LEGEND CANNOT NAME ONE RANDOM-EFFECTS STRUCTURE. 18_adaptation_lmm.R walks a
+    # convergence ladder per cell, so the panels of one figure routinely come off
+    # different rungs. The fig. S2a legend named (1|animal/session)+(1|neuron) for two
+    # months -- an intercept-only rung that NO division cell used -- and the random slope
+    # is the whole story here (it took the train's extra slope from -1.86 Hz, q = 1.2e-06
+    # to -1.55 Hz, q = 0.47). Print what was actually used so the legend is written from
+    # the fit rather than from memory.
+    for _sc, _g in L.groupby("scope"):
+        print(f"[re] scope={_sc}: " + "; ".join(
+            f"{_n}x {_s}" for _s, _n in _g.re_struct.value_counts().items()))
     globals()["_LMM"] = L
     return L
 

@@ -193,9 +193,17 @@ def save_docx(a, b, c, path):
     # FOOTNOTE TEXT, emitted AFTER the panels -- Science style puts the note under the
     # table, not between the title and the first panel.
     _FOOT = (
-        "Linear mixed models, y ~ position × regime + (position | animal/session) + "
-        "(1 | neuron_uid), fitted separately per vigilance state and anatomical unit over "
-        "increasing-rate responders. Position runs from the first to the last click of "
+        # The random-effects structure is a CONVERGENCE LADDER, not one formula: each
+        # cell keeps the most complex rung that was not singular, and the rung used is
+        # marked per row by the daggers in _RE_NOTE below. This sentence used to name
+        # (position | animal/session) + (1 | neuron_uid) as if it were the model, which
+        # contradicted its own daggers -- and the same wrong claim was copied into the
+        # fig. S2a legend, where it named the intercept-only rung that no division cell
+        # ever used. State the fixed effects and point at the daggers instead.
+        "Linear mixed models, y ~ position × regime, fitted separately per vigilance "
+        "state and anatomical unit over increasing-rate responders, each retaining the "
+        "most complex random-effects structure that converged (marked per row below). "
+        "Position runs from the first to the last click of "
         "that state, so a coefficient is the change in the evoked increment (0–150 ms "
         "minus the preceding 1 s) in Hz across a whole session. The reference regime is "
         "the 14–17 s ISI schedule. Panels A and B report that schedule. The regime × "
