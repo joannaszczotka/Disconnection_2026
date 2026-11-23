@@ -9,6 +9,9 @@
 #             likely    strong keyword agreement, not yet verified against the figure
 #             guess     needs a human or a look at the rendered panel
 #             none      no producer identified
+#             superseded  the script still runs and still renders, but another producer
+#                       draws the panel that is actually published. Kept in the table so
+#                       the predecessor is findable and is not mistaken for the live one.
 #             blender   the PANEL is rendered by hand in Blender; there is no drawing
 #                       script and there will not be one. This is NOT a free pass: the
 #                       per-region values that colour the mesh are an analysis result and
@@ -69,7 +72,8 @@ S19,,code/figures/figS19_subcortical_cosine.py,likely,number matches
 S20,,code/figures/figS20_cortex_cosine_composite.py,likely,SHIFT: script says S18 paper says S19
 S21,,code/figures/figS21_OFFonset_popclass.py,likely,SHIFT: script says S19 paper says S20
 S22,,code/figures/figS22_cosine_controls.py,likely,SHIFT: script says S20 paper says S21
-S23,78,code/figures/figS23_cortical_spread_off_strata.py,certain,HARVESTED 2026-10-31 from allen_brain_percolation.ipynb cells 1/26/36/38; runs clean and reproduces the published panel. Caption in the PDF still carries an unresolved ==replace marker
+S23,78,code/figures/figS23_modality_mechanism.py,certain,THE LIVE PRODUCER - it renders figures/artifact_masked/figS23_modality_mechanism.png and .pdf (2026-11-20) and its docstring says it SUPERSEDES figS23_cortical_spread_off_strata.py. This row pointed at that predecessor until 2026-11-22 while the predecessor itself had no row at all; the two are NOT interchangeable - only the predecessor carries the DISCO_S22_TC responder-timecourse switch
+S23-prev,78,code/figures/figS23_cortical_spread_off_strata.py,superseded,HARVESTED 2026-10-31 from allen_brain_percolation.ipynb cells 1/26/36/38; runs clean and reproduced the panel it was harvested for. SUPERSEDED by figS23_modality_mechanism.py but left in place and still rendering (2026-11-11). Caption in the PDF still carries an unresolved ==replace marker
 S24,80,code/figures/figS24_cortex_arousal.py,certain,HARVESTED 2026-10-31 from fig3_psth_arousal.ipynb cells 2/4/6/8. NOT a copy of fig3_psth.py - it IMPORTS and patches it (4 patches) so supplement and main figure cannot drift. Reproduces published percentages exactly (VISp flash 67/68/46 of 712; VISpm 60/60/44 of 803)
 S25,82,code/figures/figS25_rem_headroom.py,certain,"HARVESTED 2026-11-02 from rem_ceiling_plots.ipynb (A-B), rem_intrinsic_burying.ipynb (C-D) and rem_dprime.ipynb (E); one script now draws all five panels across two output files (figS25_rem_headroom = A-B, _cont = C-E). Stars in panel E come from code/analysis/15_crowding_lmm.R, not from an inline test. Bootstraps notebooks/revision_reply/04_rem_crowding/_shared_builds.py, which is tracked for that reason."
 S26,86,code/figures/figS26_brainstem_ei_states.py,certain,HARVESTED 2026-10-31 from brainstem_ei_lozano_plots.ipynb cell 18; runs clean and reproduces the published census exactly (394 exc + 574 inh + 18 ambiguous = 986) and panel E nucleus order

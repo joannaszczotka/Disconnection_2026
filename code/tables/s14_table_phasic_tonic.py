@@ -140,6 +140,34 @@ def fmt_n(v):
     return EM if pd.isna(v) else f"{int(v):,}"
 
 
+def bh(p):
+    """Benjamini-Hochberg q over one family, as a Series aligned to `p`.
+
+    Panel B needs this because the upstream model script leaves its outcomes
+    uncorrected -- in phasic_tonic_contrasts.csv their q_fdr equals their p to the last
+    digit, while panel A's family genuinely moves (2.23e-04 -> 5.57e-04). The table then
+    headed that column "P (FDR)" and the footnote said "reported uncorrected", so it
+    contradicted itself.
+    Correcting is free: measured 2026-11-22, BH over these four moves 1.71e-09 ->
+    8.54e-09, 6.42e-06 -> 1.61e-05, 2.14e-03 -> 3.57e-03, 0.958 -> 0.958, and NOT ONE
+    star changes. Reporting uncorrected bought an argument to defend and protected
+    nothing, so the family is corrected and both panels now say P (FDR).
+    NaN p (an unfitted row) stays NaN rather than consuming a rank.
+    """
+    s = pd.to_numeric(p, errors="coerce")
+    ok = s.notna()
+    n = int(ok.sum())
+    if n == 0:
+        return s
+    order = s[ok].sort_values(ascending=False).index
+    q, run = {}, None
+    for rank, idx in enumerate(order):                 # largest p first
+        v = s[idx] * n / (n - rank)                    # n-rank = its ascending rank
+        run = v if run is None else min(run, v)
+        q[idx] = min(run, 1.0)
+    return s.index.map(lambda i: q.get(i, float("nan"))).to_series(index=s.index)
+
+
 def is_not_fitted(row):
     """A row the ladder could not fit: no rung held, or no estimate came back."""
     re_s = str(row["re_struct"]).strip().lower()
@@ -219,6 +247,11 @@ def build_panel_b(df):
     """Pooled outcomes. ongoer_fraction is a binomial GLMM (Wald z, no Satterthwaite
     df); auroc_matched comes from the FR-matched per-neuron table, hence its small n."""
     b = order_by(df[df["family"] == "ALL"], "outcome", OUTCOME_ORDER)
+    # BH across the outcomes THIS PANEL REPORTS -- the four in OUTCOME_ORDER. The model
+    # script also fits baseline_log2fr, which the panel does not show; correcting over a
+    # test the reader cannot see would be the wrong family, and it is the less
+    # conservative choice besides (n = 5 rather than 4 in the denominator).
+    b = b.assign(q_panel=bh(b["p"]))
     rows = []
     for _, r in b.iterrows():
         dp = row_dp(r["estimate"])
@@ -237,8 +270,12 @@ def build_panel_b(df):
             "SE":             fmt_num(r["se"], dp),
             "df":             fmt_df(r["df"]),
             "t / z":          fmt_stat(r["stat"]),
-            "P (FDR)":        fmt_p(r["q_fdr"]),
-            "Sig.":           stars_or_ns(r["q_fdr"]),
+            # q_panel, NOT r["q_fdr"]: the latter is the upstream column, which for this
+            # family is the raw p (see bh() above). Both panels now carry a real BH q, so
+            # both headers say P (FDR) and the footnote no longer has to explain why one
+            # of them did not.
+            "P (FDR)":        fmt_p(r["q_panel"]),
+            "Sig.":           stars_or_ns(r["q_panel"]),
         })
     print(f"✓ Panel B: {len(rows)} rows "
           f"({int(b.apply(is_not_fitted, axis=1).sum())} not fitted)")
@@ -268,16 +305,21 @@ def footnote_meta(df):
 # The two panels carry the same statistics under different display headers (Panel A's
 # estimate is a log2 ratio; Panel B's t is a z for the one GLMM row). The CSV flattens
 # them onto one set of names so the file is one rectangle, not two stacked ones.
+# Both panels now carry a real BH q, but over DIFFERENT families -- panel A across the 5
+# anatomical families, panel B across its 4 reported outcomes. The flat CSV has no
+# footnote to say so, so it carries a Correction column and states the family per row.
 CSV_COLS = ["Panel", "Label", "Random effects", "Rows", "Neurons", "Subjects",
-            "Estimate", "Fold change", "SE", "df", "t", "P (FDR)", "Sig."]
+            "Estimate", "Fold change", "SE", "df", "t", "P (FDR)", "Correction", "Sig."]
 
 
 def save_csv(panel_a, panel_b, out_path):
     a = panel_a.rename(columns={"Family": "Label",
                                 "Estimate (log₂)": "Estimate"}).copy()
     a.insert(0, "Panel", "A")
+    a["Correction"] = "BH across 5 anatomical families"
     b = panel_b.rename(columns={"Outcome": "Label", "t / z": "t"}).copy()
     b.insert(0, "Panel", "B")
+    b["Correction"] = "BH across 4 reported outcomes"
     # Panel B already carries its own Fold change: the prestim_log2fr row shares panel
     # A's log2 DV, the other three rows are on their own scales and show an em dash.
     out = pd.concat([a, b], ignore_index=True)
@@ -436,7 +478,8 @@ def save_docx(panel_a, panel_b, meta, out_path):
         "Panel A: log\u2082 pre-stimulus firing rate; Fold change is 2^estimate. "
         "P (FDR), Benjamini\u2013Hochberg across the "
         f"{meta['n_families']} anatomical families.",
-        "Panel B: pre-specified comparisons, reported uncorrected. Ongoer fraction is a "
+        "Panel B: P (FDR), Benjamini–Hochberg across the four reported outcomes. "
+        "Ongoer fraction is a "
         "binomial GLMM (Wald z, no denominator df). Single-neuron AUROC uses the "
         "firing-rate-matched subset" + _aur_txt + ".",
         "n, neuron \u00d7 trial rows, distinct neurons, and subjects. "
