@@ -412,6 +412,41 @@ def main():
     doc.save(OUT_PATH)
     print(f"\nSaved: {OUT_PATH}")
 
+    # CSV sibling. S7 and S9 were the only two tables shipping DOCX-only, which
+    # falsified both commit 868a12b's premise ("the CSV sibling every other table
+    # producer already emits") and README.md lines 24 and 162.
+    # Panels are rebuilt rather than captured inside the `if ... is not None` blocks
+    # above so the CSV cannot silently diverge from the DOCX if a panel is added there
+    # and not here -- each panel is flattened with a leading `panel` column, as S8/S10/
+    # S13 do. Columns differ between panels (A has EMM/CI, C has F/df), so the concat
+    # is a ragged union and empty cells are expected. DOCX unchanged by this.
+    _panels = []
+    if emmeans is not None:
+        _panels.append(("S9a", build_panel_a(emmeans)))
+        _panels.append(("S9b", build_panel_b(contrasts))) if contrasts is not None else None
+    if anova is not None:
+        _panels.append(("S9c", build_panel_c(anova)))
+    if contrasts is not None:
+        _panels.append(("S9d", build_panel_d(contrasts)))
+    if robust is not None:
+        _panels.append(("S9e", build_panel_e(robust)))
+    if contrasts is not None:
+        _panels.append(("S9f", build_panel_f(contrasts)))
+
+    frames = []
+    for letter, dfp in _panels:
+        if dfp is None or len(dfp) == 0:
+            continue
+        d2 = dfp.copy()
+        d2.insert(0, "panel", letter)
+        frames.append(d2)
+    if frames:
+        out_csv = OUT_PATH.with_suffix(".csv")
+        combined = pd.concat(frames, ignore_index=True, sort=False)
+        combined.to_csv(out_csv, index=False)
+        print(f"Saved: {out_csv} ({len(combined)} rows, "
+              f"panels {', '.join(l for l, _ in _panels)})")
+
 
 if __name__ == "__main__":
     main()

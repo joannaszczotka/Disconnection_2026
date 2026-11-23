@@ -192,3 +192,14 @@ fr = fn.add_run(
 fr.font.size = Pt(7.5); fr.italic = True
 portrait_1in(doc)   # journal: 1in margins, portrait
 doc.save(DOCX_PATH); print("wrote", DOCX_PATH)
+
+# CSV sibling. S7 and S9 were the only two tables shipping DOCX-only, which falsified
+# both commit 868a12b's premise ("the CSV sibling every other table producer already
+# emits") and README.md lines 24 and 162. CSV_PATH above is the r_stats INPUT, not an
+# output -- the name collision is why this was missed. No panel column: S7 is one flat
+# table, matching S5/S6/S12, where only the multi-panel tables (S8, S10, S13) carry one.
+# `disp` is the rendered frame, so the CSV says exactly what the DOCX says, dashes and
+# all; the DOCX is untouched by this.
+OUT_CSV = DOCX_PATH.with_suffix(".csv")
+disp.to_csv(OUT_CSV, index=False)
+print("wrote", OUT_CSV, f"({len(disp)} rows)")
