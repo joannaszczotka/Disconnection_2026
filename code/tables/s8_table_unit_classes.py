@@ -495,10 +495,23 @@ def main():
                 "correction within class across the three pairwise contrasts. "
                 "Classification threshold: baseline + 1 SD (bs1sd). "
                 "W, Wake; N, NREM; R, REM. "
-                "Persisters, neurons active in both wake and the test state; "
-                "Newcomers, only in the test state; "
-                "Early-only, only in wake; "
-                "Ongoers, active across the stimulus onset regardless of "
+                # WITHIN-TRIAL, not cross-state. This footnote used to read "Persisters,
+                # neurons active in both wake and the test state; Newcomers, only in the
+                # test state; Early-only, only in wake", which describes a comparison the
+                # classifier never makes. build_population_classes.py `classify()` works
+                # inside ONE trial: it compares each neuron's above-threshold run against
+                # the early/late boundary at EARLY_LATE = 100 ms within RESP_END = 200 ms,
+                # and 8_unit_classes_glmm.R then aggregates to one row per
+                # (neuron x state x stimulus). A neuron is classified independently in
+                # each state, so "in both wake and the test state" is not what is counted.
+                # The Ongoer clause was right and is kept, now with its window stated.
+                "Persisting, above threshold continuously from the early (0–100 ms) "
+                "into the late (100–200 ms) epoch; "
+                "Early-only, above threshold early but back to baseline before the late "
+                "epoch; "
+                "Newcomer, below threshold early and above it late; "
+                "Ongoer, above threshold continuously from within the −200–0 ms "
+                "pre-stimulus window through the early epoch, regardless of "
                 "post-stimulus responsiveness. "
                 "*, P < 0.05; **, P < 0.01; ***, P < 0.001."
             ),

@@ -611,7 +611,7 @@ for mi,(MET,CHc,MN) in enumerate([("emp_dp_pooled",0.0,"d′"), ("auroc",0.5,"AU
     axv.text(2.98,1.015,"BRAINSTEM",transform=axv.get_xaxis_transform(),ha="center",
              fontsize=14,fontweight="bold",color=CT_BS)
     axv.set_title(f"{_REMAP.get('E','E')}{'i' if mi==0 else 'ii'} · {MN} — every wake responder",
-                  loc="left", fontsize=15, fontweight="bold", color="#111", pad=30)
+                  loc="left", fontsize=15, fontweight="bold", color="#111", pad=20)
     axv.grid(alpha=.15, axis="y"); axv.spines[["top","right"]].set_visible(False)
     # ---- dose-response against crowding ----
     Z["Cidx"] = (Z.preR - Z.preW)/(Z.evkW - Z.preW)
@@ -647,12 +647,18 @@ for mi,(MET,CHc,MN) in enumerate([("emp_dp_pooled",0.0,"d′"), ("auroc",0.5,"AU
     # than a shape: per 1 SD of C, adjusted for wake discriminability, latency and tier
     _qc, _bc = s24_stat("dprime" if mi == 0 else "AUROC", "Cz")
     _sc = stars(_qc)
-    axd.set_title(f"{_REMAP.get('E','E')}{'iii' if mi==0 else 'iv'} · REM {MN} vs crowding",
-                  loc="left", fontsize=15, fontweight="bold", color="#111", pad=30)
-    if np.isfinite(_bc):
-        axd.text(0.0, 1.015, f"LMM  {_bc:+.3f} per SD of C  {_sc}",
-                 transform=axd.transAxes, ha="left", va="bottom",
-                 fontsize=12.5, fontweight="bold", color="#111")
+    # The LMM COEFFICIENT used to be printed on its own line under this title
+    # ("LMM -0.051 per SD of C ***"). Dropped 2026-11-22: table S13 panel B carries the
+    # same two numbers to more precision (dprime -0.050660, q = 1.3e-11; AUROC -0.007390,
+    # q = 4.3e-09), so the figure was restating a table. The STAR stays -- without it the
+    # panel shows a downward trend with no sign it was tested at all.
+    # It goes IN the title, not in a text() at y=1.015: a separate element there has to be
+    # positioned against a title whose height depends on `pad` and on the figure height,
+    # and it collided with the title the moment either changed. In the string it cannot.
+    _st = f"{_REMAP.get('E','E')}{'iii' if mi==0 else 'iv'} · REM {MN} vs crowding"
+    if np.isfinite(_bc) and _sc:
+        _st += f"   {_sc}"
+    axd.set_title(_st, loc="left", fontsize=15, fontweight="bold", color="#111", pad=20)
     axd.grid(alpha=.15, axis="y"); axd.spines[["top","right"]].set_visible(False)
     print(f"  E [{MN}]: {len(Z):,} wake responders | dose-response on {len(Zc):,} "
           f"(C>=0, wake response > {_MINRESP} Hz)")
@@ -672,7 +678,7 @@ for _fi, (_panels, _remap) in enumerate(_FIGS):
     _REMAP = _remap
     _hr = [_HR[_p] for _p in _panels]
     _fig = plt.figure(figsize=(21, _H_PER * sum(_hr))); _fig.patch.set_facecolor("white")
-    G = _fig.add_gridspec(len(_panels), 1, height_ratios=_hr, hspace=0.42,
+    G = _fig.add_gridspec(len(_panels), 1, height_ratios=_hr, hspace=0.52,
                           left=0.062, right=0.972, top=0.955, bottom=0.028)
     for _i, _p in enumerate(_panels):
         _n0 = len(_fig.axes)
