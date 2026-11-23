@@ -179,7 +179,7 @@ def main():
         "A. Pooled across brainstem nuclei (neurons above 0.05 Hz in every state)")
     _hdr(doc.paragraphs[-1])
     _grid(doc,
-          ["Contrast", "log2 fold", "95% CI", "SE", "t", "df", "q", ""],
+          ["Contrast", "log2 fold", "95% CI", "SE", "t", "df", "P (FDR)", ""],
           [[LABEL.get(r.contrast, r.contrast), f"{r.log2_fold:+.3f}", _ci(r),
             f"{r.se:.3f}", f"{r.t:+.2f}", f"{r.df:.0f}", _fmt_q(r.q_fdr), r.stars]
            for r in pooled.itertuples()])
@@ -193,7 +193,7 @@ def main():
         "B. Per nucleus: REM vs wake, inhibitory vs excitatory (interaction)")
     _hdr(doc.paragraphs[-1])
     _grid(doc,
-          ["Nucleus", "n exc", "n inh", "log2 fold", "95% CI", "t", "q", ""],
+          ["Nucleus", "n exc", "n inh", "log2 fold", "95% CI", "t", "P (FDR)", ""],
           [[r.region, int(r.n_exc), int(r.n_inh), f"{r.log2_fold:+.3f}", _ci(r),
             f"{r.t:+.2f}", _fmt_q(r.q_fdr), r.stars] for r in nuc.itertuples()])
 
@@ -201,7 +201,7 @@ def main():
     foot.paragraph_format.space_before = Pt(8)
     _fr = foot.add_run(
         _METHOD +
-        "*, q < 0.05; **, q < 0.01; ***, q < 0.001; n.s., not significant. "
+        "*, P (FDR) < 0.05; **, P (FDR) < 0.01; ***, P (FDR) < 0.001; n.s., not significant. "
         "Rates are measured on neurons detectable in every state; 13% of excitatory "
         "neurons fall below 0.01 Hz in REM against 0.8% of inhibitory neurons, and those "
         "are counted as silencing rather than entered as a rate. "

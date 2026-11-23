@@ -102,7 +102,7 @@ def build(df, scope, order):
                     rows.append({"State": STATE_LABEL[st],
                                  "Unit": UNIT_LABEL.get(unit, unit),
                                  "Δ Hz / session": "not fitted", "95% CI": "",
-                                 "P": "", "q (BH)": "", "": "", "Neurons": "",
+                                 "P": "", "P (FDR)": "", "": "", "Neurons": "",
                                  "Sessions": "", "n animals (train)": "",
                                  "Random effects": ""})
                     continue
@@ -113,7 +113,7 @@ def build(df, scope, order):
                     "Δ Hz / session": _mn(f"{r.estimate:+.3f}"),
                     "95% CI": _mn(f"{r.estimate - 1.96*r.se:+.2f} to "
                                   f"{r.estimate + 1.96*r.se:+.2f}"),
-                    "P": fmt_p(r.p), "q (BH)": fmt_p(r.q_fdr), "": stars(r.q_fdr),
+                    "P": fmt_p(r.p), "P (FDR)": fmt_p(r.q_fdr), "": stars(r.q_fdr),
                     "Neurons": f"{int(r.n_neurons):,}",
                     "Sessions": f"{int(r.n_sessions)}",
                     "n animals (train)": f"{int(r.n_animals_fast)}",
@@ -210,14 +210,14 @@ def save_docx(a, b, c, path):
         "position interaction was fitted but is not estimable with useful precision: the "
         "2 s train arm contributes one session per animal, so the by-animal slope "
         "variance is unidentified and every random-effects structure was singular "
-        "(waking forebrain −1.55 Hz per session, 95% CI −4.05 to +0.96, q = 0.47). "
+        "(waking forebrain −1.55 Hz per session, 95% CI −4.05 to +0.96, P (FDR) = 0.47). "
         "Panel C therefore reports the train descriptively, as an ordinary least-squares "
         "slope per session, with no P or q; its last column repeats the modelled slope for "
         "the same state and unit under the 14–17 s schedule (panels A and B) so the two "
         "regimes can be read side by side. The three train animals sample different "
         "structures (forebrain, animals 2 and 3; brainstem, animals 1 and 2; cerebellum, "
         "animal 1), so a cell holds one or two sessions. "
-        "q, Benjamini–Hochberg within each state block of a panel. "
+        "P (FDR), Benjamini–Hochberg within each state block of a panel. "
         + globals().get("_RE_NOTE", ""))
     for title, panel in (("A. Divisions, 14\u201317 s ISI schedule", a),
                          ("B. Families, 14\u201317 s ISI schedule", b),
@@ -274,7 +274,7 @@ def main():
     save_docx(a, b, c, DOCX_OUT)
     print(f"\nwrote {CSV_OUT}\nwrote {DOCX_OUT}")
     print("\nPanel A (divisions, 14–17 s schedule):\n")
-    print(a[["State", "Unit", "Δ Hz / session", "95% CI", "q (BH)", "",
+    print(a[["State", "Unit", "Δ Hz / session", "95% CI", "P (FDR)", "",
              "Neurons", "Sessions"]].to_string(index=False))
     print("\nPanel C (2 s train, per-session slopes):\n")
     print(c.to_string(index=False))
