@@ -111,6 +111,25 @@ def _hdr(par):
     par.paragraph_format.space_after = Pt(2)
 
 
+def _re_formula(rs):
+    """Render a stored `re_struct` as valid lme4 syntax.
+
+    17_brainstem_ei_lmm.R stores the retained structure packed, with a single " + "
+    and no parentheses: "1|subject + 1|neuron". The footnote used to wrap the WHOLE
+    string in one pair of brackets -- f"+ ({rs.replace('|', ' | ')})" -- which emitted
+    `(1 | subject + 1 | neuron)`. That is not lme4 syntax, and it reads as one grouping
+    factor rather than two crossed ones. Each term gets its own parentheses here. Also
+    strips the annotation the R script appends when a rung was dropped, as in
+    "1|neuron (subject dropped)" for SCiw.
+    """
+    out = []
+    for t in str(rs).split(" + "):
+        t = t.split("(")[0].strip()
+        if t:
+            out.append("(" + t.replace("|", " | ") + ")")
+    return " + ".join(out)
+
+
 def main():
     if not SRC.exists():
         raise SystemExit(f"missing {SRC}\n  Run: Rscript code/analysis/17_brainstem_ei_lmm.R")
@@ -145,7 +164,11 @@ def main():
     # Held back and emitted with the footnote AFTER the panels -- Science style puts the
     # note under the table, and the house style is ONE consolidated note, not two.
     _METHOD = (
-        f"log2(firing rate) ~ state x type + ({ex.re_struct.replace('|', ' | ')}). "
+        f"log2(firing rate) ~ state \u00d7 type + {_re_formula(ex.re_struct)}. "
+        f"Random effects were reduced along a fixed ladder from a by-animal random "
+        f"slope for state, (state | subject) + (1 | neuron); the structure above is "
+        f"the richest that converged for the pooled fit, and each nucleus in panel B "
+        f"was reduced independently. "
         f"Excitatory is the reference type and wake the reference state, so a positive "
         f"interaction means inhibitory neurons change more positively than excitatory "
         f"neurons. Estimates are log2 fold changes; 1 unit = a doubling. "

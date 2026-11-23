@@ -286,7 +286,7 @@ def save_docx(panel_a, panel_b, panel_c, out_path,
     r = p.add_run("Table S10. "); r.bold = True; r.font.size = Pt(10)
     p.add_run(
         "Effect of post-stimulus OFF periods on cortical class composition "
-        "and cosine similarity to the wake response during NREM sleep "
+        "and within-state cosine similarity during NREM sleep "
         "(linear mixed model, Benjamini\u2013Hochberg FDR-corrected within panel)."
     ).font.size = Pt(10)
     p.paragraph_format.space_after = Pt(6)
@@ -301,8 +301,18 @@ def save_docx(panel_a, panel_b, panel_c, out_path,
 
     # Panel B
     ph_b = doc.add_paragraph()
-    rb = ph_b.add_run("B. Cosine similarity to wake template, 50\u2013200 ms "
-                      "post-stim (BH-FDR across stimuli; \u2020 = raw p)")
+    # The measure is WITHIN-STATE cosine, and the window is peak-relative.
+    # 11_OFF_class_BH_slope_lmm.R:89 reads .../cosine_hybrid_per_trial/, which
+    # build_cosine_per_trial.py:89-90 only writes WITHOUT the _wtemplate suffix when
+    # each trial is scored against its OWN state's template; the wake-template product
+    # is the sibling _wtemplate directory and is not read here. Verified over all
+    # 149,078 rows: wake is bit-identical between the two builds (it must be -- wake's
+    # own template IS the wake template), every other state differs.
+    # build_cosine_per_trial.py:267 is `t_rel = t_resp - t_peak`, so time_grid.csv is
+    # relative to the TEMPLATE PEAK, not the stimulus: COS_WIN c(0.05, 0.20) is 50-200
+    # ms after the peak (mean peak 65 ms in NREM), i.e. ~115-265 ms post-stimulus.
+    rb = ph_b.add_run("B. Within-state cosine similarity, 50\u2013200 ms "
+                      "after the response peak (BH-FDR across stimuli; \u2020 = raw p)")
     rb.bold = True; rb.italic = True; rb.font.size = Pt(9)
     ph_b.paragraph_format.space_before = Pt(8)
     ph_b.paragraph_format.space_after = Pt(3)
@@ -334,8 +344,9 @@ def save_docx(panel_a, panel_b, panel_c, out_path,
         # 139, from the pre-guard build -- three numbers, none of them 123.
         "(135 insertions in panel A, 142 in panel B), with trial-level baseline "
         "firing rate (late_fr) as a "
-        "covariate. Panel B: per-trial mean cosine similarity to the wake response "
-        "template, 50\u2013200 ms post-stimulus, against has_off; same structure, with "
+        "covariate. Panel B: per-trial mean cosine similarity to that state's own "
+        "response template, 50\u2013200 ms after the template peak, against has_off; "
+        "same structure, with "
         "stimulus as a fixed effect in the pooled row. "
         "\u03b2 is the fixed-effect contrast (OFF minus no OFF); positive \u03b2 is a "
         "higher proportion (panel A) or higher cosine (panel B) on OFF trials. "
