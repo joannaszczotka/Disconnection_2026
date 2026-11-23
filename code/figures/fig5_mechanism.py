@@ -175,8 +175,53 @@ def _art(rel):
 # the MIXED tally rather than counted as a silent fallback.
 PARC = os.path.join(REV, "dorsal_parcellation.npz")
 PER  = _art("all_animals_off_periods.parquet")
-RT   = _art("all_animals_responder_tc.parquet")
-WRT  = _art("all_animals_wake_resp_tc.parquet")
+
+
+# DISCO_S22_TC selects which responder-timecourse product feeds the film's NREM and wake
+# rows. Transcribed from figS23_cortical_spread_off_strata.py, which has carried this
+# switch since the producer was recovered; fig 5 never got it.
+#   "old" (default)  the August all_animals_* files -- what the published panel used.
+#                    They have NO producer: the script that made them was lost, and
+#                    build_responder_timecourse.py is the reconstruction.
+#   "new"            build_responder_timecourse.py's output. Reproduces the old files
+#                    EXACTLY on the sessions whose trial times have not moved (Arvid d1,
+#                    Bert d2: n 100%, nact 100%, s max|diff| 2.3e-13, r = 1.0000000000),
+#                    but is a NEWER VINTAGE.
+# Why it matters here and not only for S23: the August files predate the 2026-09-02
+# stimulus-time correction, so their trial_time no longer agrees with the OFF staging the
+# film merges them against. Measured on puff/NREM, 2026-11-22:
+#       old build, round(2) key:   960 / 2308 OFF trials matched =  41.6%
+#       old build, round(1) key:  1884 / 2308                    =  81.6%
+#       new build, either key:    2308 / 2308                    = 100.0%
+# So the published panel B was drawn on ~42% of eligible trials, dropped silently at the
+# merge. `new` also drops Rambo day1 (gone from psths/ since 2026-09-15) and adds six
+# day1 sessions the August build predates. Default stays "old": this switch exists to
+# render the two side by side, not to adopt one quietly.
+_TC_SRC = os.environ.get("DISCO_S22_TC", "old").strip().lower()
+if _TC_SRC not in ("old", "new"):
+    raise SystemExit(f"DISCO_S22_TC must be old|new, got {_TC_SRC!r}")
+
+
+def _tc(state):
+    """Path to the responder timecourse for 'N' or 'W', per DISCO_S22_TC."""
+    if _TC_SRC == "old":
+        return _art("all_animals_responder_tc.parquet" if state == "N"
+                    else "all_animals_wake_resp_tc.parquet")
+    name = ("responder_timecourse_nrem.parquet" if state == "N"
+            else "responder_timecourse_wake.parquet")
+    # Same fallback _art() uses: artifact tree first, then the shared raw one.
+    for d in (os.path.join(str(_cfg.REVISION_OUT), "responder_timecourse"),
+              os.path.join(str(_cfg.SHARED_REVISION_OUT), "responder_timecourse")):
+        if os.path.exists(os.path.join(d, name)):
+            _PROV[f"{name} (DISCO_S22_TC=new)"] = (
+                "masked" if _cfg.REVISION_OUT != _cfg.SHARED_REVISION_OUT else "raw")
+            return os.path.join(d, name)
+    raise SystemExit(f"DISCO_S22_TC=new but {name} is in neither tree -- run "
+                     f"code/preprocessing/build_responder_timecourse.py first")
+
+
+RT   = _tc("N")
+WRT  = _tc("W")
 PSTH = _art("psth_cache.parquet")
 PNS  = _art("rem_ceiling/per_neuron_state.parquet")
 # empirical_dprime_full is artifact-INVARIANT, not a raw fallback. Its windows
@@ -1765,7 +1810,13 @@ import sys as _sys; _sys.path.insert(0, f"{MAN}/Disconnection/code"); import con
 # so bins before 195 ms are provably identical), but the ROW each trial lands in
 # is not. Resolve through config (2026-10-28).
 OT=str(_cfg.R_STATS / "off_lmm" / "inputs" / "off_truncation_aligned" / "per_trial.csv")
-PER=f"{REV}/all_animals_off_periods.parquet"; RT=f"{REV}/all_animals_responder_tc.parquet"; PARC=f"{REV}/dorsal_parcellation.npz"
+# PER and RT were hardcoded to f"{REV}/..." here, which OVERWROTE the artifact-aware
+# values set at the top of the file -- so the film read the RAW tree whatever
+# DISCO_ARTIFACT said, while the provenance banner printed a path the film never used.
+# This is the same bug OT carried until 2026-10-28; RT and PER were left behind. PER is
+# no longer read at all (the strata now come from the probe detector), and RT resolves
+# through _tc() so DISCO_S22_TC reaches the film. PARC is artifact-invariant.
+PARC=f"{REV}/dorsal_parcellation.npz"
 SC={"noOFF":"#1a1a1a","atOnset":"#7048e8","eG":"#C7382D","lG":"#E0855A"}
 SL={"noOFF":"no OFF","atOnset":"global OFF at onset","eG":"early global","lG":"late global"}
 MODC={"flash":"#C7382D","click":"#2E8B8B","puff":"#B8860B"}; SEED={"flash":"VISp","click":"SSp","puff":"SSp"}
@@ -1820,26 +1871,57 @@ def _film_data(metric="hz"):
     E[:, :-1] |= L[:, :-1] != L[:, 1:]; E[:, 1:] |= L[:, :-1] != L[:, 1:]
     E &= L > 0
 
-    # ---- staged strata (as S22), cohort-filtered ----
+    # ---- staged strata, cohort-filtered ----
+    # FIXED 2026-11-22. This block was a SECOND, independent implementation of the
+    # stratum rule and disagreed with off_strata_trials -- which panels C-E use -- on
+    # 28.0% of puff trials, 100 of them moving between noOFF and atOnset, the two
+    # opposite ends of the same axis. Two defects, both already fixed there:
+    #
+    #   * koff SUMMED has_truncating_off over probe x region rows and divided by
+    #     DISTINCT regions, so a probe spanning four regions contributed 4 from a
+    #     single detection. cvg exceeded 1.0 on 5.1% of trials (max 1.67) -- not a
+    #     fraction, yet gated against 0.6 as though it were one. Detection is on the
+    #     POOLED population of a probe, so every region on that probe carries the same
+    #     flag; counting them individually weights a trial by how broadly its probes
+    #     happen to sample. Regions over regions, one vote per region.
+    #   * npre came from all_animals_off_periods.parquet -- the REGION detector, a
+    #     pre-2026-09-02 vintage that still carries Rambo -- while koff came from the
+    #     PROBE detector. One stratum rule built from two unrelated OFF definitions.
+    #     `ongoing_at_stim` answers the same question from the same file as koff.
+    #
+    # `tt` is round(1) to match off_strata_trials; R's tt below follows it, as does
+    # _active_now's. The rule itself (windows, 0.6 gate, >=3 regions, strict noOFF)
+    # is unchanged -- only what is counted, and where it is read from.
     OWIN = [(50, 130), (130, 200)]
-    ot = _c.select_cohort_by(pd.read_csv(OT), "subject", "experiment")
-    N = ot[(ot.state == "N") & (ot.stimulus == STIM_F)].copy()
-    N["sess"] = N.subject_expt_probe.str.rsplit("_", n=1).str[0]
-    g = (N.groupby(["sess", "stimulus", "trial_time"])
-           .agg(ns=("region", "nunique"), koff=("has_truncating_off", "sum"),
-                onmed=("first_off_onset_ms", "median")).reset_index())
-    g = g[g.ns >= 3].copy(); g["cvg"] = g.koff/g.ns; g["tt"] = g.trial_time.round(2)
-    P = pd.read_parquet(PER); P = P[P.stimulus == STIM_F]
-    f1 = P.groupby(["sess", "stimulus", "region", "trial_time"]).onset_ms.min().reset_index()
-    pre = (f1[f1.onset_ms < 50].groupby(["sess", "stimulus", "trial_time"])
-             .region.nunique().rename("npre").reset_index())
-    pre["tt"] = pre.trial_time.round(2)
-    g = g.merge(pre[["sess", "stimulus", "tt", "npre"]], on=["sess", "stimulus", "tt"],
-                how="left").fillna({"npre": 0})
-    g["pre_cov"] = g.npre/g.ns
+    _d = pd.read_csv(SRC["off"],
+                     usecols=["subject", "experiment", "region", "stimulus", "state",
+                              "trial_time", "has_truncating_off_5_200",
+                              "first_off_onset_ms_5_200", "ongoing_at_stim"])
+    _d = _c.select_cohort_by(_d, "subject", "experiment")
+    _d = _d[(_d.state == "N") & (_d.stimulus == STIM_F)].copy()
+    _d["sess"] = _d.subject + "_" + _d.experiment
+    # round(2), the film's own 10 ms tolerance, kept. off_strata_trials uses round(1) to
+    # match _cos_table, but the two never join to each other -- each keys its own merge.
+    # MEASURED 2026-11-22 (puff/NREM): active_timecourse and this OFF staging agree on
+    # 2308/2308 trials at BOTH roundings, because both are post-2026-09-02 builds. The
+    # tolerance is therefore not doing any work here; the tighter one is the honest one.
+    _d["tt"]   = _d.trial_time.round(2)
+    _d["has"]  = _d.has_truncating_off_5_200.astype(bool)
+    _d["ong"]  = _d.ongoing_at_stim.astype(bool)
+    _K = ["sess", "stimulus", "tt"]
+    g = pd.concat([
+        _d.groupby(_K).region.nunique().rename("ns"),
+        _d[_d.has].groupby(_K).region.nunique().rename("koff"),
+        _d[_d.ong].groupby(_K).region.nunique().rename("npre"),
+        _d.groupby(_K + ["region"]).first_off_onset_ms_5_200.min()
+          .groupby(_K).median().rename("onmed"),
+    ], axis=1).reset_index()
+    g[["koff", "npre"]] = g[["koff", "npre"]].fillna(0)
+    g = g[g.ns >= 3].copy()
+    g["cvg"], g["pre_cov"] = g.koff/g.ns, g.npre/g.ns
     def _s(pc, npre, cv, koff, on):
-        if pc >= 0.6 and npre >= 3: return "atOnset"
-        if cv == 0:                 return "noOFF"
+        if pc >= 0.6 and npre >= 3:  return "atOnset"
+        if cv == 0 and npre == 0:    return "noOFF"
         if cv >= 0.6 and koff >= 3:
             for a, b in OWIN:
                 if a <= on < b: return f"w{a}_{b}"
@@ -1976,8 +2058,13 @@ def _active_now():
                         columns=["probe", "state", "region_base", "trial_time", "bin_time", "n_all", "n_above"])
     A = _c.select_cohort(A, "probe")
     A["sess"] = A.probe.astype(str).str.rsplit("_", n=1).str[0]
+    # Must match _film_data's strata key exactly: a mismatch merges to zero rows rather
+    # than failing, so the guard below is the only thing that would catch it.
     A["tt"] = A.trial_time.round(2); A["bin_time"] = A.bin_time.astype(float).round(4)
     N = A[A.state == "N"].merge(base["g"][["sess", "tt", "st"]], on=["sess", "tt"], how="inner")
+    if N.empty:
+        raise RuntimeError("_active_now: strata merge returned 0 rows -- `tt` rounding in "
+                           "A and _film_data's g have diverged.")
     A = pd.concat([N, A[A.state == "W"].assign(st="wake")], ignore_index=True)
     S = A.groupby(["region_base", "st", "bin_time"], observed=True)[["n_all", "n_above"]].sum()
     S["pct"] = 100*S.n_above/S.n_all
