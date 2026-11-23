@@ -64,7 +64,21 @@ for (meas in unique(cells$measure)) {
                                        "R - W" = c(-1, 0, 1),
                                        "R - N" = c( 0,-1, 1)),
                     adjust = "fdr")
-    cs <- as.data.frame(summary(con, infer = c(TRUE, TRUE)))
+    # INTERVALS AND TESTS ARE TAKEN SEPARATELY. summary(con, infer = c(TRUE, TRUE))
+    # applies `adjust` to the interval as well as the test, and emmeans has no FDR
+    # interval -- it silently substitutes BONFERRONI. With 3 contrasts that is
+    # 0.05/3 = 0.0167, i.e. a 98.33% interval printed under a "95% CI" header, on all
+    # 18 rows of table S7. One row showed it: Peak/Puff R - W printed 1.11
+    # (0.98-1.26) beside P = 0.040 *, an interval spanning 1 next to a significant
+    # test. Its true 95% Wald interval is 1.005-1.232 and excludes 1.
+    # Unadjusted 95% intervals with BH-adjusted P values is the usual convention and
+    # is internally consistent here: BH p >= raw p, so any row significant after FDR
+    # is significant unadjusted and its 95% interval must clear the null.
+    ci <- as.data.frame(confint(con, adjust = "none", level = 0.95))
+    cs <- as.data.frame(summary(con, infer = c(FALSE, TRUE)))
+    stopifnot(identical(as.character(cs$contrast), as.character(ci$contrast)))
+    cs$lower.CL <- ci$lower.CL
+    cs$upper.CL <- ci$upper.CL
 
     first  <- c("N - W"="N","R - W"="R","R - N"="R")
     second <- c("N - W"="W","R - W"="W","R - N"="N")

@@ -102,7 +102,12 @@ disp = pd.DataFrame({
     "Median (ms)": df.apply(lambda r: f"{r.med_first:.0f} vs {r.med_second:.0f}", axis=1),
     "\u0394 (ms)": df.delta_ms.map(lambda x: f"{x:+.0f}"),
     "exp(\u03b2)": df.exp_beta.map(lambda x: f"{x:.2f}"),
-    "95% CI": df.apply(lambda r: f"{r.ci_lo:.2f}\u2013{r.ci_hi:.2f}", axis=1),
+    # THREE decimals, not two, although exp(beta) stays at two. The Peak/Puff R - W
+    # interval is 1.005-1.232: it excludes 1, but printed at 2 dp its lower bound reads
+    # "1.00" beside a significant P, which is the same apparent contradiction the
+    # unadjusted-CI fix was made to remove (see 6_latency_lmm.R). The CI column is the
+    # one a reader checks against the null, so it is the one that needs the precision.
+    "95% CI": df.apply(lambda r: f"{r.ci_lo:.3f}\u2013{r.ci_hi:.3f}", axis=1),
     "P (FDR)": df.p_fdr.map(fmt_p), "Sig.": df.p_fdr.map(stars),
 })
 
@@ -175,7 +180,8 @@ fr = fn.add_run(
     "log(median) ~ state + (1|subject) + (1|region) + (1|probe-session) "
     "(lme4/lmerTest), dropping terms on singular fits. Contrasts (emmeans) are test "
     "state minus reference, so exp(\u03b2) > 1 is a longer latency in the first state. "
-    "exp(\u03b2), multiplicative fold-change in median latency; 95% CI, Wald. "
+    "exp(\u03b2), multiplicative fold-change in median latency; 95% CI, Wald, "
+    "unadjusted, while P values are FDR-corrected. "
     "\u0394 (ms), difference in pooled raw median latency, descriptive only. "
     "Neither estimator resolves a difference below the 5 ms bin. "
     "P (FDR), Benjamini\u2013Hochberg across the three contrasts within each measure "
