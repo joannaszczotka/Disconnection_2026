@@ -194,7 +194,24 @@ def _panel_label(axes, txt, color, dy=0.010, size=13):
 # how far the big letter sits above its panel. per panel, because the panels differ in
 # what is at their top edge — a gap that clears B's ridge block lands on C's colourbar.
 # raised for C/D/E: at 0.020 the panel title landed on the subplot titles
+# dy is a FIGURE FRACTION, so it is only meaningful against the page height it was tuned
+# on. Those heights were the five-panel pages: 56 * sum(_HR for that page) / sum(_HR all).
+# When panel C was cut (2026-11-22) page two went 17.7 -> 10.3 inches and every fraction
+# here became a ~40% smaller gap, dropping the panel-D title onto its own subplot titles.
+# Keep the numbers as tuned and convert them to inches at draw time instead, so a panel
+# can be added or removed without re-tuning: _DY_IN is the gap each label had on the page
+# it was set on, and _dy_frac() turns it back into a fraction of whatever page is current.
 _DY = {"A": 0.007, "B": 0.006, "C": 0.030, "D": 0.034, "E": 0.034}
+_DY_PAGE_IN = {"A": None, "B": None, "C": None, "D": None, "E": None}   # filled below
+
+
+def _dy_frac(orig, dy_default, fig_h):
+    """dy for panel `orig`, rescaled from the page it was tuned on to this page."""
+    tuned = _DY.get(orig, dy_default)
+    ref_h = _DY_PAGE_IN.get(orig)
+    if not ref_h or not fig_h:
+        return tuned
+    return tuned * (ref_h / float(fig_h))
 _label_at_axes = _panel_label
 _REMAP = {}          # set per figure below; letters are renumbered, dy stays keyed to the
                      # ORIGINAL panel because it tracks what sits at that panel's top edge
@@ -206,10 +223,12 @@ def _panel_label(axes, txt, color, dy=0.010, size=13):
         if _rest:
             ytop = max(a.get_position().y1 for a in axes)
             xlft = min(a.get_position().x0 for a in axes)
-            fig.text(xlft, ytop + _DY.get(_orig, dy) + 0.004, _rest, fontsize=19,
+            _d = _dy_frac(_orig, dy, fig.get_figheight())
+            fig.text(xlft, ytop + _d + 0.004, _rest, fontsize=19,
                      fontweight="bold", color=color, ha="left", va="bottom")
         return
-    _label_at_axes(axes, _new + txt.strip()[1:], color, dy=_DY.get(_orig, dy), size=size)
+    _label_at_axes(axes, _new + txt.strip()[1:], color,
+                   dy=_dy_frac(_orig, dy, fig.get_figheight()), size=size)
 
 class _Row:
     """the real figure in everything except add_gridspec, which the panel calls with its
@@ -227,11 +246,33 @@ class _Row:
 # Split into two figures: A-B, then C-E renumbered A-C. The panel cells above remain the
 # source of truth; only the grouping and the letters change here.
 _HR = {"A": 0.78, "B": 6.20, "C": 1.35, "D": 0.78, "E": 1.10}
-# Page two continues the paper's lettering rather than restarting it at A: the panels
-# keep the letters C, D and E they carry in the caption.
+# Page two continues the paper's lettering rather than restarting it at A.
+#
+# PANEL C CUT 2026-11-22. It drew the wake/NREM/REM heatmaps of wake responders sorted by
+# REM crowding and coloured by fraction of own absolute wake peak -- which is Fig. 5A.
+# Both are built from the same ensure_perneuron() matrices with the same normalisation,
+# the same crowding sort and the same colour meaning; fig 5 promoted it and restricted it
+# to puff (13,024 neurons against this panel's 18,532 across stimuli). It was superseded
+# there and never removed here, which is why the manuscript legend jumps (A),(B) to
+# (D),(E) and nothing in the text ever cites S25C: the caption had already been written
+# as though the panel were gone.
+#
+# The `_PANEL_SRC["C"]` block is LEFT IN PLACE, not deleted -- it is the all-stimulus
+# version of a puff-only main-figure panel, so it is the thing to re-enable if the
+# breadth is ever wanted. Re-adding "C" to the list below and restoring the identity
+# remap is the whole change.
+#
+# D and E shift up one letter via _remap, so the figure has no missing letter. The two
+# manuscript edits that go with this: MS P65 "fig. S25E" -> "fig. S25D", and the P311
+# legend (D) -> (C), (E) -> (D).
 _FIGS = [(["A", "B"],           {}),
-         (["C", "D", "E"],      {"C": "C", "D": "D", "E": "E"})]
+         (["D", "E"],           {"D": "C", "E": "D"})]
 _H_PER = 56 / sum(_HR.values())          # keep each panel the height it had in the old figure
+
+# Page height each _DY value was tuned on: page one was A+B, page two was C+D+E, before
+# the cut. Recorded here so _dy_frac() can rescale, rather than by re-tuning the numbers.
+_DY_PAGE_IN.update({p: _H_PER * (_HR["A"] + _HR["B"]) for p in ("A", "B")})
+_DY_PAGE_IN.update({p: _H_PER * (_HR["C"] + _HR["D"] + _HR["E"]) for p in ("C", "D", "E")})
 
 
 # ── panel E statistics come from the R mixed models ──────────────────────────
@@ -483,7 +524,7 @@ for pi,(rr,ttl) in enumerate([(1,"REM responders"),(0,"REM non-responders")]):
     _lh.append(Line2D([0],[0], ls="--", color="#3a3a3a", lw=1.3, label="signal = noise"))
     _lh.append(Patch(facecolor=INH, alpha=.10, label="buried: noise > signal"))
     ax.legend(handles=_lh, fontsize=14.5, loc="upper left", framealpha=.93, borderpad=0.6)
-    ax.set_title(f"D{'i' if pi==0 else 'ii'} · {ttl}", loc="left",
+    ax.set_title(f"{_REMAP.get('D','D')}{'i' if pi==0 else 'ii'} · {ttl}", loc="left",
                  fontsize=13, fontweight="bold", color="#111", pad=8)
     ax.grid(alpha=.13, which="both")
 
@@ -569,7 +610,7 @@ for mi,(MET,CHc,MN) in enumerate([("emp_dp_pooled",0.0,"d′"), ("auroc",0.5,"AU
              fontsize=14,fontweight="bold",color=CT_CX)
     axv.text(2.98,1.015,"BRAINSTEM",transform=axv.get_xaxis_transform(),ha="center",
              fontsize=14,fontweight="bold",color=CT_BS)
-    axv.set_title(f"E{'i' if mi==0 else 'ii'} · {MN} — every wake responder",
+    axv.set_title(f"{_REMAP.get('E','E')}{'i' if mi==0 else 'ii'} · {MN} — every wake responder",
                   loc="left", fontsize=15, fontweight="bold", color="#111", pad=30)
     axv.grid(alpha=.15, axis="y"); axv.spines[["top","right"]].set_visible(False)
     # ---- dose-response against crowding ----
@@ -606,7 +647,7 @@ for mi,(MET,CHc,MN) in enumerate([("emp_dp_pooled",0.0,"d′"), ("auroc",0.5,"AU
     # than a shape: per 1 SD of C, adjusted for wake discriminability, latency and tier
     _qc, _bc = s24_stat("dprime" if mi == 0 else "AUROC", "Cz")
     _sc = stars(_qc)
-    axd.set_title(f"E{'iii' if mi==0 else 'iv'} · REM {MN} vs crowding",
+    axd.set_title(f"{_REMAP.get('E','E')}{'iii' if mi==0 else 'iv'} · REM {MN} vs crowding",
                   loc="left", fontsize=15, fontweight="bold", color="#111", pad=30)
     if np.isfinite(_bc):
         axd.text(0.0, 1.015, f"LMM  {_bc:+.3f} per SD of C  {_sc}",

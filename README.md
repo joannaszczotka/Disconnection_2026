@@ -143,8 +143,11 @@ Two scripts in `code/figures/` are **not** in the list above and do not ship a f
 `figS20b_cos_by_OFF_onset.py` and `figS21_v2_OFFstratum_popclass.py` are superseded
 variants, kept because they are the producers of intermediates the shipping versions
 read. A third, `figS23_modality_mechanism.py`, draws the same mechanism evidence for
-flash and click; its figure number is unresolved against
-`figS23_cortical_spread_off_strata.py` and it has no `figure_map.csv` row.
+flash and click. Resolved 2026-11-22: it is the producer of the published S23 and
+holds the `S23` row in `figure_map.csv`; `figS23_cortical_spread_off_strata.py` is
+its predecessor and holds an `S23-prev` row at confidence `superseded`. The two are
+not interchangeable — only the predecessor carries the `DISCO_S22_TC` switch. Figure 5
+has the same pair: `fig5_mechanism.py` (row `5`) and `fig5_summary.py` (row `5-prev`).
 
 **NOTE — cohort.** `figS29` requires `DISCO_COHORT=published` (24 animals); `standard`
 gives 130/139 instead of the published 122/105, and `FIG_DIR` does not fork on cohort,

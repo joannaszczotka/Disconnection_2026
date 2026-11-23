@@ -75,6 +75,39 @@ PRED = {"OFF onset": "OFF onset (NREM)", "crowding": "Crowded fraction (REM)",
 # recorded anywhere in the repo, which is better than guessing one into a published table.
 PANEL_COL = "Fig. 5 panel"
 
+# Fig. 5 panel letters, keyed on MODEL rather than on the incoming label.
+#
+# 12_fig5_mechanism_lmm.R records a `fig` string beside each model, and those strings are
+# the pre-2026-11-06 layout -- from before fig 5 moved to puff and split the cosine panels
+# by tier. Panel C PRINTS this column, so a reader checking the cortex-vs-brainstem
+# contrast was sent to the NREM film (B) and the recruitment panel (C).
+#
+# The remap lives HERE, not in the R script, because a panel letter is a property of the
+# current figure layout, not of the model. Changing it in R means re-fitting every lme4
+# model in fig 5 to regenerate a string column -- exposure (a different ladder rung, a
+# convergence difference) with no upside. The R script keeps recording WHICH MODEL each
+# row is; this file owns which letter that model is drawn as.
+#
+# Keyed on model, not on the old letter, because the old letters are ambiguous: "B" means
+# the tau model in panel A and the cortex simple slope in panel C, which map to different
+# letters now. Keyed this way the map is also idempotent.
+#
+# Current letters, from fig5_mechanism.py ORDER (verified against the render):
+#   C  Δ neurons active ~ OFF onset   D  CORTEX cosine   E  BRAINSTEM cosine
+#   G  Δ neurons active ~ crowding    H  CORTEX cosine   I  BRAINSTEM cosine
+FIG5_PANEL = {
+    "M1 tau ~ OFF onset":             "D, E",
+    "M2 neurons active ~ OFF onset":  "C",
+    "M3 tau ~ crowding":              "H, I",
+    "M4 neurons active ~ crowding":   "G",
+    "M7 tau ~ OFF onset x tier":      "D vs E",
+    "M7 tau ~ OFF onset, cortex":     "D",
+    "M7 tau ~ OFF onset, brainstem":  "E",
+    "M8 tau ~ crowding x tier":       "H vs I",
+    "M8 tau ~ crowding, cortex":      "H",
+    "M8 tau ~ crowding, brainstem":   "I",
+}
+
 
 def fmt_p(p):
     if pd.isna(p): return "—"
@@ -98,7 +131,12 @@ def build(df):
                else f"{r['estimate']:+.4f} ({r['ci_low']:+.4f}–{r['ci_high']:+.4f})")
         rows.append({
             "panel": r["panel"],
-            PANEL_COL: str(r.get("fig_panels", "") or "").replace(" vs ", " vs. "),
+            # FIG5_PANEL first; the recorded `fig_panels` only as a fallback for a model
+            # the map does not know, so a newly added row shows the R label rather than
+            # a blank, and the omission is visible in review.
+            PANEL_COL: FIG5_PANEL.get(
+                str(r["model"]),
+                str(r.get("fig_panels", "") or "")).replace(" vs ", " vs. "),
             "Outcome": OUTCOME.get(out, out),
             "Predictor": PRED.get(pred, pred),
             ("OR (95% CI)" if binom else "Slope (95% CI)"): eff,
@@ -207,6 +245,18 @@ def save_docx(panels, out_path, notes, title):
 
 def main():
     df = pd.read_csv(IN_CSV)
+    # IN_CSV is written by 12_fig5_mechanism_lmm.R and is also the table's shipped
+    # machine-readable sibling, so its fig_panels column has to agree with the DOCX or
+    # the data release contradicts the table. Correct it here, from the same map, rather
+    # than re-running the models to change a label. Keyed on model, so running this twice
+    # is a no-op.
+    if "fig_panels" in df.columns:
+        _fixed = df["model"].astype(str).map(FIG5_PANEL)
+        _n = int((_fixed.notna() & (_fixed != df["fig_panels"])).sum())
+        df["fig_panels"] = _fixed.fillna(df["fig_panels"])
+        if _n:
+            df.to_csv(IN_CSV, index=False)
+            print(f"fig_panels: corrected {_n} row(s) in {IN_CSV.name}")
     A, B, C = build(df)
     re_used = sorted(set(df.loc[df.panel != "C", "random_effects"]))
     # Panel C used to print its own structure per row. It is now collapsed the same way
