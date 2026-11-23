@@ -326,7 +326,14 @@ def save_docx(panel_a, panel_b, panel_c, out_path,
         "during NREM sleep against whether the trial contained a truncating OFF period. "
         "LMM per class: fraction ~ has_off + late_fr + (1|subject) + "
         "(1 + has_off | subject_expt_probe), grouped on the unique probe insertion "
-        "(123 insertions), with trial-level baseline firing rate (late_fr) as a "
+        # 123 was hardcoded here and at the panel-C note below, and never recomputed.
+        # It predates both the cohort filter and the flash/click/puff stimulus guard.
+        # Re-derived 2026-11-22 from the shipped Nov-17 inputs under DISCO_COHORT=
+        # standard: panel A has 135 distinct subject_expt_probe over 27 subjects, and
+        # panel B's cosine input has 142. The only log on disk (masked_20260925) says
+        # 139, from the pre-guard build -- three numbers, none of them 123.
+        "(135 insertions in panel A, 142 in panel B), with trial-level baseline "
+        "firing rate (late_fr) as a "
         "covariate. Panel B: per-trial mean cosine similarity to the wake response "
         "template, 50\u2013200 ms post-stimulus, against has_off; same structure, with "
         "stimulus as a fixed effect in the pooled row. "
@@ -343,7 +350,7 @@ def save_docx(panel_a, panel_b, panel_c, out_path,
             "random-effects specification, comparing intercepts grouped on the "
             "6-level physical probe slot ((1|subject) + (1|experiment) + "
             "(1|probe)) with the specification used throughout this table "
-            "(grouped on the 123 unique probe insertions, with a by-insertion "
+            "(grouped on the 135 unique probe insertions, with a by-insertion "
             "random slope for has_off). Grouping on insertions anchors the "
             "standard error to between-insertion variability rather than to "
             "trial count, which is the quantity the contrast is about. "
