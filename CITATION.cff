@@ -1,0 +1,54 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite both the software and the paper below."
+title: "Disconnection_2026: analysis code for sensory disconnection in sleep"
+abstract: >-
+  Analysis code, figure and table producers for a study of how sensory
+  responsiveness changes across NREM and REM sleep, using high-density
+  Neuropixels recordings in mice.
+type: software
+license: MIT
+repository-code: "https://github.com/joannaszczotka/Disconnection_2026"
+authors:
+  - family-names: Szczotka
+    given-names: Joanna
+    affiliation: "Center for Sleep and Consciousness, University of Wisconsin-Madison"
+    email: szczotka@wisc.edu
+  - family-names: Findlay
+    given-names: Graham
+    affiliation: "Center for Sleep and Consciousness, University of Wisconsin-Madison"
+  - family-names: Durham
+    given-names: Tess
+    affiliation: "Center for Sleep and Consciousness, University of Wisconsin-Madison"
+  - family-names: Marshall
+    given-names: William
+  - family-names: Cirelli
+    given-names: Chiara
+    affiliation: "Center for Sleep and Consciousness, University of Wisconsin-Madison"
+  - family-names: Tononi
+    given-names: Giulio
+    affiliation: "Center for Sleep and Consciousness, University of Wisconsin-Madison"
+keywords:
+  - sleep
+  - sensory disconnection
+  - Neuropixels
+  - electrophysiology
+  - REM sleep
+  - slow oscillation
+preferred-citation:
+  type: article
+  title: "Neuronal mechanisms of sensory disconnection in sleep"
+  status: submitted
+  year: 2026
+  authors:
+    - family-names: Szczotka
+      given-names: Joanna
+    - family-names: Findlay
+      given-names: Graham
+    - family-names: Durham
+      given-names: Tess
+    - family-names: Marshall
+      given-names: William
+    - family-names: Cirelli
+      given-names: Chiara
+    - family-names: Tononi
+      given-names: Giulio
