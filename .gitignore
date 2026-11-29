@@ -70,3 +70,14 @@ logs/
 /notebooks/MS_AUDIT_Nov3_partial.md
 /notebooks/REPOINTING_STATUS.md
 /notebooks/revision_reply/REPLY.md
+/Audit checklist*
+
+# Working documents. Audit checklists, tracked-changes drafts and manuscript/response
+# versions are circulated as .docx and are superseded on every pass; none is a source of
+# record for anything in code/. The rendered supplementary tables go to tables/, which is
+# already untracked.
+*.docx
+
+# Timestamped working-copy backups taken before an edit (file.py.bak-YYYYMMDD_HHMMSS).
+# The plain *.bak rule above does not match the suffixed form.
+*.bak-*
