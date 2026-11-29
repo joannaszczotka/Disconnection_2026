@@ -1,0 +1,25 @@
+# Python dependencies for code/figures, code/tables, code/analysis and code/controls.
+# Pinned to the versions the submitted figures and tables were produced with.
+#
+#     python -m pip install -r requirements.txt
+#
+# Tested on Python 3.11.14 (Ubuntu 24.04).
+
+numpy==1.24.4
+pandas==1.5.3
+scipy==1.11.2
+matplotlib==3.8.0
+pyarrow==13.0.0
+statsmodels==0.14.0
+python-docx==1.2.0
+
+# Optional. figS17b_latencytables.py uses the perceptually uniform `lipari` colormap when
+# this is present and falls back to a built-in map when it is not; the figure renders
+# either way, with a different palette.
+# cmcrameri==1.9
+
+# Required only to rebuild the processed caches from raw recordings
+# (code/preprocessing/). See the table in README.md -- `ecephys` and
+# `wisc_ecephys_tools` are lab-internal and not installable from PyPI.
+# xarray
+# ibllib        # provides brainbox
