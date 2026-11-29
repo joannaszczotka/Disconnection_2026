@@ -131,7 +131,7 @@ python code/figures/figS20b_v2_cos_by_OFF_stratum.py   # S20b — cosine traject
 python code/figures/figS21_OFFonset_popclass.py        # S21  — OFF-onset class composition
 python code/figures/figS22_cosine_controls.py          # S22  — cosine similarity controls
 python code/figures/figS23_cortical_spread_off_strata.py  # S23 — cortical spread by OFF stratum
-python code/figures/figS24_cortex_arousal.py           # S24  — cortical PSTHs split by trial outcome
+python code/figures/figS24_cortex_arousal.py           # S24  — A cortical PSTHs by trial outcome + B-E arousal predictors (joined)
 python code/figures/figS25_rem_headroom.py             # S25  — REM firing-rate headroom and discriminability (A-E)
 python code/figures/figS26_brainstem_ei_states.py      # S26  — CCG-typed brainstem neurons across states
 python code/figures/figS27_phasic_tonic.py             # S27  — tonic vs phasic REM
@@ -154,11 +154,18 @@ gives 130/139 instead of the published 122/105, and `FIG_DIR` does not fork on c
 so a blanket re-render under `standard` overwrites it with no error. `figS3` is the
 mirror case and needs `DISCO_COHORT=extended` (31 animals).
 
-**NOTE — fig 5.** `fig5_mechanism.py` runs under `DISCO_ARTIFACT=masked` and still reads
-three function definitions out of `notebooks/revision_reply/02_percolation_off/
-allen_brain_percolation.ipynb` at run time. Notebooks are not tracked (see `.gitignore`),
-so this one script does not yet reproduce on a fresh clone. Harvesting those cells into
-`code/figures/` is outstanding.
+**NOTE — fig 5.** `fig5_mechanism.py` runs under `DISCO_ARTIFACT=masked`. Its loaders and
+panel renderers were vendored into `code/figures/_fig5/` on 2026-11-03, so the script is
+self-contained with respect to the notebooks; the three `allen_brain_percolation.ipynb`
+reads that remain in it are cold-kernel fallbacks, guarded on names the script itself
+defines earlier, and do not execute when it is run as a script.
+
+**NOTE — staged intermediates.** Fourteen scripts (`fig5_mechanism.py` and the `figS1`,
+`figS2`, `figS3`, `figS23`, `figS24`–`figS28` producers) read staged intermediates from
+`manuscript/revision/outputs/`, a working tree outside this repository. Moving those
+products under `data/` and resolving them through `code/config.py` — so the whole figure
+layer reads one documented root — is the remaining step before a fresh clone reproduces
+every panel. `code/qc/audit_data_provenance.py` reports the current state per product.
 
 ### 4. Supplementary tables (`code/tables/`)
 
@@ -188,12 +195,22 @@ fig S25, table S14 backs fig S27 and table S15 backs fig S28.
 
 ## Software requirements
 
-Tested with Python 3.11 and R 4.3 on Ubuntu 24.04.
+Tested with Python 3.11.14 and R 4.3.3 on Ubuntu 24.04. Both dependency sets are pinned
+to the versions the submitted figures, tables and model fits were produced with:
 
-**Python (figures, tables, controls):** `numpy`, `pandas`, `scipy`, `matplotlib`,
-`pyarrow`, `statsmodels`, `python-docx`, `cmcrameri`
+```bash
+python -m pip install -r requirements.txt   # numpy, pandas, scipy, matplotlib,
+                                            # pyarrow, statsmodels, python-docx
+Rscript r-requirements.R                    # lme4, lmerTest, emmeans, dplyr, tidyr,
+                                            # here, arrow, car, blme, performance
+```
 
-**R:** `lme4`, `lmerTest`, `emmeans`, `dplyr`, `readr`, `here`
+The pins matter most on the R side: `lme4` and `emmeans` are version-sensitive, and a
+different optimiser default or degrees-of-freedom method can move the reported contrasts.
+
+`cmcrameri` is optional — `figS17b_latencytables.py` uses its `lipari` colormap when
+present and falls back to a built-in map when not, so the figure renders either way with
+a different palette.
 
 These are sufficient to regenerate every figure and table from the staged data in
 `data/`. Nothing under `code/figures/`, `code/tables/` or `code/analysis/` requires
@@ -213,9 +230,15 @@ detector; the two quantile detectors have no such dependency. The version used h
 an unversioned development install (`0.1.dev0`, no `__version__`), so that arm cannot be
 pinned exactly -- a limitation of that package, noted for transparency.
 
+## License
+
+Code in this repository is released under the MIT License — see [LICENSE](LICENSE). Data
+hosted on GIN carries its own terms, stated in that repository.
+
 ## Citation
 
-Citation information will be added when the paper is published.
+Machine-readable metadata is in [CITATION.cff](CITATION.cff). Please cite both the
+software and the paper; the article reference will be completed on publication.
 
 ## Contact
 
