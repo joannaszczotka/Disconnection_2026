@@ -27,7 +27,15 @@ import matplotlib as mpl
 from matplotlib.patches import FancyBboxPatch, Rectangle
 from matplotlib.colors import LinearSegmentedColormap, LogNorm
 
-# Optional: cmcrameri lipari colormap (perceptually uniform)
+# THE PUBLISHED FIGURE USES `sunset`, DEFINED BELOW -- not lipari. cmcrameri has never
+# been installed on the machine this figure was rendered on, so the lipari branch has
+# never executed. Verified 2026-11-29 against figures/artifact_masked/
+# figS17b_latency_exc.png: its colourbar runs #1A1535 -> #FFD79A and sits within 0.003
+# (RGB, median 0.0019) of the sunset ramp, which is rendering noise.
+#
+# CONSEQUENCE: installing cmcrameri CHANGES THIS FIGURE'S COLOURS relative to the
+# submitted version. requirements.txt leaves it commented out for exactly that reason.
+# lipari is kept here as an alternative palette, not as the published default.
 try:
     from cmcrameri import cm as cmc
     CMAP = cmc.lipari
