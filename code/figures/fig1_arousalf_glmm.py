@@ -77,11 +77,18 @@ def summarize_by_animal(sub_df, animals, states):
         100.0 * grp["arousal_trials"] / grp["total_trials"],
         np.nan,
     )
+    # PER-ANIMAL MEAN, NOT THE TRIAL-LEVEL POOLED RATE (JS, 2026-11-30). The bar is drawn
+    # through the per-animal dots, so it has to BE their mean. Summing counts across
+    # animals and dividing weights each animal by how many trials it happened to
+    # contribute: in REM that set the bar at 5.7% while 19 of its own 26 dots lay below
+    # it, because nine animals never aroused from REM and the few that did hold most of
+    # the REM trials. It also put this descriptive at odds with the binomial GLMM in
+    # 1_arousal_glmm.R, which carries animal as a random effect for precisely that reason.
+    # Summed counts are kept -- the n labels below the bars still report trials.
     avg = grp.groupby("state")[["total_trials", "arousal_trials"]].sum().reset_index()
-    avg["percent_arousal"] = np.where(
-        avg["total_trials"] > 0,
-        100.0 * avg["arousal_trials"] / avg["total_trials"],
-        0.0,
+    avg["percent_arousal"] = (
+        grp.groupby("state")["percent_arousal"].mean()      # NaN (no trials) skipped
+           .reindex(avg["state"]).values
     )
     return avg, grp
 
