@@ -36,7 +36,7 @@ Inputs:
 Outputs:
   figures/figS6_flash_responders.{png,pdf}
   figures/figS7_puff_responders.{png,pdf}
-  figures/figS9_all_modalities_arousal.{png,pdf}
+  figures/panelsAB_all_modalities_arousal.{png,pdf}   (NOT fig S9 -- see below)
 """
 from pathlib import Path
 import sys as _sys
@@ -206,7 +206,13 @@ def main():
     df = load()
     build_stimulus_supplement(df, "flash", "Flash", "figS6_flash_responders")
     build_stimulus_supplement(df, "puff", "Puff", "figS7_puff_responders")
-    build_arousal_supplement(df, "figS9_all_modalities_arousal")
+    # NOT NAMED figS9 ANY MORE (2026-11-30). Since 2026-11-27 fig S9 is the seven-panel
+    # figS9_arousal_inclusion.py, which imports this module and calls the function above
+    # to draw its panels A and B. This standalone render is the same two panels on their
+    # own; it is kept because it is cheap and occasionally useful, but a file called
+    # figS9_* sitting beside the real one is a trap when pulling figures into the
+    # supplement, so it no longer carries that prefix.
+    build_arousal_supplement(df, "panelsAB_all_modalities_arousal")
 
 
 if __name__ == "__main__":
