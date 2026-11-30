@@ -57,6 +57,7 @@ python code/preprocessing/build_psth_cache.py           # per-region PSTH parque
 python code/preprocessing/build_responder_dataframe.py  # responder + histology dataframe
 python code/preprocessing/build_trial_dataframe.py      # trial-level dataframe
 python code/preprocessing/build_baselines_dataframe.py  # baseline firing-rate frames
+python code/preprocessing/export_arousal_inclusion.py   # arousal-inclusion model inputs (DISCO_VARIANT=arousal)
 python code/preprocessing/extract_evoked_lfps.py        # evoked LFPs from raw recordings
 python code/preprocessing/build_lfp_cache.py            # processed evoked-LFP parquet
 python code/preprocessing/build_cos_for_r.py            # cosine-similarity CSVs for R
@@ -88,6 +89,7 @@ Rscript code/analysis/15_crowding_lmm.R            # Fig S25 / Table S13 — REM
 Rscript code/analysis/16_snr_rem_direction_lmm.R   # Fig S29             — SNr by REM rate direction
 Rscript code/analysis/17_brainstem_ei_lmm.R        # Fig S26 / Table S12 — brainstem E/I firing by state
 Rscript code/analysis/18_adaptation_lmm.R          # Fig S2  / Table S1  — adaptation across a session
+Rscript code/analysis/19_arousal_inclusion_glmm.R  # Fig S9              — arousal as covariate, not exclusion
 ```
 
 Figure and table numbers above follow `code/qc/figure_map.csv` and the table filenames.
@@ -118,7 +120,8 @@ python code/figures/figS2_click_adaptation.py          # S2a/b — the submitted
 python code/figures/figS3_recording_coverage.py        # S3b  — region coverage      (DISCO_COHORT=extended)
 python code/figures/figS4_incr_decrFR.py               # S4   — increased / decreased FR responses
 python code/figures/figS4b_crossmodal_suppressed.py    # S4b  — cross-modal suppressed units
-python code/figures/figS6_S7_S9_modality_supplements.py  # S6, S7, S9 — per-modality supplements (one script)
+python code/figures/figS6_S7_S9_modality_supplements.py  # S6, S7 — per-modality supplements (also draws S9 A,B)
+python code/figures/figS9_arousal_inclusion.py           # S9   — arousal-inclusion controls, 7 panels
 python code/figures/figS8_trials.py                    # S8   — trial count does not explain REM suppression
 python code/figures/figS10b_spontaneousFRtables.py     # S10b — baseline firing rates
 python code/figures/figS11_baseline_responders_vs_nonresponders.py  # S11 — responder vs non-responder baseline FR
