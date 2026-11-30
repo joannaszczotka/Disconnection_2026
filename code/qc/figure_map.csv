@@ -59,7 +59,7 @@ S5,52,(blender),blender,panels A-C rendered in Blender; the per-region responder
 S6,,code/figures/figS6_S7_S9_modality_supplements.py,certain,one script draws S5 S6 S8
 S7,,code/figures/figS6_S7_S9_modality_supplements.py,certain,
 S8,,code/figures/figS8_trials.py,likely,SHIFT: script says S6 paper says S7
-S9,,code/figures/figS9_arousal_inclusion.py,certain,"7 panels since 2026-11-27. A and B are still drawn by figS6_S7_S9_modality_supplements.py, which this script imports and calls with a target ax; C-G were harvested from reply fig. R6. That script also still writes a standalone figS9_all_modalities_arousal.{png,pdf}, which is NO LONGER the paper figure."
+S9,,code/figures/figS9_arousal_inclusion.py,certain,"7 panels since 2026-11-27. A and B are still drawn by figS6_S7_S9_modality_supplements.py, which this script imports and calls with a target ax; C-G were harvested from reply fig. R6. That script also writes those two panels standalone, as panelsAB_all_modalities_arousal.{png,pdf} -- renamed 2026-11-30 so no stale figS9_* file sits beside the real one."
 S10,57,code/figures/figS10b_spontaneousFRtables.py,certain,draws S9b only; S9a is a Blender render. SHIFT: script says S8
 S11,,code/figures/figS11_baseline_responders_vs_nonresponders.py,likely,SHIFT: script says S9 paper says S10
 S12,,code/figures/fig3_psth.py,guess,per-region evoked response panels - cortex

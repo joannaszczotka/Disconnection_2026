@@ -18,7 +18,7 @@ ATTACHED, NOT REPLACING (JS, 2026-11-27). The arousal-inclusion panels extend th
 existing all-modalities supplement rather than superseding it, so this producer draws
 both: A and B come from figS6_S7_S9_modality_supplements, whose functions take a target
 `ax`, and C-G are harvested from fig. R6. figS6_S7_S9 still writes its own standalone
-figS9_all_modalities_arousal.{png,pdf}; this one writes the combined figure.
+panelsAB_all_modalities_arousal.{png,pdf}; this one writes the combined figure.
 
 THE STATISTICS ARE READ, NOT FITTED. Panels D and E originally fitted statsmodels GEEs
 inside the figure cell. Every other inferential number in this manuscript comes from
