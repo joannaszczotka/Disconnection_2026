@@ -63,3 +63,39 @@ def collapse_re(frames, label_cols, re_key="Random effects", dominant=True):
         note = "Random effects, per row: " + "; ".join(
             f"{s} {_phrase(v)}" for v, s in sym.items())
     return note + ". "
+
+
+# ── publication terms, not column names (2026-11-30) ────────────────────────────────────
+# The random-effects key prints the fitted model's formula verbatim, so without this a
+# reader of a Science supplementary table sees `neuron_uid` and `subject_expt_probe` --
+# database identifiers that mean nothing outside this repository. Spacing is normalised at
+# the same time: "(pos_c|session)+(1|neuron_uid)" is correct and unreadable.
+# Every table producer should pass any formula text through this before it reaches a page.
+TERMS = {
+    "neuron_uid": "neuron",
+    "subject_expt_probe": "probe insertion",
+    "sep_stim": "probe insertion \u00d7 stimulus",
+    "probe_stim": "probe insertion \u00d7 stimulus",
+    "sep": "probe insertion",
+    "pos_c": "position",
+    "is_resp": "responder status",
+    "has_off": "OFF period present",
+    "late_fr": "pre-stimulus rate",
+    "rem_class": "phasic/tonic class",
+    "peak_cos": "peak cosine similarity",
+    "n_active_trials": "active trials",
+    "n_persister": "persisting neurons",
+    "n_units": "neurons",
+}
+
+
+def humanise(text):
+    """Column identifiers -> the terms the paper uses; tidy the formula spacing."""
+    import re as _re
+    if not text:
+        return text
+    for k in sorted(TERMS, key=len, reverse=True):
+        text = _re.sub(rf"\b{_re.escape(k)}\b", TERMS[k], text)
+    text = _re.sub(r"\s*\|\s*", " | ", text)
+    text = _re.sub(r"\)\s*\+\s*\(", ") + (", text)
+    return text

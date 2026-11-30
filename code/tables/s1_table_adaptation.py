@@ -200,24 +200,22 @@ def save_docx(a, b, c, path):
         # contradicted its own daggers -- and the same wrong claim was copied into the
         # fig. S2a legend, where it named the intercept-only rung that no division cell
         # ever used. State the fixed effects and point at the daggers instead.
-        "Linear mixed models, y ~ position × regime, fitted separately per vigilance "
-        "state and anatomical unit over increasing-rate responders, each retaining the "
-        "most complex random-effects structure that converged (marked per row below). "
-        "Position runs from the first to the last click of "
-        "that state, so a coefficient is the change in the evoked increment (0–150 ms "
-        "minus the preceding 1 s) in Hz across a whole session. The reference regime is "
-        "the 14–17 s ISI schedule. Panels A and B report that schedule. The regime × "
-        "position interaction was fitted but is not estimable with useful precision: the "
-        "2 s train arm contributes one session per animal, so the by-animal slope "
-        "variance is unidentified and every random-effects structure was singular "
-        "(waking forebrain −1.55 Hz per session, 95% CI −4.05 to +0.96, P (FDR) = 0.47). "
-        "Panel C therefore reports the train descriptively, as an ordinary least-squares "
-        "slope per session, with no P or q; its last column repeats the modelled slope for "
-        "the same state and unit under the 14–17 s schedule (panels A and B) so the two "
-        "regimes can be read side by side. The three train animals sample different "
-        "structures (forebrain, animals 2 and 3; brainstem, animals 1 and 2; cerebellum, "
-        "animal 1), so a cell holds one or two sessions. "
-        "P (FDR), Benjamini–Hochberg within each state block of a panel. "
+        # TIGHTENED 2026-11-30. A table footnote says how to READ the table: model,
+        # units, symbols, exclusions, correction. The justification for each design
+        # choice belongs in Methods, and that prose was most of the length here.
+        "Linear mixed models of the evoked increment (0–150 ms after the click minus "
+        "the preceding 1 s), fitted per vigilance state and anatomical unit over "
+        "increasing-rate responders. Coefficients are the change in Hz from the first "
+        "to the last click of a session. Panels A and B, 14–17 s ISI schedule; each "
+        "model retains the most complex random-effects structure that converged, "
+        "marked per row. Panel C, 2 s ISI train: ordinary least-squares slope per "
+        "session, no P or q; last column repeats the modelled 14–17 s slope. Train "
+        "animals sample different structures (forebrain, animals 2 and 3; brainstem, "
+        "animals 1 and 2; cerebellum, animal 1), so a cell holds one or two sessions; "
+        "cells with fewer than 10 neurons are omitted. Schedule × position interaction "
+        "not separable from between-animal variation (waking forebrain −1.55 Hz per "
+        "session, 95% CI −4.05 to +0.96, P (FDR) = 0.47). P (FDR), Benjamini–Hochberg "
+        "within each state block of a panel. "
         + globals().get("_RE_NOTE", ""))
     for title, panel in (("A. Divisions, 14\u201317 s ISI schedule", a),
                          ("B. Families, 14\u201317 s ISI schedule", b),
@@ -269,8 +267,11 @@ def main():
     # journal's 1in margins a portrait page is 6.5in wide, and this column alone is 37
     # characters of it. All four structures are named in the note instead -- there is no
     # dominant one to quote (20/16/4/2), so every row carries a marker.
-    from _re_note import collapse_re
-    globals()["_RE_NOTE"] = collapse_re([a, b], ["State", "State"], dominant=False)
+    from _re_note import collapse_re, humanise
+    # humanise(): the key prints the fitted formula verbatim, so without it the page
+    # carries `pos_c` and `neuron_uid` -- repository column names, not paper terms.
+    globals()["_RE_NOTE"] = humanise(
+        collapse_re([a, b], ["State", "State"], dominant=False))
     save_docx(a, b, c, DOCX_OUT)
     print(f"\nwrote {CSV_OUT}\nwrote {DOCX_OUT}")
     print("\nPanel A (divisions, 14–17 s schedule):\n")
