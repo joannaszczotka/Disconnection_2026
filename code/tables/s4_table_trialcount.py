@@ -1,16 +1,17 @@
 """
-Table S4: Sensory responsiveness analyses controlling for trial count (Fig S7).
+Table S4: Sensory responsiveness analyses controlling for trial count (fig. S8).
 
 Two panels in one supplementary table:
 
   A) Trial-count-adjusted GLMM (all units): state contrasts at fixed
      log2(trials), plus the log2(trials) covariate effect.
-     Source: 3_trialcountA_glmm.R -> pvalues_trialcount.csv  (Fig S7A)
+     Source: 3_trialcountA_glmm.R -> pvalues_trialcount.csv  (fig. S8A)
 
   B) Matched-power subset GLMM: state contrasts restricted to probe x stimulus
      units where all three states have >=20 trials. Replaces the Wilcoxon
      signed-rank test reported originally.
-     Source: 3_trialcountB_glmm.R -> pvalues_figS6_matched.csv  (Fig S7B)
+     Source: 3_trialcountB_glmm.R -> pvalues_figS6_matched.csv  (fig. S8B -- the FILENAME carries an old
+     figure number from two renumberings ago; it is not fig. S6)
 
 Inputs:
     data/r_stats/pvalues_trialcount.csv        (Panel A)
@@ -303,26 +304,31 @@ def save_docx(panel_a, meta_a, panel_b, meta_b, out_path):
 
     parts = []
     if panel_a is not None:
-        re_a = meta_a.get("re_used", "")
+        from _re_note import humanise
+        re_a = humanise(meta_a.get("re_used", ""))
+        # THE FAMILY IS THREE, NOT TWO (corrected 2026-11-30). 3_trialcountA_glmm.R
+        # corrects across all three state contrasts: the stored q values are exactly
+        # 3/2 of what a family of two gives. NREM-vs-Wake's q equals its p only
+        # because BH leaves the largest member of a family unchanged, which is what
+        # made it look excluded. Panel B really does use a family of two -- the two
+        # scripts disagree -- so the panels are described separately.
         a_text = (
             "Panel A: neuron-level binomial GLMM fit across all units, "
-            "is_resp ~ state + log\u2082(trials) + random effects "
+            "responder status ~ state + log\u2082(trials) + random effects "
             f"({re_a if re_a else 'random-effects structure stored in the source CSV'}); "
-            "bobyqa optimizer (lme4); wake as the reference level; trial-count "
+            "lme4; wake as the reference level; trial-count "
             "covariate centred at the mean. State contrasts are therefore the "
             "state effect at fixed log\u2082(trials). The log\u2082(trials) row "
             "is the covariate effect (higher trial count \u2192 higher detection). "
-            "A state \u00d7 log\u2082(trials) interaction was fit as a diagnostic "
-            "(reported in text); a small, non-significant interaction indicates "
-            "the state gap is stable across trial counts. q is the "
-            "Benjamini\u2013Hochberg FDR across the two REM contrasts; the "
-            "NREM-vs-Wake contrast and the log\u2082(trials) row are not part "
-            "of that family and are reported uncorrected."
+            "q is the Benjamini\u2013Hochberg FDR across the three state "
+            "contrasts; the log\u2082(trials) row is a covariate rather than a "
+            "contrast and is uncorrected."
         )
         parts.append(a_text)
 
     if panel_b is not None:
-        re_b = meta_b.get("re_used", "")
+        from _re_note import humanise as _hum
+        re_b = _hum(meta_b.get("re_used", ""))
         pct_bits = []
         for s, lab in [("pct_W", "Wake"), ("pct_N", "NREM"), ("pct_R", "REM")]:
             v = meta_b.get(s)
@@ -332,12 +338,11 @@ def save_docx(panel_a, meta_a, panel_b, meta_b, out_path):
         b_text = (
             "Panel B: matched-power subset, restricted to probe \u00d7 stimulus "
             "units in which all three states had \u226520 trials. Binomial GLMM "
-            "fit as is_resp ~ state + random effects "
+            "fit as responder status ~ state + random effects "
             f"({re_b if re_b else 'random-effects structure stored in the source CSV'}); "
-            "wake as the reference. The by-unit random slope for state makes "
-            "the contrast standard error reflect between-unit variability "
-            "rather than total neuron count. "
-            "q is the Benjamini\u2013Hochberg FDR across the two REM contrasts" + pct_str + "."
+            "wake as the reference. "
+            "q is the Benjamini\u2013Hochberg FDR across the two REM contrasts, "
+            "with NREM vs wake reported uncorrected" + pct_str + "."
         )
         parts.append(b_text)
 
