@@ -148,9 +148,11 @@ def bh(p):
     digit, while panel A's family genuinely moves (2.23e-04 -> 5.57e-04). The table then
     headed that column "P (FDR)" and the footnote said "reported uncorrected", so it
     contradicted itself.
-    Correcting is free: measured 2026-11-22, BH over these four moves 1.71e-09 ->
-    8.54e-09, 6.42e-06 -> 1.61e-05, 2.14e-03 -> 3.57e-03, 0.958 -> 0.958, and NOT ONE
-    star changes. Reporting uncorrected bought an argument to defend and protected
+    Correcting is free: BH over these four moves 1.71e-09 -> 6.83e-09, 6.42e-06 ->
+    1.28e-05, 2.14e-03 -> 2.85e-03, 0.958 -> 0.958, and NOT ONE star changes.
+    (The figures quoted here until 2026-11-30 were scaled by five rather than four,
+    from a draft when the family held one more outcome; the conclusion was unchanged
+    and the code was always correcting over the four that remain.) Reporting uncorrected bought an argument to defend and protected
     nothing, so the family is corrected and both panels now say P (FDR).
     NaN p (an unfitted row) stays NaN rather than consuming a rank.
     """
@@ -472,7 +474,8 @@ def save_docx(panel_a, panel_b, meta, out_path):
                 f" ({_a[0]:,} rows, {_a[1]:,} neurons, {_a[2]} subjects)")
     parts = [
         "Linear mixed models (lme4/lmerTest), Satterthwaite df: "
-        "outcome ~ rem_class + (rem_class | subject) + (1 | neuron_uid), tonic the "
+        "outcome ~ phasic/tonic class + (phasic/tonic class | subject) + "
+        "(1 | neuron), tonic the "
         "reference. " + meta.get("re_note", "") +
         f"Contrasts are {contrast_disp}, so a positive estimate is higher in phasic REM.",
         "Panel A: log\u2082 pre-stimulus firing rate; Fold change is 2^estimate. "
@@ -515,8 +518,10 @@ def main():
     # The CSV keeps the per-row structure; the DOCX states the dominant one in the note
     # and marks the exceptions. See code/tables/_re_note.py for why.
     import sys as _s; _s.path.insert(0, str(Path(__file__).resolve().parent))
-    from _re_note import collapse_re
-    meta["re_note"] = collapse_re([panel_a, panel_b], ["Family", "Outcome"])
+    from _re_note import collapse_re, humanise
+    # the structures are read from the fit, so the column names reach the page
+    # unless they pass through here (same as S11)
+    meta["re_note"] = humanise(collapse_re([panel_a, panel_b], ["Family", "Outcome"]))
     save_docx(panel_a, panel_b, meta, OUT_DOCX)
 
     print("\n" + "=" * 80)
