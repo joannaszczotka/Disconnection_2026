@@ -1,5 +1,5 @@
 """
-Table S5: Region-level baseline firing-rate statistics (Fig S9).
+Table S5: Region-level baseline firing-rate statistics (figs. S10a-b).
 
 Reads the LMM output from 4_spont_fr_lmm.R and formats it into a
 publication-ready supplementary table (CSV + DOCX).
@@ -13,10 +13,12 @@ Per region per contrast (N-vs-W, R-vs-W, R-vs-N), reports:
 
 Inputs:
     data/r_stats/pvalues_figS8_fr_region.csv   (from 4_spont_fr_lmm.R)
+        NB the FILENAME carries a figure number from two renumberings ago;
+        the figure is S10, not S8.
 
 Outputs:
-    tables/table_s5_baseline_fr.csv
-    tables/table_s5_baseline_fr.docx
+    tables/table_s5_spont_fr.csv
+    tables/table_s5_spont_fr.docx
 
 Run after 4_spont_fr_lmm.R.
 """
@@ -289,10 +291,10 @@ def save_docx(table, meta, out_path):
     n_reint = meta.get("n_reint_regions", 0)
     footnote = (
         "Linear mixed model per region on log\u2082 pre-stimulus firing rate: "
-        "log\u2082(FR) ~ state + (state | subject) + (1 | neuron_uid), wake the "
-        "reference (lme4/lmerTest, bobyqa), Satterthwaite df. Where the maximal "
+        "log\u2082(FR) ~ state + (state | subject) + (1 | neuron), wake the "
+        "reference (lme4/lmerTest), Satterthwaite df. Where the maximal "
         "structure was singular the model falls back to (1 | subject) + "
-        f"(1 | neuron_uid), flagged \u2018\u2021\u2019 (n = {n_reint}). "
+        f"(1 | neuron), flagged \u2018\u2021\u2019 (n = {n_reint}). "
         "Rates are the mean over a 1-s pre-trial window, averaged per neuron per state, "
         "floored at 0.01 Hz before transformation. "
         "log\u2082 fold, contrast on the log\u2082 scale (test state minus reference). "
