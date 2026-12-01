@@ -182,7 +182,15 @@ fr = fn.add_run(
     "state minus reference, so exp(\u03b2) > 1 is a longer latency in the first state. "
     "exp(\u03b2), multiplicative fold-change in median latency; 95% CI, Wald, "
     "unadjusted, while P values are FDR-corrected. "
-    "\u0394 (ms), difference in pooled raw median latency, descriptive only. "
+    # WHY THE MEDIANS DO NOT SUBTRACT (2026-11-30). Every median is a 5 ms bin
+    # CENTRE -- all 36 values in latency_contrasts.csv end in .5 -- and the column
+    # rounds them for display while \u0394 is computed before rounding. Rounding
+    # 37.5 up and 42.5 down opens a 1 ms gap, so in 8 of 18 rows the displayed pair
+    # does not subtract to the displayed \u0394. The numbers are right; a reader
+    # checking the arithmetic is not wrong to stop, so the note says why.
+    "\u0394 (ms), difference in pooled raw median latency, descriptive only; "
+    "medians are 5 ms bin centres rounded for display, so \u0394 may differ by "
+    "1 ms from the difference of the rounded pair. "
     "Neither estimator resolves a difference below the 5 ms bin. "
     "P (FDR), Benjamini\u2013Hochberg across the three contrasts within each measure "
     "\u00d7 stimulus. n (mice / units), animals and responder units in the fit. "

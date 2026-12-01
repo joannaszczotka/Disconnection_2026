@@ -5,15 +5,15 @@ Reads the suffixed R outputs from data/r_stats/popclass/ (produced by the
 revised 8_unit_classes_glmm.R, which writes *_slope.csv) and produces ONE
 combined DOCX containing all sub-tables:
 
-    S7a: Pairwise state contrasts (primary bs1sd threshold, log-odds)
-    S7b: Estimated marginal means as probabilities by state
-    S7c: state x stimulus Wald Type-III chi-squared
-    S7d: Pairwise state contrasts within each stimulus modality
-    S7e: Robustness check — p95 threshold contrasts vs bs1sd
-    S7f: Random-effects structure retained per fit (convergence audit),
+    S8a: Pairwise state contrasts (primary bs1sd threshold, log-odds)
+    S8b: Estimated marginal means as probabilities by state
+    S8c: state x stimulus Wald Type-III chi-squared
+    S8d: Pairwise state contrasts within each stimulus modality
+    S8e: Robustness check — p95 threshold contrasts vs bs1sd
+    S8f: Random-effects structure retained per fit (convergence audit),
          now including whether the state slope converged and the Pearson
          overdispersion ratio of each retained fit
-    S7g: NEW — sensitivity of the state contrasts to the random-effects
+    S8g: NEW — sensitivity of the state contrasts to the random-effects
          specification (prior intercept-only structure vs. the state-slope
          structure adopted here). Shows that significance is preserved while
          the inflated test statistics from trial-level pseudoreplication are
@@ -36,7 +36,7 @@ Inputs (data/r_stats/popclass/, IN_SUFFIX = "_slope"):
     popclass_glmm_by_stim_slope.csv
     popclass_glmm_anova_<class>_slope.csv     (one per class)
     popclass_glmm_convergence_slope.csv
-    popclass_glmm_baseline_vs_slope_slope.csv (for S7g; optional)
+    popclass_glmm_baseline_vs_slope_slope.csv (for S8g; optional)
 
 Output:
     tables/table_s8_popclass_glmm_slope.docx
@@ -465,8 +465,9 @@ def main():
     _panels = []   # (letter, dataframe) in the order they are written to the DOCX
 
     # Random-effects description used across footnotes (the ACTUAL fitted model).
-    RE_PRIMARY = ("(1|neuron_uid) + (1|subject) + (1 + state | sep_stim), "
-                  "sep_stim = probe \u00d7 stimulus")
+    # PAPER TERMS, not column names (2026-11-30). sep_stim was glossed in the S8a
+    # footnote but still printed raw, and neuron_uid is a repository identifier.
+    RE_PRIMARY = "(1 | neuron) + (1 | animal) + (1 + state | probe \u00d7 stimulus)"
     # Was 80 words of rationale for the random-effects choice. A footnote states the
     # structure; the argument for it belongs in the methods.
     SLOPE_RATIONALE = (
@@ -474,7 +475,7 @@ def main():
         "retained for each fit is reported in Table S8f."
     )
 
-    # S7a
+    # S8a
     if contrasts is not None:
         s7a = build_s7a(contrasts)
         _panels.append(("a", s7a))
@@ -486,9 +487,8 @@ def main():
             footnote=(
                 "Binomial GLMM per class fitted at the single-neuron level on "
                 "per-trial classifications, aggregated to (neuron \u00d7 state \u00d7 "
-                "stimulus) binomial counts: cbind(n_persister, n_active_trials \u2212 "
-                "n_persister) ~ state + " + RE_PRIMARY + " (and analogously for the "
-                "other classes). " + SLOPE_RATIONALE + " "
+                "stimulus) binomial counts: class membership out of active trials ~ state + "
+                + RE_PRIMARY + ", fitted one class at a time. " + SLOPE_RATIONALE + " "
                 "\u03b2, log-odds contrast (test state minus wake on the linear "
                 "predictor scale); positive \u03b2 = higher fraction of neurons "
                 "in that class. Wald z-tests on contrast estimates; Benjamini-Hochberg FDR "
@@ -520,7 +520,7 @@ def main():
             italic_headers={"z", "P (FDR)"},
         )
 
-    # S7b
+    # S8b
     if emmeans is not None:
         s7b = build_s7b(emmeans)
         _panels.append(("b", s7b))
@@ -540,7 +540,7 @@ def main():
             add_page_break_before=True,
         )
 
-    # S7c
+    # S8c
     if anova is not None and len(anova) > 0:
         s7c = build_s7c(anova)
         if len(s7c) > 0:
@@ -564,7 +564,7 @@ def main():
                 add_page_break_before=True,
             )
 
-    # S7d
+    # S8d
     if by_stim is not None and len(by_stim) > 0:
         s7d = build_s7d(by_stim)
         if len(s7d) > 0:
@@ -589,7 +589,7 @@ def main():
                 add_page_break_before=True,
             )
 
-    # S7e
+    # S8e
     if contrasts is not None:
         s7e = build_s7e(contrasts)
         if len(s7e) > 0:
@@ -615,7 +615,7 @@ def main():
                 add_page_break_before=True,
             )
 
-    # S7f — convergence audit (now with slope flag + overdispersion)
+    # S8f — convergence audit (now with slope flag + overdispersion)
     if conv is not None and len(conv) > 0:
         s7f = build_s7f(conv)
         if len(s7f) > 0:
@@ -630,11 +630,11 @@ def main():
                     "\u00d7 model (state-only or state \u00d7 stimulus), the table "
                     "lists the random-effects structure retained after the "
                     "convergence ladder. The full structure "
-                    "((1|neuron_uid) + (1|subject) + (1 + state | sep_stim)) was "
+                    "(" + RE_PRIMARY + ") was "
                     "tried first; on singularity the state slope was simplified "
                     "(correlated \u2192 uncorrelated \u2192 slope-on-subject) and, "
                     "failing that, dropped to intercept-only fallbacks "
-                    "((1|neuron_uid) + (1|subject) + (1|session) + (1|sep) + "
+                    "((1 | neuron) + (1 | animal) + (1 | session) + (1 | probe insertion) + "
                     "(1|region) and simpler). \"State slope? = no\" marks fits "
                     "that fell back to an intercept-only structure, whose state "
                     "contrasts are not slope-protected and are interpreted with "
@@ -651,7 +651,7 @@ def main():
                 add_page_break_before=True,
             )
 
-    # S7g — sensitivity to random-effects specification (before/after)
+    # S8g — sensitivity to random-effects specification (before/after)
     if baseline is not None and len(baseline) > 0:
         s7g = build_s7g(baseline)
         if len(s7g) > 0:
@@ -665,7 +665,7 @@ def main():
                 footnote=(
                     "For each class \u00d7 contrast (bs1sd threshold), the state "
                     "contrast is refit under two random-effects structures: an "
-                    "intercept-only structure ((1|neuron_uid) + (1|subject) + "
+                    "intercept-only structure ((1 | neuron) + (1 | animal) + "
                     "(1|session) + (1|sep) + (1|region)) and the by-(probe "
                     "\u00d7 stimulus) state-slope structure used throughout "
                     "(Table S8a). The intercept-only structure takes the "
