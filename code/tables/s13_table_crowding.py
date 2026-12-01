@@ -383,7 +383,14 @@ def save_docx(panel_a, panel_b, n_rows, n_not_fitted, out_path, re_note=""):
         "every wake responder, the wake/REM pairing carried by a random intercept on "
         "the neuron-stimulus (ns); the estimate is REM minus wake. Panel B: REM "
         "discriminability ~ C + wake discriminability + tier + wake peak latency + "
-        "random effects, on the C \u2265 0 subset, where C is the crowding index. "
+        # DEFINE C (2026-11-30). The note named the crowding index without saying
+        # what it is, so a reader could not see that its numerator carries the REM
+        # pre-stimulus rate, which also enters the outcome. Stating the formula
+        # costs a line and is what makes any later shared-noise control legible.
+        "random effects, on the C \u2265 0 subset. C is the crowding index, "
+        "(REM pre-stimulus rate \u2212 wake pre-stimulus rate) divided by the wake "
+        "evoked increment, i.e. how far REM baseline has risen in units of the wake "
+        "response; C = 1 means it has risen by the whole of it. "
         "Continuous predictors are z-scored, so each slope is the change per 1 SD; "
         "tier contrasts brainstem against cortex. "
         "d\u2032 excludes neurons with pre-stimulus SD below 1 \u00d7 10\u207b\u00b3 "
