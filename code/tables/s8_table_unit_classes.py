@@ -467,7 +467,7 @@ def main():
     # Random-effects description used across footnotes (the ACTUAL fitted model).
     # PAPER TERMS, not column names (2026-11-30). sep_stim was glossed in the S8a
     # footnote but still printed raw, and neuron_uid is a repository identifier.
-    RE_PRIMARY = "(1 | neuron) + (1 | animal) + (1 + state | probe \u00d7 stimulus)"
+    RE_PRIMARY = "(1 | neuron) + (1 | subject) + (1 + state | probe \u00d7 stimulus)"
     # Was 80 words of rationale for the random-effects choice. A footnote states the
     # structure; the argument for it belongs in the methods.
     SLOPE_RATIONALE = (
@@ -634,7 +634,7 @@ def main():
                     "tried first; on singularity the state slope was simplified "
                     "(correlated \u2192 uncorrelated \u2192 slope-on-subject) and, "
                     "failing that, dropped to intercept-only fallbacks "
-                    "((1 | neuron) + (1 | animal) + (1 | session) + (1 | probe insertion) + "
+                    "((1 | neuron) + (1 | subject) + (1 | session) + (1 | probe insertion) + "
                     "(1|region) and simpler). \"State slope? = no\" marks fits "
                     "that fell back to an intercept-only structure, whose state "
                     "contrasts are not slope-protected and are interpreted with "
@@ -665,7 +665,7 @@ def main():
                 footnote=(
                     "For each class \u00d7 contrast (bs1sd threshold), the state "
                     "contrast is refit under two random-effects structures: an "
-                    "intercept-only structure ((1 | neuron) + (1 | animal) + "
+                    "intercept-only structure ((1 | neuron) + (1 | subject) + "
                     "(1|session) + (1|sep) + (1|region)) and the by-(probe "
                     "\u00d7 stimulus) state-slope structure used throughout "
                     "(Table S8a). The intercept-only structure takes the "

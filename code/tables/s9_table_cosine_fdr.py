@@ -388,9 +388,9 @@ def main():
     fn = doc.add_paragraph()
     fn.paragraph_format.space_before = Pt(8)
     fr = fn.add_run(
-        "Linear mixed model: metric ~ state + (1|subject) + (1|session) + (1|sep) + "
-        "(1|region) + (1|sep:region), where sep is a unique probe-session combination "
-        "and the interaction absorbs the same neuron population contributing to several "
+        "Linear mixed model: metric ~ state + (1 | subject) + (1 | session) + "
+        "(1 | probe-session) + (1 | region) + (1 | probe-session \u00d7 region), "
+        "where the interaction absorbs the same neuron population contributing to several "
         "stimulus \u00d7 state cells. Panel A: Model 1b is peak cosine similarity to "
         "the wake-evoked stimulus-specific template; Model 2 is time to half-peak of "
         "within-state cosine similarity (ms). Panel B, pairwise state contrasts, "
@@ -399,11 +399,18 @@ def main():
         "a state \u00d7 metric interaction; C is the Type III ANOVA, D the interaction "
         "contrasts. Panel E averages each metric within subject and applies paired "
         "Wilcoxon signed-rank tests. Panel F fits peak cosine within each cortical "
-        "region (peak_cos ~ state + (1|subject)), BH-FDR across regions within each "
+        "region (peak cosine ~ state + (1 | subject)), BH-FDR across regions within each "
         "contrast. EMM, estimated marginal mean. CI, 95% confidence interval. "
         "df\u2081, numerator df; df\u2082, Satterthwaite denominator df. "
         "W, Wake; N, NREM; R, REM. "
-        "*, P (FDR) < 0.05; **, P (FDR) < 0.01; ***, P (FDR) < 0.001; n.s., not significant."
+        # ONE KEY, SIX PANELS (2026-11-30). It named P (FDR), but only panels B and F
+        # show an FDR-corrected value. Panel C is a raw Type III ANOVA p, panel E a
+        # Wilcoxon p, and panel D is uncorrected: its contrasts come from
+        # contrast(..., interaction = "pairwise") with no adjust argument, so the
+        # asterisk on its P = 0.020 was read as surviving a correction it never met.
+        "Significance marks apply to the P value shown in each panel: P (FDR) in "
+        "panels B and F, uncorrected P in panels C and D, and the Wilcoxon P in "
+        "panel E. *, < 0.05; **, < 0.01; ***, < 0.001; n.s., not significant."
     )
     fr.font.size = Pt(7.5)
     fr.italic = True
