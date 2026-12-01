@@ -334,19 +334,19 @@ def save_docx(panel_a, panel_b, panel_c, out_path,
     footnote = (
         "Panel A: per-trial proportion of cortical neurons in each population class "
         "during NREM sleep against whether the trial contained a truncating OFF period. "
-        "LMM per class: fraction ~ has_off + late_fr + (1|subject) + "
-        "(1 + has_off | subject_expt_probe), grouped on the unique probe insertion "
+        "LMM per class: fraction ~ OFF present + baseline firing rate + (1 | subject) "
+        "+ (1 + OFF present | probe insertion), grouped on the unique probe insertion "
         # 123 was hardcoded here and at the panel-C note below, and never recomputed.
         # It predates both the cohort filter and the flash/click/puff stimulus guard.
         # Re-derived 2026-11-22 from the shipped Nov-17 inputs under DISCO_COHORT=
         # standard: panel A has 135 distinct subject_expt_probe over 27 subjects, and
         # panel B's cosine input has 142. The only log on disk (masked_20260925) says
         # 139, from the pre-guard build -- three numbers, none of them 123.
-        "(135 insertions in panel A, 142 in panel B), with trial-level baseline "
-        "firing rate (late_fr) as a "
-        "covariate. Panel B: per-trial mean cosine similarity to that state's own "
-        "response template, 50\u2013200 ms after the template peak, against has_off; "
-        "same structure, with "
+        "(135 insertions in panel A, 142 in panel B), the baseline rate entering as a "
+        "trial-level covariate. Panel B: per-trial mean cosine similarity to that "
+        "state's own response template, averaged 50\u2013200 ms after the template "
+        "peak (not after stimulus onset, which is the separate window used to "
+        "select truncating OFF periods); same structure, with "
         "stimulus as a fixed effect in the pooled row. "
         "\u03b2 is the fixed-effect contrast (OFF minus no OFF); positive \u03b2 is a "
         "higher proportion (panel A) or higher cosine (panel B) on OFF trials. "
@@ -357,19 +357,18 @@ def save_docx(panel_a, panel_b, panel_c, out_path,
     )
     if panel_c is not None and not panel_c.empty:
         footnote += (
-            " Panel C reports how far the OFF-period contrast depends on the "
-            "random-effects specification, comparing intercepts grouped on the "
-            "6-level physical probe slot ((1|subject) + (1|experiment) + "
-            "(1|probe)) with the specification used throughout this table "
-            "(grouped on the 135 unique probe insertions, with a by-insertion "
-            "random slope for has_off). Grouping on insertions anchors the "
-            "standard error to between-insertion variability rather than to "
-            "trial count, which is the quantity the contrast is about. "
-            "Contrast signs and significance are the same under both; only the "
-            "magnitude of |t| changes."
+            " Panel C compares the OFF-period contrast under two random-effects "
+            "specifications: intercepts grouped on the 6-level physical probe slot "
+            "((1 | subject) + (1 | experiment) + (1 | probe)), and the specification "
+            "used throughout this table, grouped on the 135 probe insertions with a "
+            "by-insertion random slope. Signs and significance are the same under "
+            "both; only |t| changes."
         )
-    footnote += (" *, P (FDR) < 0.05; **, P (FDR) < 0.01; ***, P (FDR) < 0.001; n.s., not "
-                 "significant.")
+    # The pooled row of panel B reports a raw P, marked \u2020, so the key cannot
+    # claim P (FDR) for every starred row.
+    footnote += (" Significance marks apply to the P shown in each row: P (FDR) "
+                 "throughout except the pooled row of panel B (\u2020), which is raw. "
+                 "*, < 0.05; **, < 0.01; ***, < 0.001; n.s., not significant.")
     fn_run = fn.add_run(footnote)
     fn_run.font.size = Pt(7.5)
     fn_run.italic = True
