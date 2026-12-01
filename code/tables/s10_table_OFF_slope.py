@@ -357,12 +357,18 @@ def save_docx(panel_a, panel_b, panel_c, out_path,
     )
     if panel_c is not None and not panel_c.empty:
         footnote += (
+            # "6-level physical probe slot" was rig vocabulary and did not land
+            # (JS, 2026-11-30). What matters is not the hardware but that the
+            # grouping is SHARED ACROSS ANIMALS: (1 | probe) sees only six probe
+            # positions, so one animal's third probe and another's are one group
+            # although they sit in different structures.
             " Panel C compares the OFF-period contrast under two random-effects "
-            "specifications: intercepts grouped on the 6-level physical probe slot "
-            "((1 | subject) + (1 | experiment) + (1 | probe)), and the specification "
-            "used throughout this table, grouped on the 135 probe insertions with a "
-            "by-insertion random slope. Signs and significance are the same under "
-            "both; only |t| changes."
+            "specifications: intercepts grouped on the six probe positions, which "
+            "are shared across animals, and the specification used throughout this "
+            "table, grouped on the 135 individual insertions with a by-insertion "
+            "random slope. Grouping on position cannot separate insertions that "
+            "differ, so it understates their variability. Signs and significance "
+            "are the same under both; only |t| changes."
         )
     # The pooled row of panel B reports a raw P, marked \u2020, so the key cannot
     # claim P (FDR) for every starred row.
