@@ -298,8 +298,8 @@ def save_docx(table, meta, out_path):
     n_subj_only = meta.get("n_subj_only", 0)
     footnote = (
         "Linear mixed model per anatomical group within each state \u00d7 stimulus: "
-        "log\u2082(FR) ~ is_responder + (1 | region) + (1 | subject), REML "
-        "(lme4/lmerTest, bobyqa), Satterthwaite df. One observation per neuron: its "
+        "log\u2082(FR) ~ responder status + (1 | region) + (1 | subject), REML "
+        "(lme4/lmerTest), Satterthwaite df. One observation per neuron: its "
         "mean pre-stimulus rate over the 1-s pre-trial window, averaged across that "
         "condition's trials and floored at 0.01 Hz before transformation; descriptive "
         "means are on the Hz scale. Where a group held a single region the model "
