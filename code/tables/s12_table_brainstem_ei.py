@@ -172,6 +172,14 @@ def main():
         f"Excitatory is the reference type and wake the reference state, so a positive "
         f"interaction means inhibitory neurons change more positively than excitatory "
         f"neurons. Estimates are log2 fold changes; 1 unit = a doubling. "
+        # THE INTERVAL AND THE STAR ARE ON DIFFERENT FOOTINGS (2026-11-30). The CI
+        # is Wald from the raw standard error; P is BH-corrected. In panel B the APN
+        # interaction has a CI excluding zero (raw p = 0.043) beside q = 0.137 and an
+        # n.s. mark, so a reader takes one of them to be wrong. This table's whole
+        # stance is to read the interval rather than the star, which is unsafe while
+        # the interval's footing is unstated. Table S7 already says this of itself.
+        f"The 95% CI is Wald from the uncorrected standard error, while P is "
+        f"BH-corrected, so an interval may exclude zero on a row marked n.s. "
         f"n = {int(ex.n_exc)} excitatory and {int(ex.n_inh)} inhibitory neurons from "
         f"{int(ex.n_subjects)} animals. Cohort {ex.cohort}, artifact {ex.artifact}. ")
 
