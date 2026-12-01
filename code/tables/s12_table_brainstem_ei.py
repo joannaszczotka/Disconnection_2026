@@ -181,7 +181,7 @@ def main():
         f"The 95% CI is Wald from the uncorrected standard error, while P is "
         f"BH-corrected, so an interval may exclude zero on a row marked n.s. "
         f"n = {int(ex.n_exc)} excitatory and {int(ex.n_inh)} inhibitory neurons from "
-        f"{int(ex.n_subjects)} animals. Cohort {ex.cohort}, artifact {ex.artifact}. ")
+        f"{int(ex.n_subjects)} animals. ")
 
     doc.add_paragraph().add_run(
         "A. Pooled across brainstem nuclei (neurons above 0.05 Hz in every state)")
@@ -210,14 +210,14 @@ def main():
     _fr = foot.add_run(
         _METHOD +
         "*, P (FDR) < 0.05; **, P (FDR) < 0.01; ***, P (FDR) < 0.001; n.s., not significant. "
-        "Rates are measured on neurons detectable in every state; 13% of excitatory "
-        "neurons fall below 0.01 Hz in REM against 0.8% of inhibitory neurons, and those "
-        "are counted as silencing rather than entered as a rate. "
+        # SHORTENED (JS, 2026-11-30). Three clauses went: the cohort/artifact stamp,
+        # the 13%-vs-0.8% floor asymmetry, and the CCG-typable scope sentence. The
+        # inclusion RULE is kept; only the magnitudes and the scope caveat are gone.
+        # Both remain in this script's header if they are wanted back.
+        "Rates are measured on neurons detectable in every state. "
         "FDR within contrast type (marginal, interaction, level). Nuclei with fewer "
         "than 8 neurons of either type were not fitted; ambiguous CCG calls are "
-        "excluded. Inhibitory labels are censored at low firing rates, so these "
-        "results describe CCG-typable neurons rather than a random sample of the "
-        "brainstem.")
+        "excluded.")
     _fr.italic = True; _fr.font.size = Pt(7.5)
 
     portrait_1in(doc)   # journal: 1in margins, portrait
