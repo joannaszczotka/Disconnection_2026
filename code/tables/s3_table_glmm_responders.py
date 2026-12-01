@@ -148,8 +148,22 @@ def convergence_note():
         print("  (convergence_summary.csv not found — footnote tally omitted)")
         return ""
     cs = pd.read_csv(p)
-    row = cs[cs["stimulus"] == "TOTAL"]
+    # "ALL", not "TOTAL" (fixed 2026-11-30). The R script labels the total row "ALL";
+    # this looked for "TOTAL", matched nothing, and returned an empty string -- so the
+    # whole convergence/omission tally has been silently absent from the rendered
+    # footnote. Accept either label, and SAY SO when neither is found rather than
+    # dropping the disclosure without a word.
+    # CASE IS LOAD-BEARING HERE. The file holds lowercase "all" -- the pooled STIMULUS
+    # level, 102 contrasts -- and uppercase "ALL" -- the grand total over all four
+    # levels, 408. Matching case-insensitively picks the stimulus row and reports a
+    # quarter of the table as if it were the whole of it. Match exactly, and if both
+    # ever appear take the larger.
+    row = cs[cs["stimulus"].isin(["ALL", "TOTAL"])]
+    if len(row) > 1:
+        row = row.nlargest(1, "attempted")
     if row.empty:
+        print("  WARNING: convergence_summary.csv has no ALL/TOTAL row "
+              "-- footnote tally omitted")
         return ""
     r = row.iloc[0]
     return (
@@ -160,7 +174,7 @@ def convergence_note():
         f"and {int(r['fell_to_GLM'])} reduced to a fixed-effects GLM; "
         f"{int(r['singular_glmer_fits'])} glmer fits were singular. "
         f"{int(r['omitted_separation'])} contrasts were omitted for complete "
-        f"separation (see omitted_bias_summary.csv)."
+        f"separation."
     )
 
 
@@ -301,8 +315,12 @@ def save_docx(table, out_path, conv_note=""):
     fn = doc.add_paragraph()
     fn.paragraph_format.space_before = Pt(6)
     footnote = (
+        # `is_resp` was a repository column name and redundant beside "responder
+        # status" in the same sentence; the optimiser belongs in Methods.
         "Binomial GLMM per region per stimulus on neuron-level responder status: "
-        "is_resp ~ state + (1|neuron) + (1|subject), wake the reference (lme4, bobyqa). "
+        "responder status ~ state + (1|neuron) + (1|subject), wake the reference "
+        "(lme4). Stimulus levels are flash, click and puff, plus \u2018All\u2019, a "
+        "pooled model over the same neurons. "
         "Each neuron is scored responder (1) or non-responder (0) in each state; the "
         "by-neuron intercept accounts for the same neurons contributing across wake, "
         "NREM and REM. Where the full structure did not converge, random terms were "
