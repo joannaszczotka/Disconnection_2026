@@ -1,7 +1,7 @@
 """
 
 Render Table S2 (stimulus-evoked arousal: binomial GLMM) as a Science-style
-DOCX from the results CSV written by table_s2_arousal_glmm.R. Formatting
+DOCX from the results CSV written by code/analysis/1_arousal_glmm.R. Formatting
 (hairline rules only, italic P/z, Arial 9, two panels + footnote).
 
 Reads:  tables/table_s2_arousal_glmm.csv
@@ -192,7 +192,15 @@ def save_docx(panel_A, panel_B, out_path):
         "are estimated marginal means on the log-odds scale, exponentiated to odds "
         "ratios. OR, odds of arousal in the first category relative to the second. "
         "CI, confidence interval. P (BH-FDR), Benjamini\u2013Hochberg within family: "
-        "panel A (3 tests) and panel B (6 tests), corrected separately. "
+        # THE FAMILIES ARE THREE, NOT TWO (2026-11-30). fdr_family in the CSV is
+        # stateA_by_stim (3), pooled_all (1) and stimB_by_state (6): the pooled
+        # "All" row is corrected within itself, i.e. not corrected. Panel A DISPLAYS
+        # four rows, so "panel A (3 tests)" left a reader counting rows to find one
+        # more test than the note admitted, and never said the pooled contrast sits
+        # outside the correction.
+        "the three per-stimulus state contrasts in panel A, and the six stimulus "
+        "contrasts in panel B, corrected separately; the pooled \u2018All\u2019 "
+        "contrast summarises the same data and is corrected within itself. "
         "\u2018All\u2019 pools flash, click and puff, to which the analysis is "
         "restricted."
     )
@@ -208,7 +216,7 @@ def save_docx(panel_A, panel_B, out_path):
 # ── Main ─────────────────────────────────────────────────────────────────────
 def main():
     if not IN_CSV.exists():
-        sys.exit(f"Not found: {IN_CSV}\n  Run table_s2_arousal_glmm.R first.")
+        sys.exit(f"Not found: {IN_CSV}\n  Run code/analysis/1_arousal_glmm.R first.")
     df = pd.read_csv(IN_CSV)
     disp = build_display(df)
     panel_A = disp.loc[disp["panel"] == "A"].drop(columns="panel").reset_index(drop=True)
