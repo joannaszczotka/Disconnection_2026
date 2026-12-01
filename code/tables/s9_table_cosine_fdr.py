@@ -389,7 +389,7 @@ def main():
     fn.paragraph_format.space_before = Pt(8)
     fr = fn.add_run(
         "Linear mixed model: metric ~ state + (1 | subject) + (1 | session) + "
-        "(1 | probe-session) + (1 | region) + (1 | probe-session \u00d7 region), "
+        "(1 | probe insertion) + (1 | region) + (1 | probe insertion \u00d7 region), "
         "where the interaction absorbs the same neuron population contributing to several "
         "stimulus \u00d7 state cells. Panel A: Model 1b is peak cosine similarity to "
         "the wake-evoked stimulus-specific template; Model 2 is time to half-peak of "

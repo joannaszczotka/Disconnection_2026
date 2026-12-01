@@ -259,11 +259,14 @@ def main():
             print(f"fig_panels: corrected {_n} row(s) in {IN_CSV.name}")
     A, B, C = build(df)
     re_used = sorted(set(df.loc[df.panel != "C", "random_effects"]))
+    # (humanise applied below, after the import)
     # Panel C used to print its own structure per row. It is now collapsed the same way
     # A and B are -- dominant structure in the note, exceptions marked. See _re_note.py.
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from _re_note import collapse_re
-    _cnote = collapse_re([C], ["Predictor"])
+    from _re_note import collapse_re, humanise
+    # Both the per-row structures and the collapsed panel-C note come out of the
+    # data, so the raw column names reach the page unless they pass through here.
+    _cnote = humanise(collapse_re([C], ["Predictor"]))
     notes = [
         # House style (S11, S13): the footnote OPENS with how the models were fitted and
         # how P values were obtained. This table stated neither -- it began mid-stream with
@@ -274,7 +277,7 @@ def main():
         "odds ratios alongside the log-odds estimate.",
         "Predictors are z-scored within subject, so each slope is a within-animal "
         "effect per 1 SD.",
-        "Random effects, panels A and B: " + "; ".join(re_used) + ". Panel C: "
+        "Random effects, panels A and B: " + "; ".join(humanise(r) for r in re_used) + ". Panel C: "
         + _cnote + "Terms were dropped only where the fit was singular.",
         "P values are two-sided; BH-FDR within family. Panel C simple slopes decompose "
         "an already-corrected interaction and carry an uncorrected P.",
