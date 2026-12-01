@@ -78,7 +78,7 @@ def fmt_stat_row(label, r, label_col):
         "SE":      f"{r['se']:.3f}",
         "z":       f"{r['z']:.2f}",
         "P":       fmt_p(r["p_raw"]),
-        "q (FDR)": fmt_p(r["q_fdr"]),
+        "P (FDR)": fmt_p(r["q_fdr"]),
         "Sig.":    stars,
     }
 
@@ -229,7 +229,7 @@ def save_docx(panel_a, meta_a, panel_b, meta_b, out_path):
         for j, col in enumerate(df_panel.columns):
             write_header_cell(t.rows[0].cells[j], col)
 
-        center_cols = {"β", "SE", "z", "P", "q (FDR)", "Sig."}
+        center_cols = {"β", "SE", "z", "P", "P (FDR)", "Sig."}
         for i, (_, rd) in enumerate(df_panel.iterrows()):
             for j, col in enumerate(df_panel.columns):
                 c = t.rows[i + 1].cells[j]
@@ -320,7 +320,7 @@ def save_docx(panel_a, meta_a, panel_b, meta_b, out_path):
             "covariate centred at the mean. State contrasts are therefore the "
             "state effect at fixed log\u2082(trials). The log\u2082(trials) row "
             "is the covariate effect (higher trial count \u2192 higher detection). "
-            "q is the Benjamini\u2013Hochberg FDR across the three state "
+            "P (FDR), Benjamini\u2013Hochberg across the three state "
             "contrasts; the log\u2082(trials) row is a covariate rather than a "
             "contrast and is uncorrected."
         )
@@ -341,13 +341,13 @@ def save_docx(panel_a, meta_a, panel_b, meta_b, out_path):
             "fit as responder status ~ state + random effects "
             f"({re_b if re_b else 'random-effects structure stored in the source CSV'}); "
             "wake as the reference. "
-            "q is the Benjamini\u2013Hochberg FDR across the two REM contrasts, "
+            "P (FDR), Benjamini\u2013Hochberg across the two REM contrasts, "
             "with NREM vs wake reported uncorrected" + pct_str + "."
         )
         parts.append(b_text)
 
     parts.append(
-        "*, q < 0.05; **, q < 0.01; ***, q < 0.001; n.s., not significant. "
+        "*, P (FDR) < 0.05; **, P (FDR) < 0.01; ***, P (FDR) < 0.001; n.s., not significant. "
         "\u03b2, log-odds coefficient. P, two-sided Wald test."
     )
 

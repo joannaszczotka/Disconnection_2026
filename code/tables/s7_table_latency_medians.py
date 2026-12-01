@@ -187,7 +187,7 @@ fr = fn.add_run(
     "P (FDR), Benjamini\u2013Hochberg across the three contrasts within each measure "
     "\u00d7 stimulus. n (mice / units), animals and responder units in the fit. "
     "W, Wake; N, NREM; R, REM. "
-    "*, P < 0.05; **, P < 0.01; ***, P < 0.001; n.s., not significant."
+    "*, P (FDR) < 0.05; **, P (FDR) < 0.01; ***, P (FDR) < 0.001; n.s., not significant."
 )
 fr.font.size = Pt(7.5); fr.italic = True
 portrait_1in(doc)   # journal: 1in margins, portrait

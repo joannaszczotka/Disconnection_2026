@@ -393,7 +393,7 @@ def save_docx(panel_a, panel_b, n_rows, n_not_fitted, out_path, re_note=""):
         "and REM), panel B one. Animals, animals contributing to the fit. SE, standard "
         "error. P (FDR), Benjamini\u2013Hochberg within outcome: the six AUROC rows "
         "form one family and the six d\u2032 rows the other. "
-        "*, q < 0.05; **, q < 0.01; ***, q < 0.001; n.s., not significant; "
+        "*, P (FDR) < 0.05; **, P (FDR) < 0.01; ***, P (FDR) < 0.001; n.s., not significant; "
         "\u2014, no test taken."
     )
     fr.font.size = Pt(7.5)

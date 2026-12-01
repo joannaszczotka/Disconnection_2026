@@ -124,7 +124,7 @@ def build_table():
             "SE":             f"{r['se']:.3f}",
             "z":              f"{r['z']:.2f}",
             "P":              fmt_p(r["p_raw"]),
-            "q (FDR)":        fmt_p(r["q_fdr"]),
+            "P (FDR)":        fmt_p(r["q_fdr"]),
             "Sig.":           r["stars"],
         })
 
@@ -134,7 +134,7 @@ def build_table():
     stim_order = {v: i for i, v in enumerate(STIM_LABELS.values())}
     table["_stim_sort"] = table["Stimulus"].map(stim_order)
     table = (
-        table.sort_values(["_stim_sort", "Contrast", "q (FDR)"])
+        table.sort_values(["_stim_sort", "Contrast", "P (FDR)"])
         .drop(columns="_stim_sort")
         .reset_index(drop=True)
     )
@@ -244,9 +244,9 @@ def save_docx(table, out_path, conv_note=""):
 
     center_cols = {
         "n subj", "n (wake)", "n (test)", "Wake (%)", "Test (%)",
-        "Δ (pp)", "β", "SE", "z", "P", "q (FDR)", "Sig.",
+        "Δ (pp)", "β", "SE", "z", "P", "P (FDR)", "Sig.",
     }
-    italic_lead = {"z": "z", "P": "P", "q (FDR)": "q"}
+    italic_lead = {"z": "z", "P": "P", "P (FDR)": "P"}
 
     # Header row (with italic P/z/q)
     for j, col_name in enumerate(table.columns):
@@ -328,9 +328,9 @@ def save_docx(table, out_path, conv_note=""):
         "Contrast: N vs W, NREM vs wake; R vs W, REM vs wake. Test state, the non-wake "
         "state in the contrast. n (wake), n (test), neurons contributing. "
         "\u03b2, log-odds for test state vs wake. \u0394, difference in percentage "
-        "points. P, uncorrected Wald. q, Benjamini\u2013Hochberg within contrast. "
+        "points. P, uncorrected Wald. P (FDR), Benjamini\u2013Hochberg within contrast. "
         "Contrasts with complete separation (a state at 0% or 100%) were omitted before "
-        "correction. *, q < 0.05; **, q < 0.01; ***, q < 0.001."
+        "correction. *, P (FDR) < 0.05; **, P (FDR) < 0.01; ***, P (FDR) < 0.001."
     )
     if conv_note:
         footnote += " " + conv_note

@@ -337,7 +337,7 @@ def save_docx(panel_a, panel_b, panel_c, n_not_fitted, out_path, re_note=""):
         "n, trials entering the model (panel C, trial \u00d7 region observations). "
         "n arousal, those that ended in arousal. P (FDR), Benjamini\u2013Hochberg "
         "within each panel's own family. "
-        "*, P < 0.05; **, P < 0.01; ***, P < 0.001; n.s., not significant; "
+        "*, P (FDR) < 0.05; **, P (FDR) < 0.01; ***, P (FDR) < 0.001; n.s., not significant; "
         "\u2014, not estimated."
     )
     fr.font.size = Pt(7.5)

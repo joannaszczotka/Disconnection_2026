@@ -368,7 +368,7 @@ def save_docx(panel_a, panel_b, panel_c, out_path,
             "Contrast signs and significance are the same under both; only the "
             "magnitude of |t| changes."
         )
-    footnote += (" *, P < 0.05; **, P < 0.01; ***, P < 0.001; n.s., not "
+    footnote += (" *, P (FDR) < 0.05; **, P (FDR) < 0.01; ***, P (FDR) < 0.001; n.s., not "
                  "significant.")
     fn_run = fn.add_run(footnote)
     fn_run.font.size = Pt(7.5)

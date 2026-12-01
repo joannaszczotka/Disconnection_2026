@@ -513,7 +513,7 @@ def main():
                 "Ongoer, above threshold continuously from within the −200–0 ms "
                 "pre-stimulus window through the early epoch, regardless of "
                 "post-stimulus responsiveness. "
-                "*, P < 0.05; **, P < 0.01; ***, P < 0.001."
+                "*, P (FDR) < 0.05; **, P (FDR) < 0.01; ***, P (FDR) < 0.001."
             ),
             left_cols=common_left | {"Contrast"},
             group_col="Population class",
@@ -556,7 +556,7 @@ def main():
                     "(by-(probe \u00d7 stimulus) random slope for state; per-fit "
                     "structure in Table S8f). Type III Wald \u03c7\u00b2 tests "
                     "from car::Anova on the fitted glmer object. "
-                    "*, P < 0.05; **, P < 0.01; ***, P < 0.001."
+                    "*, P (FDR) < 0.05; **, P (FDR) < 0.01; ***, P (FDR) < 0.001."
                 ),
                 left_cols=common_left | {"Term"},
                 group_col="Population class",
@@ -581,7 +581,7 @@ def main():
                     "positive \u03b2 = higher fraction of neurons in that class. "
                     "Benjamini-Hochberg FDR correction applied within each stimulus across the "
                     "three pairwise state contrasts. "
-                    "*, P < 0.05; **, P < 0.01; ***, P < 0.001."
+                    "*, P (FDR) < 0.05; **, P (FDR) < 0.01; ***, P (FDR) < 0.001."
                 ),
                 left_cols=common_left | {"Stimulus", "Contrast"},
                 group_col="Population class",
@@ -607,7 +607,7 @@ def main():
                     "baseline + 1 SD (bs1sd). The rightmost columns compare "
                     "significance under the two thresholds; concordance "
                     "confirms the result is not driven by threshold choice. "
-                    "*, P < 0.05; **, P < 0.01; ***, P < 0.001."
+                    "*, P (FDR) < 0.05; **, P (FDR) < 0.01; ***, P (FDR) < 0.001."
                 ),
                 left_cols=common_left | {"Contrast"},
                 group_col="Population class",

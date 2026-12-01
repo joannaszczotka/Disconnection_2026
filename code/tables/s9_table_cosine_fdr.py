@@ -403,7 +403,7 @@ def main():
         "contrast. EMM, estimated marginal mean. CI, 95% confidence interval. "
         "df\u2081, numerator df; df\u2082, Satterthwaite denominator df. "
         "W, Wake; N, NREM; R, REM. "
-        "*, P < 0.05; **, P < 0.01; ***, P < 0.001; n.s., not significant."
+        "*, P (FDR) < 0.05; **, P (FDR) < 0.01; ***, P (FDR) < 0.001; n.s., not significant."
     )
     fr.font.size = Pt(7.5)
     fr.italic = True

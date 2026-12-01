@@ -142,7 +142,7 @@ def build(df):
             ("OR (95% CI)" if binom else "Slope (95% CI)"): eff,
             "z" if binom else "t": f"{r['stat']:.2f}",
             "P": fmt_p(r["p"]),
-            "P (BH-FDR)": fmt_p(r["p_bh"]),
+            "P (FDR)": fmt_p(r["p_bh"]),
             "Random effects": str(r.get("random_effects", "")),
             "Trials": f"{int(r['n']):,}",
             "Subjects": str(int(r["n_subjects"])),
@@ -160,7 +160,7 @@ def build(df):
                 and (sub[c].astype(str).str.strip() != "").any()
                 and (sub[c].astype(str) != "nan").any()]
         order = [c for c in [PANEL_COL, "Outcome", "Predictor", "Slope (95% CI)",
-                             "OR (95% CI)", "t", "z", "P", "P (BH-FDR)",
+                             "OR (95% CI)", "t", "z", "P", "P (FDR)",
                              "Random effects", "Trials", "Subjects"] if c in keep]
         return sub[order]
     AB_DROP = (PANEL_COL, "Random effects")
@@ -218,7 +218,7 @@ def save_docx(panels, out_path, notes, title):
             cell = t.cell(0, j); cell.text = ""
             run = cell.paragraphs[0].add_run(c)
             run.bold = True; run.font.size = Pt(8)
-            if c in ("P", "P (BH-FDR)", "t", "z"): run.italic = True
+            if c in ("P", "P (FDR)", "t", "z"): run.italic = True
             rule(cell, "top"); rule(cell, "bottom")
         left = {PANEL_COL, "Outcome", "Predictor", "Random effects"}
         for i, (_, row) in enumerate(d.iterrows(), start=1):

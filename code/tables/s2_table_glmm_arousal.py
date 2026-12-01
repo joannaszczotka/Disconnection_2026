@@ -70,7 +70,7 @@ def build_display(df):
         ),
         "z": df["z"].apply(lambda v: "\u2014" if pd.isna(v) else f"{v:.2f}"),
         "P": df["pval"].apply(fmt_p),
-        "P (BH-FDR)": df["pval_bh"].apply(fmt_p),
+        "P (FDR)": df["pval_bh"].apply(fmt_p),
     })
 
 
@@ -191,7 +191,7 @@ def save_docx(panel_A, panel_B, out_path):
         "richest structure that converged without a singular fit. Contrasts and 95% CIs "
         "are estimated marginal means on the log-odds scale, exponentiated to odds "
         "ratios. OR, odds of arousal in the first category relative to the second. "
-        "CI, confidence interval. P (BH-FDR), Benjamini\u2013Hochberg within family: "
+        "CI, confidence interval. P (FDR), Benjamini\u2013Hochberg within family: "
         # THE FAMILIES ARE THREE, NOT TWO (2026-11-30). fdr_family in the CSV is
         # stateA_by_stim (3), pooled_all (1) and stimB_by_state (6): the pooled
         # "All" row is corrected within itself, i.e. not corrected. Panel A DISPLAYS

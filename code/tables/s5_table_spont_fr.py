@@ -116,7 +116,7 @@ def build_table():
             "t":                 f"{float(r['t']):.2f}",
             "df":                f"{float(r['df']):.1f}",
             "P":                 fmt_p(r["p_raw"]),
-            "q (FDR)":           fmt_p(r["q_fdr"]),
+            "P (FDR)":           fmt_p(r["q_fdr"]),
             "Sig.":              str(r["stars"]).strip(),
             "Flags":             flags,
         })
@@ -126,7 +126,7 @@ def build_table():
         {c: i for i, c in enumerate(CONTRAST_ORDER)}
     )
     out["_qval"] = pd.to_numeric(
-        out["q (FDR)"].replace({"<0.001": 0.0, "—": float("inf")}),
+        out["P (FDR)"].replace({"<0.001": 0.0, "—": float("inf")}),
         errors="coerce",
     )
     out = (
@@ -181,7 +181,7 @@ def save_docx(table, meta, out_path):
             tcBorders.append(el)
         tcPr.append(tcBorders)
 
-    italic_lead = {"t": "t", "df": "df", "P": "P", "q (FDR)": "q"}
+    italic_lead = {"t": "t", "df": "df", "P": "P", "P (FDR)": "P"}
 
     def write_header_cell(cell, text):
         cell.text = ""
@@ -235,7 +235,7 @@ def save_docx(table, meta, out_path):
     center_cols = {
         "n (subjects)", "n (neurons)",
         "Wake FR (Hz)", "NREM FR (Hz)", "REM FR (Hz)",
-        "log\u2082 fold", "SE", "t", "df", "P", "q (FDR)", "Sig.", "Flags",
+        "log\u2082 fold", "SE", "t", "df", "P", "P (FDR)", "Sig.", "Flags",
     }
 
     # Header
@@ -297,10 +297,10 @@ def save_docx(table, meta, out_path):
         "floored at 0.01 Hz before transformation. "
         "log\u2082 fold, contrast on the log\u2082 scale (test state minus reference). "
         "Contrast: N vs W, NREM vs wake; R vs W, REM vs wake; R vs N, REM vs NREM. "
-        "q, Benjamini\u2013Hochberg across regions within each contrast. "
+        "P (FDR), Benjamini\u2013Hochberg across regions within each contrast. "
         f"\u2018\u2020\u2019 marks contrasts where either state's region-level median "
         f"is \u2264 0.05 Hz (n = {n_floor}). "
-        "*, q < 0.05; **, q < 0.01; ***, q < 0.001; n.s., not significant."
+        "*, P (FDR) < 0.05; **, P (FDR) < 0.01; ***, P (FDR) < 0.001; n.s., not significant."
     )
     r = fn.add_run(footnote)
     r.font.size = Pt(7.5)

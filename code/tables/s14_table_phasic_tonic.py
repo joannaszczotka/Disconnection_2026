@@ -483,7 +483,7 @@ def save_docx(panel_a, panel_b, meta, out_path):
         "binomial GLMM (Wald z, no denominator df). Single-neuron AUROC uses the "
         "firing-rate-matched subset" + _aur_txt + ".",
         "n, neuron \u00d7 trial rows, distinct neurons, and subjects. "
-        "*, P < 0.05; **, P < 0.01; ***, P < 0.001; n.s., not significant; "
+        "*, P (FDR) < 0.05; **, P (FDR) < 0.01; ***, P (FDR) < 0.001; n.s., not significant; "
         "\u2014, not applicable.",
     ]
     r = fn.add_run(" ".join(parts))

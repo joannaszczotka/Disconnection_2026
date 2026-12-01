@@ -56,7 +56,7 @@ DOCX_COLS = [
     "State", "Stimulus", "Family",
     "n (sub)", "n (resp)", "n (non)",
     "Resp (Hz)", "Non-resp (Hz)",
-    "log\u2082 fold", "SE", "t", "P", "q (FDR)", "Sig.", "Flags",
+    "log\u2082 fold", "SE", "t", "P", "P (FDR)", "Sig.", "Flags",
 ]
 
 
@@ -123,7 +123,7 @@ def build_table_csv(df):
             "t":                  f"{r['t_stat']:.2f}",
             "df":                 f"{r['df_satt']:.1f}",
             "P":                  fmt_p(r["p_raw"]),
-            "q (FDR)":            fmt_p(r["q_fdr"]),
+            "P (FDR)":            fmt_p(r["q_fdr"]),
             "Sig.":               r["stars"],
             "Flags":              collect_flags(r),
         })
@@ -134,7 +134,7 @@ def build_table_csv(df):
     table["_s1"] = table["State"].map(state_order)
     table["_s2"] = table["Stimulus"].map(stim_order)
     table = (
-        table.sort_values(["_s1", "_s2", "q (FDR)"])
+        table.sort_values(["_s1", "_s2", "P (FDR)"])
              .drop(columns=["_s1", "_s2"])
              .reset_index(drop=True)
     )
@@ -154,7 +154,7 @@ def build_table_docx(table_csv):
         "State", "Stimulus", "Family",
         "n (subjects)", "n (resp)", "n (non-resp)",
         "Mean resp (Hz)", "Mean non-resp (Hz)",
-        "log\u2082 fold", "SE", "t", "P", "q (FDR)", "Sig.", "Flags",
+        "log\u2082 fold", "SE", "t", "P", "P (FDR)", "Sig.", "Flags",
     ]
     sub = table_csv[keep_csv_cols].copy().rename(columns=rename)
     # Force exact column order
@@ -187,7 +187,7 @@ def save_docx(table, meta, out_path):
             tcBorders.append(el)
         tcPr.append(tcBorders)
 
-    italic_lead = {"t": "t", "P": "P", "q (FDR)": "q"}
+    italic_lead = {"t": "t", "P": "P", "P (FDR)": "P"}
 
     def write_header_cell(cell, text):
         cell.text = ""
@@ -305,11 +305,11 @@ def save_docx(table, meta, out_path):
         "means are on the Hz scale. Where a group held a single region the model "
         f"reduces to (1 | subject), flagged \u2018\u2021\u2019 (n = {n_subj_only}). "
         "log\u2082 fold, responders minus non-responders on the log\u2082 scale. "
-        "q, Benjamini\u2013Hochberg across anatomical groups within each state "
+        "P (FDR), Benjamini\u2013Hochberg across anatomical groups within each state "
         "\u00d7 stimulus. "
         f"\u2018\u2020\u2019 marks rows where either group's mean is \u2264 0.05 Hz "
         f"(n = {n_floor}). P, uncorrected Wald. "
-        "*, q < 0.05; **, q < 0.01; ***, q < 0.001."
+        "*, P (FDR) < 0.05; **, P (FDR) < 0.01; ***, P (FDR) < 0.001."
     )
     r = fn.add_run(footnote)
     r.font.size = Pt(7.5)

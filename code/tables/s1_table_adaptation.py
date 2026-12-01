@@ -216,6 +216,8 @@ def save_docx(a, b, c, path):
         "not separable from between-animal variation (waking forebrain −1.55 Hz per "
         "session, 95% CI −4.05 to +0.96, P (FDR) = 0.47). P (FDR), Benjamini–Hochberg "
         "within each state block of a panel. "
+        # the table carries a stars column and defined nothing (pre-existing)
+        "*, P (FDR) < 0.05; **, P (FDR) < 0.01; ***, P (FDR) < 0.001. "
         + globals().get("_RE_NOTE", ""))
     for title, panel in (("A. Divisions, 14\u201317 s ISI schedule", a),
                          ("B. Families, 14\u201317 s ISI schedule", b),
