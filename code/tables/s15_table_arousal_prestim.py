@@ -1,7 +1,7 @@
 """
-Table S15: Pre-stimulus firing on the REM trials that ended in arousal (Fig. S28).
+Table S15: Pre-stimulus firing on the REM trials that ended in arousal (fig. S28).
 
-Backs figure S27 panels B, C and D. Every cell the figure draws an asterisk on is a
+Backs fig. S28 panels B, C and D. Every cell the figure draws an asterisk on is a
 fitted contrast of log2 pre-stimulus population rate, arousal minus asleep, taken from
 the mixed models in 14_arousal_prestim_lmm.R. The figure used to compute its own
 uncorrected Mann-Whitney tests; this table is the inference it now reads back.
@@ -324,8 +324,13 @@ def save_docx(panel_a, panel_b, panel_c, n_not_fitted, out_path, re_note=""):
     fn.paragraph_format.space_before = Pt(8)
     fr = fn.add_run(
         re_note +
+        # STATE THE WINDOW (2026-11-30). "Pre-stimulus" was unqualified; it is the
+        # mean over [-1.00, -0.05) s, 190 bins at 5 ms, per
+        # build_arousal_prestim_trials.py. In this project the choice of pre-stimulus
+        # window has flipped a sign before, so leaving it to the reader is not safe.
         "Linear mixed models (lme4/lmerTest), Satterthwaite df, on log\u2082 "
-        "pre-stimulus population firing rate, fitted within each cortical area (panels "
+        "pre-stimulus population firing rate, the mean over \u22121.00 to \u22120.05 s "
+        "before the stimulus, fitted within each cortical area (panels "
         "A and B) and each anatomical family (panel C). The contrast is arousal "
         "\u2212 asleep, so a negative estimate is lower pre-stimulus activity on "
         "trials that ended in arousal. Rows fitted as binomial GLMMs report a Wald z "
@@ -333,7 +338,7 @@ def save_docx(panel_a, panel_b, panel_c, n_not_fitted, out_path, re_note=""):
         "Panel A pools every stimulus including movie; panel B is the click / flash / "
         "puff grid only, so its per-area n do not sum to panel A. Panel B contrasts are "
         "estimated marginal means within stimulus, one model per area. Panel C fits "
-        "trial \u00d7 region rows weighted by n_units. "
+        "trial \u00d7 region rows weighted by the number of neurons. "
         "n, trials entering the model (panel C, trial \u00d7 region observations). "
         "n arousal, those that ended in arousal. P (FDR), Benjamini\u2013Hochberg "
         "within each panel's own family. "
@@ -409,8 +414,9 @@ def main():
 
     save_csv(panel_a, panel_b, panel_c, CSV_OUT)
     import sys as _s; _s.path.insert(0, str(Path(__file__).resolve().parent))
-    from _re_note import collapse_re
-    _note = collapse_re([panel_a, panel_b, panel_c], ["Region", "Region", "Family"])
+    from _re_note import collapse_re, humanise
+    _note = humanise(collapse_re([panel_a, panel_b, panel_c],
+                                 ["Region", "Region", "Family"]))
     save_docx(panel_a, panel_b, panel_c, n_not_fitted, DOCX_OUT, _note)
 
     with pd.option_context("display.max_colwidth", 32, "display.width", 220):
