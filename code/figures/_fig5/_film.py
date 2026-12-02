@@ -2,7 +2,7 @@
 notebooks/revision_reply/02_percolation_off/allen_brain_percolation.ipynb.
 
 Four source cells, concatenated in dependency order and sliced short of the lines that
-DRAW: the paths cell (OT / PER / RT / PARC), the film cell (_film_data, _film_panel),
+DRAW: the paths cell (OT / RT / PARC), the film cell (_film_data, _film_panel),
 and the two data cells (_active_now for the NREM OFF strata, _active_rem for the REM
 crowding bins). The source cells end by rendering demo figures; those lines are gone.
 
@@ -24,8 +24,11 @@ import sys as _sys; _sys.path.insert(0, f"{MAN}/Disconnection/code"); import con
 # ~1.2% -- the rendered timecourses are unaffected (causal half-Gaussian kernel,
 # so bins before 195 ms are provably identical), but the ROW each trial lands in
 # is not. Resolve through config (2026-10-28).
-OT=str(_cfg.R_STATS / "off_lmm" / "inputs" / "off_truncation_aligned" / "per_trial.csv")
-PER=f"{REV}/all_animals_off_periods.parquet"; RT=f"{REV}/all_animals_responder_tc.parquet"; PARC=f"{REV}/dorsal_parcellation.npz"
+# off_qf, not off_lmm (2026-12-02). The stratum rule needs `ongoing_at_stim`, which only
+# the quantile_fixed build carries; it is also the file fig5_mechanism.py panel B reads,
+# and the point of the change is that both end up on ONE rule. Same trials, same keys.
+OT=str(_cfg.R_STATS / "off_qf" / "off_lmm" / "inputs" / "off_truncation_aligned" / "per_trial.csv")
+RT=f"{REV}/all_animals_responder_tc.parquet"; PARC=f"{REV}/dorsal_parcellation.npz"
 SC={"noOFF":"#1a1a1a","atOnset":"#7048e8","eG":"#C7382D","lG":"#E0855A"}
 SL={"noOFF":"no OFF","atOnset":"global OFF at onset","eG":"early global","lG":"late global"}
 MODC={"flash":"#C7382D","click":"#2E8B8B","puff":"#B8860B"}; SEED={"flash":"VISp","click":"SSp","puff":"SSp"}
@@ -91,26 +94,46 @@ def _film_data(metric="hz"):
     # pushed cvg above 1.0 (max 1.67) while it was still gated against 0.6 as if it
     # were a fraction. Regions over regions, one vote per region. Same fix as
     # fig5_mechanism.py (62f6837); this rule is meant to match it.
-    _koff = (N[N.has_truncating_off.astype(bool)]
-             .groupby(["sess", "stimulus", "trial_time"]).region.nunique()
-             .rename("koff").reset_index())
-    g = (N.groupby(["sess", "stimulus", "trial_time"])
-           .agg(ns=("region", "nunique"),
-                onmed=("first_off_onset_ms", "median")).reset_index())
-    g = g.merge(_koff, on=["sess", "stimulus", "trial_time"],
-                how="left").fillna({"koff": 0})
-    g = g[g.ns >= 3].copy(); g["cvg"] = g.koff/g.ns; g["tt"] = g.trial_time.round(2)
-    P = pd.read_parquet(PER); P = P[P.stimulus == STIM_F]
-    f1 = P.groupby(["sess", "stimulus", "region", "trial_time"]).onset_ms.min().reset_index()
-    pre = (f1[f1.onset_ms < 50].groupby(["sess", "stimulus", "trial_time"])
-             .region.nunique().rename("npre").reset_index())
-    pre["tt"] = pre.trial_time.round(2)
-    g = g.merge(pre[["sess", "stimulus", "tt", "npre"]], on=["sess", "stimulus", "tt"],
-                how="left").fillna({"npre": 0})
-    g["pre_cov"] = g.npre/g.ns
+    # npre, 2026-12-02. It used to come from all_animals_off_periods.parquet -- the
+    # REGION detector, a pre-2026-09-02 vintage that still carries Rambo -- while koff
+    # came from the PROBE detector, so one stratum rule was assembled from two unrelated
+    # OFF definitions. `ongoing_at_stim` answers the same question from the same file as
+    # koff, and sharpens it: the old npre counted regions whose first OFF began before
+    # 50 ms, the new one counts regions with an OFF already UNDERWAY at the stimulus.
+    # noOFF tightens with it -- a trial with no truncating OFF but an OFF ongoing at the
+    # stimulus is not a no-OFF trial -- and onmed now takes each region's own first
+    # onset before the median, so the probe x region row weighting is gone from it too.
+    # off_lmm and off_qf key identically here -- same 6,735 NREM trials at ns>=3 over
+    # flash+click+puff, both post-stimulus-time-fix -- so nothing moves at the merge.
+    # MEASURED 2026-12-02, the whole change together: 1,765 of those trials (26.2%)
+    # change stratum.
+    #     noOFF     3,174 -> 1,996  (-37.1%)
+    #     atOnset     246 ->   845  (+243%)
+    #     w50_130     599 ->   584
+    #     w130_200    632 ->   531
+    #     o (undrawn) 2,084 -> 2,779
+    # Almost all of it is the noOFF boundary: 789 trials leave noOFF for the undrawn
+    # bucket because one region's OFF was ongoing at the stimulus though none truncated
+    # the response, and 433 leave for atOnset. The no-OFF row is the reference every
+    # other row is read against, so it loses a third of its trials; nothing enters it
+    # that was not there before, bar 44 returning from atOnset.
+    N["has"] = N.has_truncating_off_5_200.astype(bool)
+    N["ong"] = N.ongoing_at_stim.astype(bool)
+    _K = ["sess", "stimulus", "trial_time"]
+    g = pd.concat([
+        N.groupby(_K).region.nunique().rename("ns"),
+        N[N.has].groupby(_K).region.nunique().rename("koff"),
+        N[N.ong].groupby(_K).region.nunique().rename("npre"),
+        N.groupby(_K + ["region"]).first_off_onset_ms_5_200.min()
+          .groupby(_K).median().rename("onmed"),
+    ], axis=1).reset_index()
+    g[["koff", "npre"]] = g[["koff", "npre"]].fillna(0)
+    g = g[g.ns >= 3].copy()
+    g["cvg"], g["pre_cov"] = g.koff/g.ns, g.npre/g.ns
+    g["tt"] = g.trial_time.round(2)
     def _s(pc, npre, cv, koff, on):
         if pc >= 0.6 and npre >= 3: return "atOnset"
-        if cv == 0:                 return "noOFF"
+        if cv == 0 and npre == 0:   return "noOFF"
         if cv >= 0.6 and koff >= 3:
             for a, b in OWIN:
                 if a <= on < b: return f"w{a}_{b}"

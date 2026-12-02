@@ -35,8 +35,6 @@ smoothing kernel is causal and bins before 195 ms are provably identical.
 Inputs:
   <revision>/active_timecourse.parquet             code/preprocessing/build_active_timecourse.py
   <revision>/active_timecourse_click-puff.parquet  code/preprocessing/build_active_timecourse.py
-  <revision>/all_animals_off_periods.parquet       NO PRODUCER -- the only one that
-                                                   blocks this figure; it builds `g`
   <revision>/dorsal_parcellation.npz               NO PRODUCER (pure anatomy; ships as-is)
   <revision>/all_animals_responder_tc.parquet      VESTIGIAL, see below
   <revision>/all_animals_wake_resp_tc.parquet      VESTIGIAL, see below
@@ -49,9 +47,11 @@ replaced. Verified 2026-11-02 by rendering the figure from the recovered produce
 instead (DISCO_S22_TC=new): the two PNGs are byte-identical, same md5.
 
 The consequence is worth stating plainly, because the provenance audit got it wrong:
-this figure is NOT blocked by the two 30 MB orphan timecourses. It is blocked by one
-500 KB file, all_animals_off_periods.parquet, which supplies the OFF strata.
-  data/r_stats/off_lmm/inputs/off_truncation_aligned/per_trial.csv
+this figure is NOT blocked by the two 30 MB orphan timecourses. Nor, since 2026-12-02, by
+all_animals_off_periods.parquet: the strata used to take `npre` from that producerless
+500 KB file and everything else from the per-trial table, and now take both from the
+per-trial table. Every input this figure reads has a producer.
+  data/r_stats/off_qf/off_lmm/inputs/off_truncation_aligned/per_trial.csv
                                                    (code/preprocessing/build_off_strata.py)
 
 Outputs:
@@ -67,7 +67,10 @@ FIG_DIR.mkdir(parents=True, exist_ok=True)
 _c = _cfg                      # the notebook cells refer to the module as _c
 
 MAN = str(_P(__file__).resolve().parents[3])
-OT  = str(R_STATS / "off_lmm" / "inputs" / "off_truncation_aligned" / "per_trial.csv")
+# off_qf, not off_lmm (2026-12-02). The stratum rule needs `ongoing_at_stim`, which only
+# the quantile_fixed build carries; it is also the file fig5_mechanism.py panel B reads,
+# and the point of the change is that both end up on ONE rule. Same trials, same keys.
+OT  = str(R_STATS / "off_qf" / "off_lmm" / "inputs" / "off_truncation_aligned" / "per_trial.csv")
 
 # This figure is unavoidably MIXED across the artifact axis, and saying so is better
 # than hiding it. The active-now timecourses exist ONLY under artifact_masked/ -- they
@@ -122,7 +125,6 @@ def _tc(state):
     raise SystemExit(f"DISCO_S22_TC=new but {name} is in neither tree -- run "
                      f"code/preprocessing/build_responder_timecourse.py first")
 
-PER  = _art("all_animals_off_periods.parquet")
 RT   = _tc("N")
 PARC = _art("dorsal_parcellation.npz")
 
@@ -162,18 +164,20 @@ ROWS_F    = [("atOnset", "OFF at onset"), ("w50_130", "early OFF"),
 # ── the OFF-onset BIN RULE of each stratum, drawn as a grey rule under its brains ────────
 # Transcribed from _film_data's classifier below, so the figure states the window a trial
 # had to fall in to join a row instead of leaving the reader to infer it from the label:
-#     atOnset   pre_cov >= .6 and npre >= 3, where npre counts regions whose first OFF
-#               starts BEFORE 50 ms -- in time, "onset < 50 ms", OPEN on the left, because
-#               an OFF already underway at the stimulus qualifies and its onset is negative.
-#               None marks that open end; it is drawn with a chevron and no number.
+#     atOnset   pre_cov >= .6 and npre >= 3, where npre counts regions with an OFF
+#               already UNDERWAY at the stimulus (ongoing_at_stim). Its window therefore
+#               ends at 0 ms and lies entirely before the first frame at 40 ms, so there
+#               is no bar to draw: it was dropped from ONSET_RULE on 2026-12-02, when
+#               npre moved onto the same detector as koff. Until then npre counted
+#               regions whose first OFF began before 50 ms and the bar ran to 50.
 #     w50_130   50 <= onmed < 130    } tested only after atOnset has had its chance, so the
 #     w130_200  130 <= onmed < 200   } three windows tile without overlapping at 50.
-# noOFF and wake have no onset window and get no bar.
+# atOnset, noOFF and wake have no drawable onset window and get no bar.
 #   TS_F stops at 160 ms, so the late-OFF rule runs past the last frame. The bar extends at
 # most HALF A FRAME STEP beyond the outermost frame centres -- further would point at a
 # frame position that does not exist -- and an end stopped that way is marked with a
 # chevron, so a bar that ends at the film edge is never read as the RULE ending there.
-ONSET_RULE = {"atOnset": (None, 50.0), "w50_130": (50.0, 130.0), "w130_200": (130.0, 200.0)}
+ONSET_RULE = {"w50_130": (50.0, 130.0), "w130_200": (130.0, 200.0)}
 RULE_COL   = "#9a9a9a"
 RULE_FS    = 6.2
 
@@ -203,26 +207,46 @@ def _film_data(metric="hz"):
     # pushed cvg above 1.0 (max 1.67) while it was still gated against 0.6 as if it
     # were a fraction. Regions over regions, one vote per region. Same fix as
     # fig5_mechanism.py (62f6837); this rule is meant to match it.
-    _koff = (N[N.has_truncating_off.astype(bool)]
-             .groupby(["sess", "stimulus", "trial_time"]).region.nunique()
-             .rename("koff").reset_index())
-    g = (N.groupby(["sess", "stimulus", "trial_time"])
-           .agg(ns=("region", "nunique"),
-                onmed=("first_off_onset_ms", "median")).reset_index())
-    g = g.merge(_koff, on=["sess", "stimulus", "trial_time"],
-                how="left").fillna({"koff": 0})
-    g = g[g.ns >= 3].copy(); g["cvg"] = g.koff/g.ns; g["tt"] = g.trial_time.round(2)
-    P = pd.read_parquet(PER); P = P[P.stimulus == STIM_F]
-    f1 = P.groupby(["sess", "stimulus", "region", "trial_time"]).onset_ms.min().reset_index()
-    pre = (f1[f1.onset_ms < 50].groupby(["sess", "stimulus", "trial_time"])
-             .region.nunique().rename("npre").reset_index())
-    pre["tt"] = pre.trial_time.round(2)
-    g = g.merge(pre[["sess", "stimulus", "tt", "npre"]], on=["sess", "stimulus", "tt"],
-                how="left").fillna({"npre": 0})
-    g["pre_cov"] = g.npre/g.ns
+    # npre, 2026-12-02. It used to come from all_animals_off_periods.parquet -- the
+    # REGION detector, a pre-2026-09-02 vintage that still carries Rambo -- while koff
+    # came from the PROBE detector, so one stratum rule was assembled from two unrelated
+    # OFF definitions. `ongoing_at_stim` answers the same question from the same file as
+    # koff, and sharpens it: the old npre counted regions whose first OFF began before
+    # 50 ms, the new one counts regions with an OFF already UNDERWAY at the stimulus.
+    # noOFF tightens with it -- a trial with no truncating OFF but an OFF ongoing at the
+    # stimulus is not a no-OFF trial -- and onmed now takes each region's own first
+    # onset before the median, so the probe x region row weighting is gone from it too.
+    # off_lmm and off_qf key identically here -- same 6,735 NREM trials at ns>=3 over
+    # flash+click+puff, both post-stimulus-time-fix -- so nothing moves at the merge.
+    # MEASURED 2026-12-02, the whole change together: 1,765 of those trials (26.2%)
+    # change stratum.
+    #     noOFF     3,174 -> 1,996  (-37.1%)
+    #     atOnset     246 ->   845  (+243%)
+    #     w50_130     599 ->   584
+    #     w130_200    632 ->   531
+    #     o (undrawn) 2,084 -> 2,779
+    # Almost all of it is the noOFF boundary: 789 trials leave noOFF for the undrawn
+    # bucket because one region's OFF was ongoing at the stimulus though none truncated
+    # the response, and 433 leave for atOnset. The no-OFF row is the reference every
+    # other row is read against, so it loses a third of its trials; nothing enters it
+    # that was not there before, bar 44 returning from atOnset.
+    N["has"] = N.has_truncating_off_5_200.astype(bool)
+    N["ong"] = N.ongoing_at_stim.astype(bool)
+    _K = ["sess", "stimulus", "trial_time"]
+    g = pd.concat([
+        N.groupby(_K).region.nunique().rename("ns"),
+        N[N.has].groupby(_K).region.nunique().rename("koff"),
+        N[N.ong].groupby(_K).region.nunique().rename("npre"),
+        N.groupby(_K + ["region"]).first_off_onset_ms_5_200.min()
+          .groupby(_K).median().rename("onmed"),
+    ], axis=1).reset_index()
+    g[["koff", "npre"]] = g[["koff", "npre"]].fillna(0)
+    g = g[g.ns >= 3].copy()
+    g["cvg"], g["pre_cov"] = g.koff/g.ns, g.npre/g.ns
+    g["tt"] = g.trial_time.round(2)
     def _s(pc, npre, cv, koff, on):
         if pc >= 0.6 and npre >= 3: return "atOnset"
-        if cv == 0:                 return "noOFF"
+        if cv == 0 and npre == 0:   return "noOFF"
         if cv >= 0.6 and koff >= 3:
             for a, b in OWIN:
                 if a <= on < b: return f"w{a}_{b}"
