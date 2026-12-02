@@ -313,9 +313,20 @@ _SRC_PERCOLATION = r'''# ── responder cascade, Fig-12 style: rows = cortical
 ot = pd.read_csv(OT)
 Nt = ot[ot.state=="N"].copy()
 Nt["sess"] = Nt.subject_expt_probe.str.rsplit("_", n=1).str[0]
+# koff counts REGIONS with an OFF, not probe x region rows. Detection runs on a
+# probe's POOLED population, so every region on that probe carries the same flag;
+# summing rows weighted a trial by how broadly its probes happened to sample and
+# pushed cvg above 1.0 (max 1.67) while it was still gated against 0.6 as if it
+# were a fraction. Regions over regions, one vote per region. Same fix as
+# fig5_mechanism.py (62f6837); this rule is meant to match it.
+_koff = (Nt[Nt.has_truncating_off.astype(bool)]
+         .groupby(["sess","stimulus","trial_time"]).region.nunique()
+         .rename("koff").reset_index())
 g = (Nt.groupby(["sess","stimulus","trial_time"])
-       .agg(ns=("region","nunique"), koff=("has_truncating_off","sum"),
+       .agg(ns=("region","nunique"),
             onmed=("first_off_onset_ms","median")).reset_index())
+g = g.merge(_koff, on=["sess","stimulus","trial_time"],
+            how="left").fillna({"koff": 0})
 g = g[g.ns>=3].copy(); g["cvg"] = g.koff/g.ns; g["tt"] = g.trial_time.round(2)
 PERd = pd.read_parquet(PER)
 f1 = PERd.groupby(["sess","stimulus","region","trial_time"]).onset_ms.min().reset_index()
