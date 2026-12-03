@@ -81,3 +81,7 @@ logs/
 # Timestamped working-copy backups taken before an edit (file.py.bak-YYYYMMDD_HHMMSS).
 # The plain *.bak rule above does not match the suffixed form.
 *.bak-*
+
+# Pre-execution notebook snapshots. None of the rules above matches this suffix, and the
+# one in the tree is 46 MB — large enough that a careless `git add -A` would commit it.
+*.pre_exec_bak
