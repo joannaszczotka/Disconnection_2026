@@ -114,7 +114,7 @@ OFF_CSV <- file.path(.dp$R_STATS, "off_lmm", "inputs",
                      "off_truncation_aligned", "per_trial.csv")
 for (p in c(COS_CSV, OFF_CSV)) if (!file.exists(p)) stop("missing input: ", p)
 cat(sprintf("artifact=%s cohort=%s\n  r_stats=%s\n",
-            Sys.getenv("DISCO_ARTIFACT", "raw"), .dc$COHORT, .dp$R_STATS))
+            .dp$ARTIFACT, .dc$COHORT, .dp$R_STATS))
 
 STIMS  <- c("flash", "click", "puff")
 CORTEX <- c("VISp", "VISpm", "VISa", "VISam", "SSp", "SSs",
@@ -270,7 +270,7 @@ res[.swap, c("ci_low_oriented", "ci_high_oriented")] <-
 res$in_family <- res$block == "interaction" & res$spec == "primary"
 res$p_bh <- NA_real_
 res$p_bh[res$in_family] <- p.adjust(res$p[res$in_family], method = "BH")
-res$artifact <- Sys.getenv("DISCO_ARTIFACT", "raw")
+res$artifact <- .dp$ARTIFACT
 res$cohort   <- .dc$COHORT
 res$variant  <- Sys.getenv("DISCO_VARIANT", "main")
 

@@ -3,7 +3,7 @@
 #
 # Two independent env vars:
 #   DISCO_VARIANT   main / arousal / day1 / day2 / off0600   (default "main")
-#   DISCO_ARTIFACT  raw / masked                             (default "raw")
+#   DISCO_ARTIFACT  raw / masked                             (default "masked")
 #
 # disco_paths(repo_root) returns a list of resolved dirs. Each R script already computes
 # its own REPO_ROOT, so it just does:
@@ -99,7 +99,7 @@ disco_cohort <- function(repo_root) {
 
 disco_paths <- function(repo_root) {
   variant  <- Sys.getenv("DISCO_VARIANT",  "main")
-  artifact <- Sys.getenv("DISCO_ARTIFACT", "raw")
+  artifact <- Sys.getenv("DISCO_ARTIFACT", "masked")   # see config.py for why
   stopifnot(variant  %in% c("main", "arousal", "day1", "day2", "off0600"))
   stopifnot(artifact %in% c("raw", "masked"))
 

@@ -42,7 +42,13 @@ if VARIANT not in _VALID:
 #                                   flash is LED-driven and is left alone
 # Orthogonal to DISCO_VARIANT on purpose: folding it in would need arousal_masked,
 # day1_masked ... Outputs get a subfolder so raw and driven cannot overwrite each other.
-ARTIFACT = os.environ.get("DISCO_ARTIFACT", "raw")
+# DEFAULT IS `masked` (2026-12-03). Every figure and table in the paper is the masked
+# build, and the raw arm is incomplete -- the raw r_stats tree is missing the inputs for
+# tables S4, S5, S6, S10 and fig. S19, so a bare run used to land in a build that cannot
+# produce five of the paper's outputs. `raw` remains selectable for comparison.
+# Unaffected: prep_PSTHs.py and mask_offset_artifact.py, which build the raw tree and do
+# not read this setting at all, so the bootstrap order is unchanged.
+ARTIFACT = os.environ.get("DISCO_ARTIFACT", "masked")
 _VALID_ARTIFACT = {"raw", "masked"}
 if ARTIFACT not in _VALID_ARTIFACT:
     raise ValueError(f"DISCO_ARTIFACT={ARTIFACT!r} invalid; expected one of {sorted(_VALID_ARTIFACT)}")

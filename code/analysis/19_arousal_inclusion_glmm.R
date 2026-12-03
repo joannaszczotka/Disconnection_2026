@@ -49,7 +49,7 @@ suppressPackageStartupMessages({
 })
 
 # ---- paths: honour DISCO_ARTIFACT the same way the other scripts do ---------
-artifact <- Sys.getenv("DISCO_ARTIFACT", "raw")
+artifact <- Sys.getenv("DISCO_ARTIFACT", "masked")
 args <- commandArgs(trailingOnly = FALSE)
 script <- sub("^--file=", "", args[grep("^--file=", args)])
 # braces, not a bare newline before `else`: at top level R parses the if-expression as

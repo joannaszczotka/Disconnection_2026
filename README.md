@@ -54,7 +54,7 @@ including the R scripts in section 2, which read both variables and write the `r
 that the tables consume.
 
 ```bash
-export DISCO_ARTIFACT=masked   # default `raw`
+export DISCO_ARTIFACT=masked   # also the default since 2026-12-03; set it anyway, to be explicit
 export DISCO_COHORT=standard   # default `extended`
 ```
 
@@ -62,12 +62,14 @@ export DISCO_COHORT=standard   # default `extended`
 from the solenoid-driven stimuli — click, puff and fast-ISI click. Flash is LED-driven and is
 untouched either way. `raw` is the unmasked build, kept for comparison.
 
-**What happens if you forget.** Most of the pipeline stops: under the `raw` default, 11 of the
-15 table renderers and about a third of the figure scripts exit 1, because the `r_stats` CSVs
-they want exist only in the masked tree. Four table renderers do run, and those write real
-numbers that are not the published ones — table S7's click **onset** REM − NREM contrast is
-significant under `raw` and not under `masked`. (The *peak* contrast in the same table is
-significant under both; the onset row is the one that moves.)
+**What `raw` gets you, if you set it deliberately.** Most of the pipeline stops: 11 of the 15
+table renderers and about a third of the figure scripts exit 1, because the `r_stats` CSVs they
+want exist only in the masked tree — and the raw tree is missing the inputs for tables S4, S5,
+S6, S10 and fig. S19 outright. Four table renderers do run, and those write real numbers that
+are not the published ones: table S7's click **onset** REM − NREM contrast is significant under
+`raw` and not under `masked`. (The *peak* contrast in the same table is significant under both;
+the onset row is the one that moves.) `raw` was the default until 2026-12-03, which is why it
+is called out here.
 
 **Where output lands**, which is how you tell the two apart: `masked` writes to
 `figures/artifact_masked/`, `tables/artifact_masked/` and reads `data/r_stats/artifact_masked/`;
