@@ -3,10 +3,10 @@
 This repository contains the analysis code, figures, and tables accompanying:
 
 > **Neuronal mechanisms of sensory disconnection in sleep**
-> Joanna Szczotka, Graham Findlay, Tess Durham, William Marshall, Chiara Cirelli, Giulio Tononi
+> Joanna Szczotka, Graham Findlay, Tess Durham, William Marshall, Kort Driessen, Chiara Cirelli, Giulio Tononi
 > *(in preparation / under review)*
 
-The study characterizes how sensory responsiveness changes across NREM and REM sleep using high-density Neuropixels recordings from > 31,000 neurons across > 50 brain regions in mice, exposed to flash, click, and air-puff stimuli during natural sleep–wake cycles.
+The study characterizes how sensory responsiveness changes across NREM and REM sleep using high-density Neuropixels recordings spanning more than 35,000 neurons and more than 70 brain regions across 218 probe insertions in mice, exposed to flash, click, and air-puff stimuli during natural sleep–wake cycles.
 
 ## Repository layout
 
@@ -14,14 +14,19 @@ The study characterizes how sensory responsiveness changes across NREM and REM s
 Disconnection/
 ├── code/
 │   ├── preprocessing/   Build/export scripts: parquet caches + R-ready CSVs
-│   ├── analysis/        R (and one Python) mixed-model scripts → stats CSVs
+│   ├── analysis/        20 R scripts: mixed models → contrast / emmeans CSVs
 │   ├── figures/         Scripts that render each main and supplementary figure
-│   └── tables/          DOCX renderers for the supplementary tables
+│   ├── tables/          DOCX renderers for the supplementary tables
+│   ├── controls/        Reviewer-response controls (CCG thresholds, OFF-detector
+│   │                    comparison, cosine shuffle baseline, artifact invariance)
+│   └── qc/              Provenance and output audits; figure_map.csv, release_policy.csv
 ├── data/                Local-only — see "Data" below. NOT in the GitHub repo.
 │   ├── processed/       Parquet caches (PSTHs, responders, baselines, LFPs, ...)
 │   └── r_stats/         CSVs of mixed-model contrasts and emmeans
 ├── figures/             Rendered PNG + PDF outputs — regenerated locally, NOT in the GitHub repo
-└── tables/              Rendered CSV + DOCX outputs — regenerated locally, NOT in the GitHub repo
+├── tables/              Rendered CSV + DOCX outputs — regenerated locally, NOT in the GitHub repo
+└── notebooks/           Exploratory notebooks, NOT in the GitHub repo, except two tracked
+                         helper modules that figure scripts import
 ```
 
 ## Data
@@ -30,13 +35,43 @@ Raw and processed data are hosted on **G-Node Infrastructure (GIN)**:
 
 - https://gin.g-node.org/joannaszczotka/disconnection-data
 
-After cloning, place the contents of the data archive into `Disconnection/data/` so that `data/processed/` and `data/r_stats/` sit alongside `code/` and `figures/`. Scripts locate data relative to the repository root (`Path(__file__).resolve().parents[2]` in Python, `here::here()` in R), so no path editing is needed.
+After cloning, place the contents of the data archive into `Disconnection/data/` so that `data/processed/` and `data/r_stats/` sit alongside `code/` and `figures/`. Scripts locate data relative to the repository root (`Path(__file__).resolve().parents[2]` in Python, the script's own directory in R), so in general no path editing is needed. Two exceptions:
+
+- **Keep the directory named `Disconnection`.** `fig5_mechanism.py` and `figS25_rem_headroom.py` find the repository root by name and stop with a `RuntimeError` otherwise — which is what a GitHub "Download ZIP" (`Disconnection-main`) or a `git clone <url> <other-name>` produces. Either rename the directory or set `export DISCO_REPO=/path/to/Disconnection`.
+- A handful of figure scripts under `code/figures/_fig5/` still carry absolute paths from the authoring machine. They are listed in `code/qc/audit_data_provenance.py`'s report and are being removed; `fig5_mechanism.py` is the one that matters, and `DISCO_REPO` covers it.
 
 To rebuild processed caches from raw recordings (slow, requires lab data access), override the raw-data root with:
 
 ```bash
 export DISCOFLOW_DATA_ROOT=/path/to/raw/data
 ```
+
+## Reproducing the published build
+
+**Every figure and table in the paper was produced with the two settings below. Neither is
+the default.** A script run without them succeeds and writes plausible numbers under the same
+filenames, so an unset variable is silent — set them once per shell, before anything in the
+sections that follow.
+
+```bash
+export DISCO_ARTIFACT=masked   # default `raw`
+export DISCO_COHORT=standard   # default `extended`
+```
+
+`DISCO_ARTIFACT=masked` removes the solenoid turn-off transient (a ~200 ms electrical step)
+from the solenoid-driven stimuli — click, puff and fast-ISI click. Flash is LED-driven and is
+untouched either way. `raw` is the unmasked build, kept for comparison; it writes to its own
+output subfolder so the two cannot overwrite each other, but the numbers differ. In table S7,
+for example, the click REM − NREM latency contrast is significant under `raw` and not under
+`masked`.
+
+`DISCO_COHORT=standard` is the 28 animals that ran the standard stimulus design. The two
+documented exceptions are noted against `figS3` and `figS29` below.
+
+Every figure and table script prints its resolved configuration as its first line of output.
+Read that line before trusting the output. Note that not every staged product has a masked
+twin; where one is missing the loader falls back to the raw file **and says so** in a
+`results are MIXED` warning. That warning is expected for a few supplementary figures.
 
 ## Pipeline
 
@@ -90,9 +125,11 @@ Rscript code/analysis/16_snr_rem_direction_lmm.R   # Fig S29             — SNr
 Rscript code/analysis/17_brainstem_ei_lmm.R        # Fig S26 / Table S12 — brainstem E/I firing by state
 Rscript code/analysis/18_adaptation_lmm.R          # Fig S2  / Table S1  — adaptation across a session
 Rscript code/analysis/19_arousal_inclusion_glmm.R  # Fig S9              — arousal as covariate, not exclusion
+Rscript code/analysis/20_day_state_interaction.R   #                     — day x state interaction (reviewer response)
 ```
 
-Figure and table numbers above follow `code/qc/figure_map.csv` and the table filenames.
+Figure numbers above follow `code/qc/figure_map.csv`; table numbers follow the table
+filenames, as `figure_map.csv` covers figures only.
 Some of these scripts' own header comments still quote pre-revision numbers; the mapping
 here is the current one.
 
@@ -104,6 +141,9 @@ mapping is `code/qc/figure_map.csv`, which also records confidence per figure an
 panels that are Blender renders with no script (fig 1 A-G, S5 A-C, S10a, S17a).
 
 ```bash
+# Requires the settings from "Reproducing the published build" above:
+#   export DISCO_ARTIFACT=masked DISCO_COHORT=standard
+
 # Main figures
 python code/figures/fig1_arousalf_glmm.py              # Fig 1H  — arousal rate by state x modality (GLMM)
 python code/figures/fig2_brainwide_responders_glmm.py  # Fig 2   — brain-wide responders
@@ -133,8 +173,8 @@ python code/figures/figS20a_cosine_split_by_cortices.py  # S20a — cosine by re
 python code/figures/figS20b_v2_cos_by_OFF_stratum.py   # S20b — cosine trajectory by OFF stratum
 python code/figures/figS21_OFFonset_popclass.py        # S21  — OFF-onset class composition
 python code/figures/figS22_cosine_controls.py          # S22  — cosine similarity controls
-python code/figures/figS23_cortical_spread_off_strata.py  # S23 — cortical spread by OFF stratum
-python code/figures/figS24_cortex_arousal.py           # S24  — A cortical PSTHs by trial outcome + B-E arousal predictors (joined)
+python code/figures/figS23_modality_mechanism.py       # S23  — mechanism evidence for flash and click (the published S23)
+python code/figures/figS24_cortex_arousal.py           # S24  — A cortical PSTHs by trial outcome + B-E arousal predictors
 python code/figures/figS25_rem_headroom.py             # S25  — REM firing-rate headroom and discriminability (A-E)
 python code/figures/figS26_brainstem_ei_states.py      # S26  — CCG-typed brainstem neurons across states
 python code/figures/figS27_phasic_tonic.py             # S27  — tonic vs phasic REM
@@ -172,9 +212,14 @@ every panel. `code/qc/audit_data_provenance.py` reports the current state per pr
 
 ### 4. Supplementary tables (`code/tables/`)
 
-DOCX + CSV renderers; each reads its `r_stats` CSV and writes to `tables/`.
+DOCX + CSV renderers, writing to `tables/`. Most read their `r_stats` CSV; `s2` and `s11`
+read a CSV that their own R script writes into `tables/` instead, as does
+`fig1_arousalf_glmm.py`, so run those R steps before them.
 
 ```bash
+# Requires the settings from "Reproducing the published build" above:
+#   export DISCO_ARTIFACT=masked DISCO_COHORT=standard
+
 python code/tables/s1_table_adaptation.py        # S1  — adaptation of the evoked response across a session
 python code/tables/s2_table_glmm_arousal.py      # S2  — stimulus-evoked arousal (binomial GLMM)
 python code/tables/s3_table_glmm_responders.py   # S3  — region-level responder GLMM
@@ -211,9 +256,11 @@ Rscript r-requirements.R                    # lme4, lmerTest, emmeans, dplyr, ti
 The pins matter most on the R side: `lme4` and `emmeans` are version-sensitive, and a
 different optimiser default or degrees-of-freedom method can move the reported contrasts.
 
-`cmcrameri` is optional — `figS17b_latencytables.py` uses its `lipari` colormap when
-present and falls back to a built-in map when not, so the figure renders either way with
-a different palette.
+`cmcrameri` is **deliberately not installed** and is not in `requirements.txt`.
+`figS17b_latencytables.py` prefers its `lipari` colormap when it is importable and otherwise
+uses the built-in `sunset` map. The submitted figure is the `sunset` version, so installing
+`cmcrameri` changes that figure's colours away from the published one. Leave it uninstalled
+to reproduce the paper.
 
 These are sufficient to regenerate every figure and table from the staged data in
 `data/`. Nothing under `code/figures/`, `code/tables/` or `code/analysis/` requires
@@ -247,4 +294,3 @@ software and the paper; the article reference will be completed on publication.
 
 Joanna Szczotka — szczotka@wisc.edu
 Center for Sleep and Consciousness, University of Wisconsin–Madison
-</content>

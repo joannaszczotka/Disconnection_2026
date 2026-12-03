@@ -21,6 +21,10 @@ authors:
     affiliation: "Center for Sleep and Consciousness, University of Wisconsin-Madison"
   - family-names: Marshall
     given-names: William
+    affiliation: "Department of Mathematics and Statistics, Brock University"
+  - family-names: Driessen
+    given-names: Kort
+    affiliation: "Center for Sleep and Consciousness, University of Wisconsin-Madison"
   - family-names: Cirelli
     given-names: Chiara
     affiliation: "Center for Sleep and Consciousness, University of Wisconsin-Madison"
@@ -48,6 +52,8 @@ preferred-citation:
       given-names: Tess
     - family-names: Marshall
       given-names: William
+    - family-names: Driessen
+      given-names: Kort
     - family-names: Cirelli
       given-names: Chiara
     - family-names: Tononi
