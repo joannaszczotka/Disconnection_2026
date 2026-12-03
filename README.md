@@ -37,8 +37,8 @@ Raw and processed data are hosted on **G-Node Infrastructure (GIN)**:
 
 After cloning, place the contents of the data archive into `Disconnection/data/` so that `data/processed/` and `data/r_stats/` sit alongside `code/` and `figures/`. Scripts locate data relative to the repository root (`Path(__file__).resolve().parents[2]` in Python, the script's own directory in R), so in general no path editing is needed. Two exceptions:
 
-- **Keep the directory named `Disconnection`.** `fig5_mechanism.py` and `figS25_rem_headroom.py` find the repository root by name and stop with a `RuntimeError` otherwise — which is what a GitHub "Download ZIP" (`Disconnection-main`) or a `git clone <url> <other-name>` produces. Either rename the directory or set `export DISCO_REPO=/path/to/Disconnection`.
-- A handful of figure scripts under `code/figures/_fig5/` still carry absolute paths from the authoring machine. They are listed in `code/qc/audit_data_provenance.py`'s report and are being removed; `fig5_mechanism.py` is the one that matters, and `DISCO_REPO` covers it.
+- **Keep the directory named `Disconnection`.** Three scripts find the repository root by name and stop with a `RuntimeError` otherwise: `fig5_mechanism.py`, `figS25_rem_headroom.py`, and `figS23_modality_mechanism.py`, which inherits the check from the first. A GitHub "Download ZIP" (`Disconnection-main`) or `git clone <url> <other-name>` triggers it. Either name the directory `Disconnection` or set `export DISCO_REPO=/path/to/Disconnection`.
+- **`fig5_mechanism.py` additionally needs editing on any machine but the authoring one.** It carries seven absolute `/Users/...` literals; the one at line 1261 sets `MAN` and the next line imports `nbpaths` from it, as module-level code that runs on every invocation. `DISCO_REPO` does **not** override this — point `MAN` at your own checkout. `_figS24_partB.py` and four helpers under `code/figures/_fig5/` carry the same literal.
 
 To rebuild processed caches from raw recordings (slow, requires lab data access), override the raw-data root with:
 
@@ -49,9 +49,9 @@ export DISCOFLOW_DATA_ROOT=/path/to/raw/data
 ## Reproducing the published build
 
 **Every figure and table in the paper was produced with the two settings below. Neither is
-the default.** A script run without them succeeds and writes plausible numbers under the same
-filenames, so an unset variable is silent — set them once per shell, before anything in the
-sections that follow.
+the default.** Set them once per shell, before anything in the sections that follow —
+including the R scripts in section 2, which read both variables and write the `r_stats` CSVs
+that the tables consume.
 
 ```bash
 export DISCO_ARTIFACT=masked   # default `raw`
@@ -60,18 +60,34 @@ export DISCO_COHORT=standard   # default `extended`
 
 `DISCO_ARTIFACT=masked` removes the solenoid turn-off transient (a ~200 ms electrical step)
 from the solenoid-driven stimuli — click, puff and fast-ISI click. Flash is LED-driven and is
-untouched either way. `raw` is the unmasked build, kept for comparison; it writes to its own
-output subfolder so the two cannot overwrite each other, but the numbers differ. In table S7,
-for example, the click REM − NREM latency contrast is significant under `raw` and not under
-`masked`.
+untouched either way. `raw` is the unmasked build, kept for comparison.
 
-`DISCO_COHORT=standard` is the 28 animals that ran the standard stimulus design. The two
-documented exceptions are noted against `figS3` and `figS29` below.
+**What happens if you forget.** Most of the pipeline stops: under the `raw` default, 11 of the
+15 table renderers and about a third of the figure scripts exit 1, because the `r_stats` CSVs
+they want exist only in the masked tree. Four table renderers do run, and those write real
+numbers that are not the published ones — table S7's click **onset** REM − NREM contrast is
+significant under `raw` and not under `masked`. (The *peak* contrast in the same table is
+significant under both; the onset row is the one that moves.)
 
-Every figure and table script prints its resolved configuration as its first line of output.
-Read that line before trusting the output. Note that not every staged product has a masked
-twin; where one is missing the loader falls back to the raw file **and says so** in a
-`results are MIXED` warning. That warning is expected for a few supplementary figures.
+**Where output lands**, which is how you tell the two apart: `masked` writes to
+`figures/artifact_masked/`, `tables/artifact_masked/` and reads `data/r_stats/artifact_masked/`;
+`raw` writes to the top-level `figures/`, `tables/` and `data/r_stats/`. The published build is
+the `artifact_masked` one. Neither can overwrite the other, but both can sit side by side under
+the same filename in different directories, so check which directory you are reading.
+
+Not every staged product has a masked twin. Where one is missing the loader falls back to the
+raw file and prints a `results are MIXED` warning naming the count — expected on fig. 5 and on
+several supplementary figures, and not a sign that the run went wrong.
+
+`DISCO_COHORT=standard` is the 28 animals that ran the standard stimulus design. `figS3` needs
+`extended` (31 animals), noted against it below. Both variables, and their valid values, are
+defined in `code/config.py` and `code/cohort.py`.
+
+**A third variable exists and is not in this box.** `DISCO_S22_TC` selects which responder
+timecourse feeds fig. 5 panel B and fig. S23; it defaults to `old`, which is a
+pre-2026-09-02-stimulus-fix product. `fig5_mechanism.py`'s own comment records that this
+default drew panel B on 41.6% of eligible trials. It is left as the default deliberately, to
+render the two side by side; set `DISCO_S22_TC=new` for the post-fix build.
 
 ## Pipeline
 
@@ -182,15 +198,14 @@ python code/figures/figS28_prestim_arousal_rem.py      # S28  — pre-stimulus f
 python code/figures/figS29_snr_rem_direction.py        # S29  — SNr units by REM rate direction (DISCO_COHORT=published)
 ```
 
-Two scripts in `code/figures/` are **not** in the list above and do not ship a figure:
-`figS20b_cos_by_OFF_onset.py` and `figS21_v2_OFFstratum_popclass.py` are superseded
-variants, kept because they are the producers of intermediates the shipping versions
-read. A third, `figS23_modality_mechanism.py`, draws the same mechanism evidence for
-flash and click. Resolved 2026-11-22: it is the producer of the published S23 and
-holds the `S23` row in `figure_map.csv`; `figS23_cortical_spread_off_strata.py` is
-its predecessor and holds an `S23-prev` row at confidence `superseded`. The two are
-not interchangeable — only the predecessor carries the `DISCO_S22_TC` switch. Figure 5
-has the same pair: `fig5_mechanism.py` (row `5`) and `fig5_summary.py` (row `5-prev`).
+Four scripts in `code/figures/` are **not** in the list above and do not ship a figure.
+`figS20b_cos_by_OFF_onset.py` and `figS21_v2_OFFstratum_popclass.py` are superseded variants,
+kept because they produce intermediates the shipping versions read.
+`figS23_cortical_spread_off_strata.py` is the predecessor of the published S23 and holds an
+`S23-prev` row in `figure_map.csv` at confidence `superseded`; the published S23 is
+`figS23_modality_mechanism.py`, listed above. `_figS24_partB.py` is a helper that
+`figS24_cortex_arousal.py` calls rather than a standalone producer. Figure 5 has the same
+predecessor pattern: `fig5_mechanism.py` holds row `5` and `fig5_summary.py` row `5-prev`.
 
 **NOTE — cohort.** `figS29` requires `DISCO_COHORT=published` (24 animals); `standard`
 gives 130/139 instead of the published 122/105, and `FIG_DIR` does not fork on cohort,
@@ -256,11 +271,11 @@ Rscript r-requirements.R                    # lme4, lmerTest, emmeans, dplyr, ti
 The pins matter most on the R side: `lme4` and `emmeans` are version-sensitive, and a
 different optimiser default or degrees-of-freedom method can move the reported contrasts.
 
-`cmcrameri` is **deliberately not installed** and is not in `requirements.txt`.
-`figS17b_latencytables.py` prefers its `lipari` colormap when it is importable and otherwise
-uses the built-in `sunset` map. The submitted figure is the `sunset` version, so installing
-`cmcrameri` changes that figure's colours away from the published one. Leave it uninstalled
-to reproduce the paper.
+`cmcrameri` is **deliberately not installed**; it appears in `requirements.txt` only as a
+commented-out pin, so `pip install -r` will not bring it in. `figS17b_latencytables.py` prefers
+its `lipari` colormap when it is importable and otherwise builds its own `sunset` map. The
+submitted figure is the `sunset` version, so installing `cmcrameri` changes that figure's
+colours away from the published one. Leave it uninstalled to reproduce the paper.
 
 These are sufficient to regenerate every figure and table from the staged data in
 `data/`. Nothing under `code/figures/`, `code/tables/` or `code/analysis/` requires
