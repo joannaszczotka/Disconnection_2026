@@ -176,7 +176,11 @@ def load_G():       # REM cosine TRAJECTORY by crowding tercile (+ wake referenc
     if len(m) < 150: return None, f"only {len(m)} REM trials joined"
     # An animal needs >=8 trials PER tercile for the bins to mean anything; animals thinner
     # than that were adding noise, not signal (they took the rank test from p=.005 to p=.049).
-    m = m[m.groupby("subject").subject.transform("size") >= 3 * MINCELL]
+    # GATE CHANGED 2026-11-26 (JS): 3*MINCELL (24) -> 10, matching MIN_TR_R, the per-animal
+    # minimum this figure already applies to its REM FILM rows. See fig5_mechanism.py's
+    # MIN_TR_R_COSINE block for the full reasoning. This is the ONE line in this file that
+    # is deliberately NOT verbatim against the notebook cell it was extracted from.
+    m = m[m.groupby("subject").subject.transform("size") >= 10]
     m["ter"] = m.groupby("subject").frac50.transform(
         lambda x: pd.qcut(x, 3, labels=["low","mid","high"], duplicates="drop"))
     grp = {"wake": cos[cos.state == "W"]}

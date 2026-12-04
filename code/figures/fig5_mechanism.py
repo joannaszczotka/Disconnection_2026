@@ -174,7 +174,13 @@ def _art(rel):
 # nothing in it a PSTH mask could reach, so it reads the shared root and is excluded from
 # the MIXED tally rather than counted as a silent fallback.
 PARC = os.path.join(REV, "dorsal_parcellation.npz")
-PER  = _art("all_animals_off_periods.parquet")
+
+# PER (all_animals_off_periods.parquet) was DROPPED 2026-11-28. It supplied `npre` to the
+# film's stratum rule until 2026-11-22, when npre moved to `ongoing_at_stim` in the same
+# post-fix OFF file that supplies koff (see the comment at the OWIN block). The name was
+# left behind: defined here and asserted below, but read nowhere. The file itself is an
+# orphaned 2026-08-27 build on pre-stimulus-time-correction trial times, now retired to
+# revision/outputs/_retired_2026-11-28/ with a README. Nothing here should resurrect it.
 
 
 # DISCO_S22_TC selects which responder-timecourse product feeds the film's NREM and wake
@@ -234,7 +240,7 @@ PNS  = _art("rem_ceiling/per_neuron_state.parquet")
 #   edited bin, nor the heatmaps, which span to 0.4 s.
 DPR  = os.path.join(REV, "empirical_dprime_full.parquet")
 
-for p in [PER, RT, WRT, PSTH, PNS, DPR]:
+for p in [RT, WRT, PSTH, PNS, DPR]:
     assert os.path.exists(p), f"MISSING input: {p}"
 
 print(_cfg.describe().splitlines()[0])
@@ -1300,6 +1306,24 @@ def _cos_label():
     return ("cosine to wake template" if (USE_WAKE_TEMPLATE and have("cos_wake")[0])
             else "cosine to own-state template")
 NQ, MINCELL, MINAN = 5, 8, 5
+
+# ── REM per-animal trial minimum for the COSINE panels (JS, 2026-11-26) ─────────────────
+# load_G used to drop any animal with fewer than 3*MINCELL = 24 REM trials. Changed to 10,
+# which is NOT a new number: MIN_TR_R (section 12, ~line 2122) already applies a 10-trial
+# per-animal minimum to the REM FILM rows of this same figure, with a comment noting that
+# the cosine panels' 24 "drops 3 more animals". The figure was applying two different
+# minimums to the same REM trials.
+#
+# WHY IT MATTERED. Pooled, the change is nearly invisible (terciles 304/297/299 ->
+# 334/322/325 in cortex, ordering and shape unchanged -- rendered and checked before the
+# edit). Split by stimulus, which fig. S23 does, 24 discarded 14 of 18 animals for click
+# and emptied its REM cortex panel entirely.
+#
+# WHY NOT KEEP 24. Its justification in the original source was that thinner animals
+# "took the rank test from p=.005 to p=.049" -- a threshold set by its effect on a
+# p-value. And it never touched the statistics: 12_fig5_mechanism_lmm.R excludes nobody,
+# so table S11's M3 is fitted on 26 animals while the panel beside it drew 12.
+MIN_TR_R_COSINE = 10
 # A 5-bin line needs more animals than a single point does: with 5 animals the arousal arm
 # of D wandered 0.64/0.69/0.51/0.66/0.60, which is sampling noise drawn as a dose-response.
 MINAN_LINE = 8
@@ -1404,7 +1428,7 @@ def load_G():       # REM cosine TRAJECTORY by crowding tercile (+ wake referenc
     if len(m) < 150: return None, f"only {len(m)} REM trials joined"
     # An animal needs >=8 trials PER tercile for the bins to mean anything; animals thinner
     # than that were adding noise, not signal (they took the rank test from p=.005 to p=.049).
-    m = m[m.groupby("subject").subject.transform("size") >= 3 * MINCELL]
+    m = m[m.groupby("subject").subject.transform("size") >= MIN_TR_R_COSINE]
     m["ter"] = m.groupby("subject").frac50.transform(
         lambda x: pd.qcut(x, 3, labels=["low","mid","high"], duplicates="drop"))
     grp = {"wake": cos[cos.state == "W"]}
