@@ -53,7 +53,7 @@ OUT_DOCX = TAB_DIR / "table_s11_fig5_mechanism.docx"
 if len(sys.argv) >= 2: IN_CSV = Path(sys.argv[1])
 if len(sys.argv) >= 3: OUT_DOCX = Path(sys.argv[2])
 
-OUTCOME = {"tau": "Ensemble persistence, tau (ms)",
+OUTCOME = {"tau": "Time from peak to half-peak (t½, ms)",
            "neurons active": "\u0394 neurons active (%, 0\u2013190 ms)",
            # kept only so an OLD results CSV still renders with its own label; the
            # current chain never emits it (reach_per_trial.parquet is a dead input)

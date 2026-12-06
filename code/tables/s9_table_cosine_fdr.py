@@ -47,7 +47,7 @@ OUT_PATH = TABLES_DIR / f"table_s9_cosine{OUTPUT_SUFFIX}.docx"
 KEEP_MODELS = ["m1b_peak_cos_wake_template", "m2_tau_within_state"]
 DV_LABELS = {
     "m1b_peak_cos_wake_template": "Peak cosine (wake template)",
-    "m2_tau_within_state":        "Time to half-peak, ms (within-state)",
+    "m2_tau_within_state":        "Time from peak to half-peak, ms (within-state)",
 }
 MODEL_SHORT = {
     "m1b_peak_cos_wake_template": "1b",
@@ -168,7 +168,7 @@ def build_panel_d(con_df):
 
 def build_panel_e(robust_df):
     metric_display = {
-        "tau (within-state)":   "Time to half-peak (within-state)",
+        "tau (within-state)":   "Time from peak to half-peak (within-state)",
         "peak_cos (wake tmpl)": "Peak cosine (wake template)",
     }
     # Restrict to the two headline metrics (Models 1b and 2); AUC robustness
@@ -392,8 +392,9 @@ def main():
         "(1 | probe insertion) + (1 | region) + (1 | probe insertion \u00d7 region), "
         "where the interaction absorbs the same neuron population contributing to several "
         "stimulus \u00d7 state cells. Panel A: Model 1b is peak cosine similarity to "
-        "the wake-evoked stimulus-specific template; Model 2 is time to half-peak of "
-        "within-state cosine similarity (ms). Panel B, pairwise state contrasts, "
+        "the wake-evoked stimulus-specific template; Model 2 is the time, in ms, from the "
+        "peak of within-state cosine similarity to its first fall below half that peak. "
+        "Panel B, pairwise state contrasts, "
         "BH-FDR. Panels C\u2013D test the connectedness \u00d7 persistence "
         "dissociation: Model 4 fits both metrics jointly, z-scored within metric, with "
         "a state \u00d7 metric interaction; C is the Type III ANOVA, D the interaction "
