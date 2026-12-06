@@ -109,6 +109,12 @@ FIG5_PANEL = {
 }
 
 
+def _mn(s):
+    """ASCII hyphen -> U+2212, as in s1_table_adaptation.py. A column that mixes the
+    two characters for the same sign reads as a typo."""
+    return s.replace("-", "−")
+
+
 def fmt_p(p):
     if pd.isna(p): return "—"
     if p < 1e-4:  return f"{p:.1e}".replace("e-0", "e−").replace("e-", "e−")
@@ -127,8 +133,13 @@ def build(df):
     for _, r in df.iterrows():
         out, pred = split_label(r["model"])
         binom = r["panel"] == "B"
-        eff = (f"{r['OR']:.3f} ({r['OR_low']:.3f}–{r['OR_high']:.3f})" if binom
-               else f"{r['estimate']:+.4f} ({r['ci_low']:+.4f}–{r['ci_high']:+.4f})")
+        # " to ", not an en-dash. The bounds carry an explicit sign, so a dash runs
+        # straight into the next minus -- "(-2.1867–-0.7591)" -- which reads as one
+        # mangled number and hides that both bounds are negative. s1_table_adaptation.py
+        # uses the same idiom. _mn then matches the P column, which already prints a true
+        # minus, so one row cannot show two different characters for the same sign.
+        eff = _mn(f"{r['OR']:.3f} ({r['OR_low']:.3f} to {r['OR_high']:.3f})" if binom
+                  else f"{r['estimate']:+.4f} ({r['ci_low']:+.4f} to {r['ci_high']:+.4f})")
         rows.append({
             "panel": r["panel"],
             # FIG5_PANEL first; the recorded `fig_panels` only as a fallback for a model
@@ -140,7 +151,7 @@ def build(df):
             "Outcome": OUTCOME.get(out, out),
             "Predictor": PRED.get(pred, pred),
             ("OR (95% CI)" if binom else "Slope (95% CI)"): eff,
-            "z" if binom else "t": f"{r['stat']:.2f}",
+            "z" if binom else "t": _mn(f"{r['stat']:.2f}"),
             "P": fmt_p(r["p"]),
             "P (FDR)": fmt_p(r["p_bh"]),
             "Random effects": str(r.get("random_effects", "")),
