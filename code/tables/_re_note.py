@@ -80,6 +80,7 @@ TERMS = {
     "pos_c": "position",
     "is_resp": "responder status",
     "has_off": "OFF period present",
+    "off_stratum": "OFF stratum",
     "late_fr": "pre-stimulus rate",
     "rem_class": "phasic/tonic class",
     "peak_cos": "peak cosine similarity",

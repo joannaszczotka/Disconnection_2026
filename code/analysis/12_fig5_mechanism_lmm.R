@@ -11,6 +11,9 @@
 #                      M6  aroused      ~ pre_rate_hz (R)   binomial
 #   tier interaction   M7  tau_ms ~ off_z   * tier  (N)   panels B vs C
 #                      M8  tau_ms ~ crowd_z * tier  (R)   panels G vs H
+#   OFF strata         M9  cos_win ~ stratum * stimulus (N)  panels D, E; fig S23
+#   modality split     M2b/M3b/M4b  per-stimulus simple slopes      fig S23a/b
+#   OFF strata         M10 recruitment ~ stratum * stimulus (N) panel B; fig S23
 #
 # TIER ARM, 2026-11-02 -- Fig. 5 gained brainstem counterparts to the two cosine panels
 # (B cortex / C brainstem in NREM, G cortex / H brainstem in REM). Their claim is that
@@ -257,6 +260,236 @@ tier_model("fig5_cos_crowd_tier.csv", "frac50",
            "M8 tau ~ crowding x tier",  "M8 tau ~ crowding, %s",
            "G vs H", "G", "H")
 
+
+
+
+# ---------------------------------------------------------------------------------------
+# MODALITY ARM -- fig. S23a/b reproduce fig. 5's whole layout for flashes and clicks, and
+# carried no statistics of their own. Each model below is refit as <pred> * stimulus and
+# the per-stimulus simple slopes are reported, so the figure's claim is tested in each
+# modality rather than pooled.
+#
+# M1 IS NOT SPLIT, deliberately. Its slope is ~3 ms of tau across the whole 50-200 ms span
+# of OFF onsets, so a per-modality split of it is underpowered by construction rather than
+# informative; it stays pooled, as fig. 5 reports it.
+#
+# Table S10 panel B already resolves OFF presence by stimulus for the WITHIN-STATE cosine.
+# Nothing here duplicates it: M2 and M4 are a recruitment measure S10 does not carry, M3
+# is REM crowding (S10 is NREM OFF periods only), and M9 below is the WAKE-TEMPLATE
+# cosine, which build_cosine_per_trial.py writes to the sibling _wtemplate directory that
+# 11_OFF_class_BH_slope_lmm.R does not read.
+stim_model <- function(dat, outcome, pred, tag_fmt, fig, fam = "fig5_modality") {
+  d <- dat[is.finite(dat[[outcome]]) & is.finite(dat[[pred]]), ]
+  d$stimulus <- droplevels(factor(d$stimulus))
+  if (nlevels(d$stimulus) < 2) {
+    cat(sprintf("%-34s SKIPPED (one stimulus)\n", sprintf(tag_fmt, "-"))); return(invisible())
+  }
+  fit <- fit_ladder(outcome, paste(pred, "* stimulus"), d)
+  if (is.null(fit)) { cat(sprintf("%-34s FAILED\n", sprintf(tag_fmt, "-"))); return(invisible()) }
+  et <- as.data.frame(summary(emtrends(fit$model, ~ stimulus, var = pred,
+                                       lmer.df = "satterthwaite"), infer = c(TRUE, TRUE)))
+  tcol <- grep("\\.trend$", names(et), value = TRUE)[1]
+  for (i in seq_len(nrow(et))) {
+    st <- as.character(et$stimulus[i])
+    sel <- d$stimulus == st
+    nn <- sum(sel); ns <- length(unique(as.character(d$subject[sel])))
+    tag <- sprintf(tag_fmt, st)
+    cat(sprintf("%-46s beta=%+.4f  SE=%.4f  p=%.3g   n=%s (%d subj)\n",
+                tag, et[[tcol]][i], et$SE[i], et$p.value[i],
+                format(nn, big.mark = ","), ns))
+    push(tag, pred, et[[tcol]][i], et$SE[i], et[[tcol]][i] / et$SE[i], et$p.value[i],
+         nn, ns, fit$re, fit$dropped, tab = "D", fig = fig, fam = fam)
+  }
+}
+
+# Recruitment against OFF onset per stimulus is covered by M10's late-versus-early
+# contrast, on the same strata as the rest of this panel; the pooled continuous slope is
+# panel A's M2.
+cat("\n=== MODALITY: REM, crowding (fig. S23a/b) ===\n")
+stim_model(d2t, "tau_ms",       "cz", "M3b tau ~ crowding (%s)",             "H, I")
+stim_model(rr,  "d_active_pct", "pz", "M4b neurons active ~ crowding (%s)",  "G")
+
+
+# ---------------------------------------------------------------------------------------
+# M9 -- the stratum model. The statistic fig. 5 D/E and fig. S23a/b actually display.
+#
+# SCOPE. M1 is a continuous slope of tau_ms on off_onset_ms, fit over trials carrying an
+# OFF period, with the OFF rule off_onsets() applies. M9 is the stratum design the panels
+# draw: the no-OFF reference, the globalness gate, and the bin edges, within stimulus.
+#
+# OUTCOME IS cos_win, NOT tau_ms. cos_win is the band mean of the trajectory the panels
+# draw, so it is the quantity the strata are drawn to compare. tau_ms summarises the same
+# curve by a single crossing time and is already the outcome M1 reports, continuously.
+#
+# NO OMNIBUS INTERACTION ROW. st * stimulus has six interaction coefficients and record()
+# takes one; more to the point, the question fig. S23 raises is whether the strata effect
+# HOLDS in each modality, which the per-stimulus contrasts answer directly. The
+# interaction anova is printed for the record but not pushed.
+#
+# BH FAMILY "fig5_modality", shared with the per-stimulus slopes above: every row in
+# it answers the same question, whether fig. 5's effect holds in each modality.
+# M1-M8 p_bh do not move.
+cat("\n=== NREM: cosine by OFF stratum (fig. 5 D/E; fig. S23a/b) ===\n")
+STRATA <- c("noOFF", "atOnset", "w50_130", "w130_200")
+sp <- prep(read.csv(file.path(IN, "fig5_cos_strata.csv")))
+# The staged column is `st`; the model calls it off_stratum so that the random-effects
+# column and the footnote read as the paper does rather than as the column name.
+names(sp)[names(sp) == "st"] <- "off_stratum"
+stopifnot("off_stratum" %in% names(sp))
+sp <- sp[is.finite(sp$cos_win), ]
+spN <- sp[sp$off_stratum != "wake", ]
+cat(sprintf("  staged %s NREM region-trials, %d subjects | non-global 'o': %.1f%%\n",
+            format(nrow(spN), big.mark = ","),
+            length(unique(as.character(spN$subject))),
+            100 * mean(spN$off_stratum == "o")))
+cat(sprintf("  wake reference: %s region-trials, %d subjects\n",
+            format(sum(sp$off_stratum == "wake"), big.mark = ","),
+            length(unique(as.character(sp$subject[sp$off_stratum == "wake"])))))
+sp <- spN[spN$off_stratum %in% STRATA, ]
+sp$off_stratum <- factor(sp$off_stratum, levels = STRATA)          # noOFF is the reference level
+sp$stimulus <- droplevels(factor(sp$stimulus))
+cat(sprintf("  modelled: %s region-trials, %d subjects, %d stimuli\n",
+            format(nrow(sp), big.mark = ","),
+            nlevels(droplevels(sp$subject)), nlevels(sp$stimulus)))
+
+# RANDOM SLOPE FOR THE STRATUM, not an intercept-only fit. With ~20,000 trial rows over
+# 17 animals an intercepts-only structure assumes every animal shares one stratum effect
+# and reports a correspondingly small SE; table S10's model carries a by-insertion slope
+# for has_off for exactly that reason. (1 + st | subject_expt_probe) is the closer
+# analogue but does not converge in usable time here (142 insertions against a four-level
+# factor), so the slope is carried on subject instead. It is not singular, and it roughly
+# doubles the contrast SE relative to the intercept-only fit. fit_ladder is the fallback.
+fit9 <- try(suppressWarnings(lmer(cos_win ~ off_stratum * stimulus + (off_stratum | subject), data = sp,
+            REML = TRUE, control = lmerControl(optimizer = "bobyqa",
+                                               optCtrl = list(maxfun = 1e5)))),
+            silent = TRUE)
+fit9 <- if (inherits(fit9, "try-error")) fit_ladder("cos_win", "off_stratum * stimulus", sp) else
+        list(model = fit9, re = "(off_stratum | subject)", dropped = 0)
+if (!is.null(fit9)) cat(sprintf("  RE: %s%s\n", fit9$re,
+                                if (isSingular(fit9$model)) "  [SINGULAR]" else ""))
+if (is.null(fit9)) {
+  cat("M9 FAILED\n")
+} else {
+  print(anova(fit9$model))                        # for the record, not pushed
+  # ONE row per stimulus: the two timed strata are averaged and contrasted against
+  # no-OFF, and whether they differ from each other is the gradient row below. At-onset
+  # is not scored on this outcome; see the note above.
+  em9 <- emmeans(fit9$model, ~ off_stratum | stimulus, lmer.df = "satterthwaite")
+  ct9 <- as.data.frame(summary(contrast(em9,
+             list("OFF present - noOFF" = c(-1, 0, 0.5, 0.5))), infer = c(TRUE, TRUE)))
+  for (i in seq_len(nrow(ct9))) {
+    stim <- as.character(ct9$stimulus[i])
+    sel  <- sp$stimulus == stim & sp$off_stratum %in% c("noOFF", "w50_130", "w130_200")
+    nn   <- sum(sel); ns <- length(unique(as.character(sp$subject[sel])))
+    tag  <- sprintf("M9 cos_win ~ stratum (%s: OFF vs noOFF)", stim)
+    cat(sprintf("%-56s beta=%+.4f  SE=%.4f  p=%.3g   n=%s (%d subj)\n",
+                tag, ct9$estimate[i], ct9$SE[i], ct9$p.value[i],
+                format(nn, big.mark = ","), ns))
+    push(tag, "off_stratum", ct9$estimate[i], ct9$SE[i], ct9$estimate[i] / ct9$SE[i],
+         ct9$p.value[i], nn, ns, fit9$re, fit9$dropped,
+         tab = "D", fig = "D, E", fam = "fig5_modality")
+  }
+
+  # ON cos_early, NOT cos_win. The two OFF trajectories cross inside the 0-200 ms window
+  # -- late is higher to about +70 ms from the peak and slightly lower from about +110 ms
+  # -- so the full-window mean averages a timing difference away to nothing. The gradient
+  # is read on the interval the stratum edges define, the first 80 ms after the peak.
+  fit9e <- try(suppressWarnings(lmer(cos_early ~ off_stratum * stimulus +
+               (off_stratum | subject), data = sp, REML = TRUE,
+               control = lmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 1e5)))),
+               silent = TRUE)
+  fit9e <- if (inherits(fit9e, "try-error"))
+             fit_ladder("cos_early", "off_stratum * stimulus", sp) else
+             list(model = fit9e, re = "(off_stratum | subject)", dropped = 0)
+  em9e <- emmeans(fit9e$model, ~ off_stratum | stimulus, lmer.df = "satterthwaite")
+  ctg <- as.data.frame(summary(contrast(em9e,
+                       list("w130_200 - w50_130" = c(0, 0, -1, 1))), infer = c(TRUE, TRUE)))
+  for (i in seq_len(nrow(ctg))) {
+    stim <- as.character(ctg$stimulus[i])
+    sel  <- sp$stimulus == stim & sp$off_stratum %in% c("w50_130", "w130_200")
+    nn   <- sum(sel); ns <- length(unique(as.character(sp$subject[sel])))
+    tag  <- sprintf("M9 cos_early ~ stratum (%s: w130_200 vs w50_130)", stim)
+    cat(sprintf("%-56s beta=%+.4f  SE=%.4f  p=%.3g   n=%s (%d subj)\n",
+                tag, ctg$estimate[i], ctg$SE[i], ctg$p.value[i],
+                format(nn, big.mark = ","), ns))
+    push(tag, "off_stratum", ctg$estimate[i], ctg$SE[i],
+         ctg$estimate[i] / ctg$SE[i], ctg$p.value[i], nn, ns,
+         fit9e$re, fit9e$dropped, tab = "D", fig = "D, E", fam = "fig5_modality")
+  }
+}
+
+
+
+# ---------------------------------------------------------------------------------------
+# M10 -- recruitment by OFF stratum. Fig. 5B's no-OFF arm, which M2 cannot contain.
+#
+# M2 is the continuous slope over trials carrying an OFF period. M10 is M9's stratum
+# design on the recruitment measure, which includes the no-OFF reference Fig. 5B draws,
+# so both arms of the figure rest on one design.
+#
+# Same BH family as the rest of the modality rows.
+cat("\n=== NREM: recruitment by OFF stratum (fig. 5B; fig. S23a/b) ===\n")
+ap <- prep(read.csv(file.path(IN, "fig5_active_strata.csv")))
+names(ap)[names(ap) == "st"] <- "off_stratum"
+ap <- ap[is.finite(ap$d_active_pct), ]
+apN <- ap[ap$off_stratum != "wake", ]
+cat(sprintf("  staged %s NREM trials, %d subjects | non-global 'o': %.1f%%\n",
+            format(nrow(apN), big.mark = ","),
+            length(unique(as.character(apN$subject))),
+            100 * mean(apN$off_stratum == "o")))
+ap <- apN[apN$off_stratum %in% STRATA, ]
+ap$off_stratum <- factor(ap$off_stratum, levels = STRATA)   # noOFF is the reference
+ap$stimulus <- droplevels(factor(ap$stimulus))
+cat(sprintf("  modelled: %s trials, %d subjects, %d stimuli\n",
+            format(nrow(ap), big.mark = ","),
+            nlevels(droplevels(ap$subject)), nlevels(ap$stimulus)))
+
+fit10 <- try(suppressWarnings(lmer(d_active_pct ~ off_stratum * stimulus +
+             (off_stratum | subject), data = ap, REML = TRUE,
+             control = lmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 1e5)))),
+             silent = TRUE)
+fit10 <- if (inherits(fit10, "try-error"))
+           fit_ladder("d_active_pct", "off_stratum * stimulus", ap) else
+           list(model = fit10, re = "(off_stratum | subject)", dropped = 0)
+if (is.null(fit10)) {
+  cat("M10 FAILED\n")
+} else {
+  cat(sprintf("  RE: %s%s\n", fit10$re,
+              if (isSingular(fit10$model)) "  [SINGULAR]" else ""))
+  # One row per stimulus, as for M9. At-onset is excluded from the average: the OFF is
+  # already running when the stimulus lands, which is a different condition from an OFF
+  # beginning earlier or later within the window.
+  em10 <- emmeans(fit10$model, ~ off_stratum | stimulus, lmer.df = "satterthwaite")
+  ct10 <- as.data.frame(summary(contrast(em10,
+              list("OFF present - noOFF" = c(-1, 0, 0.5, 0.5))), infer = c(TRUE, TRUE)))
+  for (i in seq_len(nrow(ct10))) {
+    stim <- as.character(ct10$stimulus[i])
+    sel  <- ap$stimulus == stim & ap$off_stratum %in% c("noOFF", "w50_130", "w130_200")
+    nn   <- sum(sel); ns <- length(unique(as.character(ap$subject[sel])))
+    tag  <- sprintf("M10 neurons active ~ stratum (%s: OFF vs noOFF)", stim)
+    cat(sprintf("%-56s beta=%+.4f  SE=%.4f  p=%.3g   n=%s (%d subj)\n",
+                tag, ct10$estimate[i], ct10$SE[i], ct10$p.value[i],
+                format(nn, big.mark = ","), ns))
+    push(tag, "off_stratum", ct10$estimate[i], ct10$SE[i], ct10$estimate[i] / ct10$SE[i],
+         ct10$p.value[i], nn, ns, fit10$re, fit10$dropped,
+         tab = "D", fig = "B, C", fam = "fig5_modality")
+  }
+
+  # THE DOSE-RESPONSE CONTRAST, pooled over stimuli, matching the scope of the claim it
+  # supports. The cosine gradient below is reported per stimulus.
+  em10p <- emmeans(fit10$model, ~ off_stratum, lmer.df = "satterthwaite")
+  ctg <- as.data.frame(summary(contrast(em10p,
+             list("w130_200 - w50_130" = c(0, 0, -1, 1))), infer = c(TRUE, TRUE)))
+  sel <- ap$off_stratum %in% c("w50_130", "w130_200")
+  nn  <- sum(sel); ns <- length(unique(as.character(ap$subject[sel])))
+  tag <- "M10 neurons active ~ stratum (all stimuli: w130_200 vs w50_130)"
+  cat(sprintf("%-62s beta=%+.4f  SE=%.4f  p=%.3g   n=%s (%d subj)\n",
+              tag, ctg$estimate[1], ctg$SE[1], ctg$p.value[1],
+              format(nn, big.mark = ","), ns))
+  push(tag, "off_stratum", ctg$estimate[1], ctg$SE[1],
+       ctg$estimate[1] / ctg$SE[1], ctg$p.value[1], nn, ns,
+       fit10$re, fit10$dropped, tab = "D", fig = "B, C", fam = "fig5_modality")
+}
 
 if (length(rows)) {
   out <- do.call(rbind, rows)

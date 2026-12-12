@@ -123,6 +123,15 @@ def per_trial_cosine(src=WT):
     cols = [f"cos_{i}" for i in tg.time_bin_idx]
     t_ms = tg.time_s.values * 1e3
     win = np.array([(0 <= t < 200) for t in t_ms])
+    # cos_early: the SEPARATION window. The OFF strata differ by when the OFF starts
+    # (50-130 vs 130-200 ms post-stimulus, i.e. roughly -20 to +60 and +60 to +130 ms on
+    # this peak-aligned grid), so the interval in which one stratum has had an OFF and the
+    # other has not is the first ~80 ms after the peak. cos_win averages 0-200 ms, across
+    # which the two trajectories CROSS -- late sits higher to ~+70 ms and slightly lower
+    # from ~+110 ms -- so the full-window mean cancels a timing difference the curves
+    # show plainly. cos_early is the window the design predicts, not one chosen from the
+    # result: it is fixed by the stratum edges.
+    win_e = np.array([(0 <= t < 80) for t in t_ms])
     # n_units is carried so the tier frames can show how many units each region-trial
     # cosine was computed over -- the first thing a reader asks when a brainstem slope
     # comes back flat. It is NOT written to the cortex-only CSVs, which keep their columns.
@@ -137,6 +146,7 @@ def per_trial_cosine(src=WT):
         Y = ch[cols].to_numpy(float)
         ch = ch[keep].copy()
         ch["cos_win"] = np.nanmean(Y[:, win], axis=1)
+        ch["cos_early"] = np.nanmean(Y[:, win_e], axis=1)
         ch["tau_ms"] = [time_to_half_peak(t_ms, row) for row in Y]
         out.append(ch)
     d = pd.concat(out, ignore_index=True)
@@ -157,6 +167,74 @@ def off_onsets():
     g["sess"] = g.subject + "_" + g.experiment
     g["tt"] = g.trial_time.round(1)
     return g[["sess", "stimulus", "tt", "off_onset_ms"]]
+
+
+# -- STRATUM ARM, 2026-12-11 ----------------------------------------------------------
+# Fig. 5 D/E and both panels of fig. S23 draw cosine trajectories BY OFF STRATUM
+# (noOFF / atOnset / w50_130 / w130_200, against the wake reference), as mean +/- SEM
+# ACROSS ANIMALS. M1 tests something else: a CONTINUOUS slope of tau_ms on off_onset_ms,
+# trial-level, over the OFF trials only. off_onsets() above filters has == True, so
+# noOFF -- the panel's own reference -- cannot enter M1 at all; and the OFF rule differs
+# too, because off_onsets() takes has=max / onset=median over every region with no
+# globalness gate, while the panel requires coverage >= STRAT_COV over >= STRAT_MINREG
+# regions and collapses to region FIRST.
+#
+# These constants are copied from off_strata_trials() in code/figures/fig5_mechanism.py
+# and must not drift from it: if the film's binning changes there, change it here too.
+STRAT_WIN    = [(50, 130), (130, 200)]   # same edges as the film's OWIN
+STRAT_MINREG = 3                         # >=3 regions in OFF, and >=3 regions recorded
+STRAT_COV    = 0.60                      # the globalness gate
+STRAT_STRICT = True                      # noOFF also requires nothing ongoing at stimulus
+STRAT_HAS, STRAT_ON = "has_truncating_off_5_200", "first_off_onset_ms_5_200"
+
+
+def off_strata():
+    """One row per (sess, stimulus, tt) carrying fig. 5's stratum label.
+
+    Mirrors off_strata_trials() in fig5_mechanism.py, including the region-first collapse:
+    onmed takes each region's earliest in-window onset and then the median OVER REGIONS,
+    so a region recorded by two probes is one vote, not two.
+
+    Two exclusions are KEPT here rather than applied, because both are invisible
+    downstream and both are large:
+
+      * rows failing the globalness gate are labelled "o" and emitted. They are ~42% of
+        eligible NREM trials. The figure drops them silently; emitting them lets the
+        model layer report the exclusion instead of inheriting it.
+      * ns is carried because STRAT_MINREG removes ten of twenty-eight animals outright
+        -- Julius, Francis, Madoc, Krapotkin, Jabba, Bert, Goudacris, Theo, Robin and
+        Tula have no trial at all with three or more regions, so globalness cannot be
+        defined for them. That floor is methodologically necessary and should be
+        stated, not discovered.
+    """
+    o = pd.read_csv(OFFP, usecols=["subject", "experiment", "region", "stimulus", "state",
+                                   "trial_time", STRAT_HAS, STRAT_ON, "ongoing_at_stim"])
+    o = o[o.state == "N"].copy()
+    o["sess"] = o.subject + "_" + o.experiment
+    o["tt"]   = o.trial_time.round(1)          # matches per_trial_cosine, NOT round(2)
+    o["has"]  = o[STRAT_HAS].astype(bool)
+    o["ong"]  = o.ongoing_at_stim.astype(bool)
+    K = ["sess", "stimulus", "tt"]
+    g = pd.concat([
+        o.groupby(K).region.nunique().rename("ns"),
+        o[o.has].groupby(K).region.nunique().rename("koff"),
+        o[o.ong].groupby(K).region.nunique().rename("npre"),
+        o.groupby(K + ["region"])[STRAT_ON].min().groupby(K).median().rename("onmed"),
+    ], axis=1).reset_index()
+    g[["koff", "npre"]] = g[["koff", "npre"]].fillna(0)
+    g = g[g.ns >= STRAT_MINREG].copy()
+    g["cvg"], g["pre_cov"] = g.koff / g.ns, g.npre / g.ns
+
+    def _cl(pc, npre, cv, koff, on):
+        if pc >= STRAT_COV and npre >= STRAT_MINREG:    return "atOnset"
+        if cv == 0 and (not STRAT_STRICT or npre == 0): return "noOFF"
+        if cv >= STRAT_COV and koff >= STRAT_MINREG:
+            for a, b in STRAT_WIN:
+                if a <= on < b: return f"w{a}_{b}"
+        return "o"
+
+    g["st"] = [_cl(*v) for v in zip(g.pre_cov, g.npre, g.cvg, g.koff, g.onmed)]
+    return g[K + ["st", "ns", "cvg", "pre_cov", "onmed"]]
 
 
 def main():
@@ -195,6 +273,23 @@ def main():
                                      on=["sess", "stimulus", "tt"], how="inner"))
     b[ID + ["frac50", "tau_ms", "cos_win"]].to_csv(OUT / "fig5_cos_crowd.csv", index=False)
     print(f"fig5_cos_crowd.csv    {len(b):,} region-trials  {b.subject.nunique()} subjects")
+
+    # -- STRATUM ARM: the design fig. 5 D/E and fig. S23a/b actually draw --------------
+    # NREM rows carry the stratum; the wake rows are the reference line the panels plot
+    # and are staged as st == "wake" so the model layer does not have to re-read cosine.
+    strat = off_strata()
+    s = cos[cos.state == "N"].merge(strat, on=["sess", "stimulus", "tt"], how="inner")
+    w = cos[cos.state == "W"].assign(st="wake", ns=np.nan, cvg=np.nan,
+                                     pre_cov=np.nan, onmed=np.nan)
+    SCOL = ID + ["st", "ns", "cvg", "pre_cov", "onmed", "tau_ms", "cos_win", "cos_early"]
+    s = pd.concat([s[SCOL], w[SCOL]], ignore_index=True)
+    s.to_csv(OUT / "fig5_cos_strata.csv", index=False)
+    _n = s[s.st != "wake"]
+    print(f"fig5_cos_strata.csv   {len(s):,} region-trials  "
+          f"{s.subject.nunique()} subjects  "
+          + ", ".join(f"{k}={v:,}" for k, v in s.st.value_counts().items()))
+    print(f"                      non-global o: {100*(_n.st == 'o').mean():.1f}% of "
+          f"staged NREM rows | NREM subjects: {_n.subject.nunique()}")
 
     # ── TIER ARM: the same two joins on the brainstem cosine, pooled with cortex ──────
     # The four cosine panels (B/C in NREM, G/H in REM) claim the OFF/crowding effect is
@@ -247,6 +342,28 @@ def main():
        "pred_name", "predictor", "n_units", "cum_ch", "cum"]] \
         .rename(columns={"cum_ch": "d_active_pct", "cum": "active_pct_raw"}) \
         .to_csv(OUT / "fig5_neurons_active.csv", index=False)
+    # -- recruitment BY STRATUM: the no-OFF arm Fig. 5B shows and M2 cannot hold ------
+    # fig5_neurons_active.csv is joined through off_onsets(), which filters has == TRUE,
+    # so the trials Fig. 5B draws as "no OFF" are absent from M2 and the sentence they
+    # support has no model behind it. Same join as the cosine strata, same labels, so
+    # both arms of the figure are testable on one design.
+    acts = (act[act.state == "N"].merge(strat, on=["sess", "stimulus", "tt"], how="inner")
+              .drop_duplicates(["sess", "stimulus", "tt"]))
+    actw = (act[act.state == "W"].drop_duplicates(["sess", "stimulus", "tt"])
+              .assign(st="wake", ns=np.nan, cvg=np.nan, pre_cov=np.nan, onmed=np.nan))
+    AS = pd.concat([acts, actw], ignore_index=True)
+    AS["experiment"] = AS.sess.str.split("_", n=1).str[1]
+    AS[["subject", "experiment", "sess", "state", "stimulus", "trial_time",
+        "st", "ns", "cvg", "pre_cov", "onmed", "n_units", "cum_ch", "cum"]] \
+      .rename(columns={"cum_ch": "d_active_pct", "cum": "active_pct_raw"}) \
+      .to_csv(OUT / "fig5_active_strata.csv", index=False)
+    _an = AS[AS.st != "wake"]
+    print(f"fig5_active_strata.csv  {len(AS):,} trials  "
+          f"{AS.subject.nunique()} subjects  "
+          + ", ".join(f"{k}={v:,}" for k, v in AS.st.value_counts().items()))
+    print(f"                       non-global o: {100*(_an.st == 'o').mean():.1f}% of "
+          f"staged NREM trials | NREM subjects: {_an.subject.nunique()}")
+
     print(f"fig5_neurons_active.csv {len(R):,} trials  "
           + ", ".join(f"{k}={v:,}" for k, v in R.state.value_counts().items())
           + f"  | {R.subject.nunique()} subjects")
@@ -288,6 +405,11 @@ def main():
                     "cortex-only CSVs) + brainstem rows, same joins, same tau_ms",
         "m2_m4_outcome": "d_active_pct (delta neurons active, %) -- NOT cortical reach",
         "reach_per_trial": "DEAD INPUT, not read by this chain any more",
+        "strata_active": "fig5_active_strata.csv = the same strata on the recruitment "
+                          "measure, so the no-OFF arm of Fig. 5B has a model",
+        "strata": "fig5_cos_strata.csv = fig 5 D/E + fig S23 binning "
+                  "(noOFF/atOnset/w50_130/w130_200 + wake); non-global rows "
+                  "and ns are KEPT so the model layer can report both exclusions",
     }, indent=2))
     print("\ncache provenance: " + ", ".join(f"{k}={v}" for k, v in sorted(PROV.items())))
     print(f"\nwritten to {OUT}")

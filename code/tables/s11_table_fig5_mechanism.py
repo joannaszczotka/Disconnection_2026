@@ -37,6 +37,7 @@ Writes: tables/table_s11_fig5_mechanism.docx
 import sys
 from pathlib import Path
 
+import re
 import pandas as pd
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -58,7 +59,9 @@ OUTCOME = {"tau": "Time from peak to half-peak (t½, ms)",
            # kept only so an OLD results CSV still renders with its own label; the
            # current chain never emits it (reach_per_trial.parquet is a dead input)
            "reach": "Cortical reach (fraction of regions) [SUPERSEDED]",
-           "arousal": "Arousal (yes/no)"}
+           "arousal": "Arousal (yes/no)",
+           "cos_win": "Mean cosine to the wake template (0\u2013200 ms)",
+           "cos_early": "Mean cosine to the wake template (0\u201380 ms)"}
 PRED = {"OFF onset": "OFF onset (NREM)", "crowding": "Crowded fraction (REM)",
         "pre-stim SWA": "Pre-stimulus SWA (NREM)",
         "pre-stim rate": "Pre-stimulus cortical rate (REM)",
@@ -70,6 +73,31 @@ PRED = {"OFF onset": "OFF onset (NREM)", "crowding": "Crowded fraction (REM)",
         "OFF onset, brainstem": "    simple slope, OFF onset (NREM) in brainstem",
         "crowding, cortex": "    simple slope, crowded fraction (REM) in cortex",
         "crowding, brainstem": "    simple slope, crowded fraction (REM) in brainstem"}
+
+# Panel D predictors arrive as "stratum (<stimulus>: <level> vs noOFF)" -- the R side
+# carries the staged level names so the row stays traceable to fig5_cos_strata.csv.
+# Those names are repo identifiers and must not reach a reader, so they are rewritten
+# here, where every other label for this table is also set.
+STRATUM = {"noOFF": "no OFF 50\u2013200 ms",
+           "atOnset": "OFF present at stimulus onset",
+           "w50_130": "OFF onset 50\u2013130 ms", "w130_200": "OFF onset 130\u2013200 ms"}
+STIM = {"flash": "flashes", "click": "clicks", "puff": "air puffs",
+        "all": "all stimuli"}
+_STRAT_RE = re.compile(r"^stratum \((\w+(?: \w+)?): (\w+) vs (\w+)\)$")
+_STIM_RE  = re.compile(r"^(.+) \((flash|click|puff)\)$")
+
+
+def pred_label(pred):
+    m = _STIM_RE.match(pred)
+    if m:
+        base, stim = m.groups()
+        return f"{PRED.get(base, base)}  [{STIM.get(stim, stim)}]"
+    m = _STRAT_RE.match(pred)
+    if not m:
+        return PRED.get(pred, pred)
+    stim, lvl, ref = m.groups()
+    return (f"{STRATUM.get(lvl, lvl)} vs. {STRATUM.get(ref, ref)}"
+            f"  [{STIM.get(stim, stim)}]")
 # Which Fig. 5 panel each row backs. Read from the results CSV's `fig_panels` column,
 # which 12_fig5_mechanism_lmm.R writes; blank for rows whose panel letter is not
 # recorded anywhere in the repo, which is better than guessing one into a published table.
@@ -117,6 +145,10 @@ def _mn(s):
 
 def fmt_p(p):
     if pd.isna(p): return "—"
+    # emmeans underflows to exactly 0 on the largest panel-D contrasts (|t| > 16 on
+    # ~19,600 df). "P = 0" is not a p-value; report the floor of what double precision
+    # can resolve and let the t column carry the magnitude.
+    if p <= 0:    return "<1×10⁻¹⁶"
     if p < 1e-4:  return f"{p:.1e}".replace("e-0", "e−").replace("e-", "e−")
     return f"{p:.4f}".rstrip("0").rstrip(".")
 
@@ -126,6 +158,15 @@ def split_label(m):
     body = m.split(" ", 1)[1]
     out, pred = [s.strip() for s in body.split("~")]
     return out, pred
+
+
+def _humanise_re(s):
+    """Column identifiers in the random-effects column read as repo names otherwise."""
+    try:
+        from _re_note import humanise
+    except ImportError:
+        return s
+    return humanise(s)
 
 
 def build(df):
@@ -149,12 +190,12 @@ def build(df):
                 str(r["model"]),
                 str(r.get("fig_panels", "") or "")).replace(" vs ", " vs. "),
             "Outcome": OUTCOME.get(out, out),
-            "Predictor": PRED.get(pred, pred),
+            "Predictor": pred_label(pred),
             ("OR (95% CI)" if binom else "Slope (95% CI)"): eff,
             "z" if binom else "t": _mn(f"{r['stat']:.2f}"),
             "P": fmt_p(r["p"]),
             "P (FDR)": fmt_p(r["p_bh"]),
-            "Random effects": str(r.get("random_effects", "")),
+            "Random effects": _humanise_re(str(r.get("random_effects", ""))),
             "Trials": f"{int(r['n']):,}",
             "Subjects": str(int(r["n_subjects"])),
         })
@@ -176,7 +217,7 @@ def build(df):
         return sub[order]
     AB_DROP = (PANEL_COL, "Random effects")
     return (_clean(d[d.panel == "A"], AB_DROP), _clean(d[d.panel == "B"], AB_DROP),
-            _clean(d[d.panel == "C"]))
+            _clean(d[d.panel == "C"]), _clean(d[d.panel == "D"]))
 
 
 def save_docx(panels, out_path, notes, title):
@@ -268,8 +309,10 @@ def main():
         if _n:
             df.to_csv(IN_CSV, index=False)
             print(f"fig_panels: corrected {_n} row(s) in {IN_CSV.name}")
-    A, B, C = build(df)
-    re_used = sorted(set(df.loc[df.panel != "C", "random_effects"]))
+    A, B, C, D = build(df)
+    # Panels A and B only. `panel != "C"` also swept in panel D, which carries its own
+    # structure and is described in its own note.
+    re_used = sorted(set(df.loc[df.panel.isin(["A", "B"]), "random_effects"]))
     # (humanise applied below, after the import)
     # Panel C used to print its own structure per row. It is now collapsed the same way
     # A and B are -- dominant structure in the note, exceptions marked. See _re_note.py.
@@ -278,55 +321,55 @@ def main():
     # Both the per-row structures and the collapsed panel-C note come out of the
     # data, so the raw column names reach the page unless they pass through here.
     _cnote = humanise(collapse_re([C], ["Predictor"]))
+    # ONE ordered pass: how the models were fitted, what the predictors and outcomes
+    # are, the random structure, the P-value treatment, then one note per panel that
+    # needs one. The other tables in this series run 130-240 words; keep this one there.
+    # Anything explaining WHY an analysis choice was made belongs in Methods, not here.
     notes = [
-        # House style (S11, S13): the footnote OPENS with how the models were fitted and
-        # how P values were obtained. This table stated neither -- it began mid-stream with
-        # the z-scoring -- so a reader had no way to know panel B's z is Wald rather than
-        # Satterthwaite, or why B carries no df.
-        "Linear mixed models (lme4/lmerTest), Satterthwaite df (panels A and C); "
-        "panel B is a binomial GLMM with a logit link, Wald z, no denominator df, "
-        "odds ratios alongside the log-odds estimate.",
-        "Predictors are z-scored within subject, so each slope is a within-animal "
-        "effect per 1 SD.",
-        "Random effects, panels A and B: " + "; ".join(humanise(r) for r in re_used) + ". Panel C: "
-        + _cnote + "Terms were dropped only where the fit was singular.",
-        "P values are two-sided; BH-FDR within family. Panel C simple slopes decompose "
-        "an already-corrected interaction and carry an uncorrected P.",
-        "Unit of analysis is the trial.",
+        "Linear mixed models (lme4/lmerTest) with Satterthwaite degrees of freedom, "
+        "except panel B, a binomial GLMM reported as odds ratios with Wald z.",
+        "Continuous predictors are z-scored within subject, so each slope is a "
+        "within-animal effect per 1 SD.",
+        "Random effects, panels A and B: " + "; ".join(humanise(r) for r in re_used)
+        + ". Panel C: " + _cnote.replace("Random effects were ", "")
+        + "Panel D: (1 | subject) + (1 | session), with (OFF stratum | subject) for the "
+        "stratum rows. Terms were dropped only where a fit was singular.",
+        "P values are two-sided, Benjamini\u2013Hochberg corrected within family; the "
+        "panel C simple slopes decompose an already-corrected interaction and carry an "
+        "uncorrected P.",
+        "Unit of analysis: the trial, and the region-trial in panels C and D.",
     ]
     if any("neurons active" in m for m in df.model):
-        # index 2, not 1: the method sentence now occupies 0 and the z-scoring note 1, and
-        # this note was written to FOLLOW the z-scoring note, not precede it.
-        notes.insert(2, "\u0394 neurons active (%) is, per trial, the percentage of that "
-                        "trial's cortical units crossing 1 SD above their own baseline at "
-                        "any point in 0\u2013190 ms, minus the same count over the 190 ms "
-                        "before the stimulus, so each trial carries its own chance level.")
-    # The sentence that used to follow ("it replaces the earlier 'cortical reach'
-    # outcome...") was revision history, not method. It told a reviewer that the outcome
-    # variable changed during revision and invited the obvious question. The definition
-    # above is complete without it. Internal record stays in this file's docstring.
-    # ONE line for panel C. This used to be three paragraphs of interpretive defence --
-    # what a CI spanning zero does and does not mean, why the cortical simple slope is
-    # close to but not identical with panel A, which arm loses more rows to missing tau.
-    # A footnote states what was done; argument belongs in the text, and pre-emptive
-    # defence in a legend reads as a weak point advertised.
+        notes.insert(2, "\u0394 neurons active (%) is, per trial, the percentage of a "
+                        "trial\u2019s cortical units crossing 1 SD above their own baseline "
+                        "within 0\u2013190 ms, minus the same count over the preceding "
+                        "190 ms.")
     if not C.empty:
         notes.append(
             "Panel C: tier is two-level with cortex as the reference, so the interaction "
-            "is the brainstem slope minus the cortical one; simple slopes beneath it are "
-            "estimated marginal trends from the same fit. Complete-case on tau.")
+            "is the brainstem slope minus the cortical one; the simple slopes are marginal "
+            "trends from the same fit, complete-case on t\u00bd.")
+    if not D.empty:
+        notes.append(
+            "Panel D: effects are estimated within stimulus. An OFF period is counted when "
+            "it covers at least 60% of a trial\u2019s recorded regions, minimum three, "
+            "within 50\u2013200 ms of the stimulus; other trials are unclassified, and "
+            "no-OFF trials may contain OFF periods outside that window. Trials with an OFF "
+            "already under way at stimulus onset form a separate stratum. Cosine contrasts "
+            "between OFF strata use the first 80 ms after the template peak.")
     OUT_DOCX.parent.mkdir(parents=True, exist_ok=True)
     save_docx([("A. Response collapse on OFF timing and crowding "
                 "(linear mixed models)", A),
                ("B. Arousal on pre-stimulus state "
                 "(binomial generalised linear mixed models)", B),
-               ("C. Tier interaction: is the effect local to cortex?", C)],
+               ("C. Tier interaction: is the effect local to cortex?", C),
+               ("D. Modality-resolved effects (figs. S23a, b)", D)],
               OUT_DOCX, notes,
               "Trial-level mixed models underlying Fig. 5: cortical response measures "
               "on OFF timing and on crowding, arousal on pre-stimulus state, and the "
               "cortex\u2013brainstem interaction (Benjamini\u2013Hochberg "
               "FDR-corrected within family).")
-    for d in (A, B, C):
+    for d in (A, B, C, D):
         if not d.empty:
             print(d.to_string(index=False)); print()
     print(f"wrote {OUT_DOCX}")
