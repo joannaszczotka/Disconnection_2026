@@ -28,7 +28,7 @@ per_off.csv:
 
 Reference = clean + pre_only: no OFF anywhere from the stimulus onward.
 
-Inputs   data/r_stats/off_v2/off_lmm/inputs/off_truncation_aligned/per_trial.csv
+Inputs   data/r_stats/off_qf/off_lmm/inputs/off_truncation_aligned/per_trial.csv
          data/r_stats/off_lmm/inputs/cosine_hybrid_per_trial/{per_trial_cosine,time_grid}.csv
 Outputs  figures/figS20b_v2_cosine_by_off_stratum.{png,pdf}
 
@@ -46,7 +46,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "code")); import config as _cfg
 FIG_DIR = _cfg.FIG_DIR; FIG_DIR.mkdir(parents=True, exist_ok=True)
 
-OFF_PATH  = _cfg.R_STATS / "off_v2" / "off_lmm" / "inputs" / "off_truncation_aligned" / "per_trial.csv"
+OFF_PATH  = _cfg.R_STATS / "off_qf" / "off_lmm" / "inputs" / "off_truncation_aligned" / "per_trial.csv"
 COS_DIR   = _cfg.R_STATS / "off_lmm" / "inputs" / "cosine_hybrid_per_trial"
 KEY_COLS  = ["subject_expt_probe", "region", "stimulus", "state", "trial_idx"]
 

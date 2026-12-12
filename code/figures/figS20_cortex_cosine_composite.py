@@ -20,7 +20,7 @@ Cohort / artifact: inherited from config via the two producers. Run with
 
 Inputs (both via config, so they follow DISCO_ARTIFACT):
   <processed>/cosine_curves/cosine_wake_template_crossstate/{cosine_curves,time_grid}.csv
-  <r_stats>/off_v2/off_lmm/inputs/off_truncation_aligned/per_trial.csv
+  <r_stats>/off_qf/off_lmm/inputs/off_truncation_aligned/per_trial.csv
   <r_stats>/off_lmm/inputs/cosine_hybrid_per_trial/{per_trial_cosine,time_grid}.csv
 
 Outputs:

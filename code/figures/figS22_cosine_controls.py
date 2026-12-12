@@ -122,10 +122,11 @@ m2c["lo90"], m2c["hi90"] = m2c.estimate - crit*m2c.SE, m2c.estimate + crit*m2c.S
 m2c["p_tost"] = [max(stats.t.sf((e+SESOI)/s, x), stats.t.cdf((e-SESOI)/s, x))
                  for e, s, x in zip(m2c.estimate, m2c.SE, m2c.df)]
 
-fig = plt.figure(figsize=(180/25.4, 165/25.4))
-# 2x2: one panel per objection, after the decay-rate panel was cut (see docstring).
-gs  = fig.add_gridspec(2, 2, hspace=.40, wspace=.30,
-                       left=.098, right=.975, top=.945, bottom=.075)
+fig = plt.figure(figsize=(180/25.4, 205/25.4))
+# 2x2 one panel per objection (the decay-rate panel was cut, see docstring), plus a
+# full-width fifth panel for the precedence control.
+gs  = fig.add_gridspec(3, 2, hspace=.42, wspace=.30, height_ratios=[1, 1, .62],
+                       left=.098, right=.975, top=.955, bottom=.065)
 
 def _bare(ax):
     for sp in ("top", "right"): ax.spines[sp].set_visible(False)
@@ -288,6 +289,69 @@ for _a, _b in (("W", "R"), ("N", "R"), ("W", "N")):
         _p = stats.wilcoxon(_d[_a], _d[_b]).pvalue
         print(f"  matched peak cosine {_a} vs {_b}: n={len(_d)} "
               f"median diff {np.median(_d[_a]-_d[_b]):+.3f}  p={_p:.2e}")
+
+# ══ objection 5 — does the response predict WHEN the OFF period arrives? ════
+# Fig. S20 shows a later OFF period goes with a longer-lived evoked pattern. Two causal
+# accounts predict that: the OFF period truncates the response, or the trial was already
+# weak and that produced both. They differ only BEFORE the OFF, so this panel correlates
+# the peak cosine over 0-80 ms -- a window closing >= 20 ms before the OFF -- against the
+# latency of that trial's own OFF period. A pre-existing weakness would show here.
+gsE = gs[2, :].subgridspec(1, 2, width_ratios=[1.0, 1.42], wspace=.42)
+
+# E-left: what the analysis does. Schematic, not data -- a single NREM trial's population
+# firing with its OFF period, the 0-80 ms measurement window, and the arrow running back
+# from the OFF to what preceded it.
+axd = fig.add_subplot(gsE[0])
+_t = np.arange(-90., 300., 1.)
+_y = 1.0 + 2.25*np.exp(-((_t - 48.)**2)/(2*26.**2))*(_t > 0) \
+     + .055*np.sin(_t/7.3) + .035*np.cos(_t/2.9)
+_ON, _OFFEND = 106., 196.
+_m = (_t >= _ON) & (_t < _OFFEND)
+_y[_m] = .045 + .02*np.sin(_t[_m]/4.)
+_y[_t >= _OFFEND] = 1.05 + .33*np.exp(-(_t[_t >= _OFFEND] - _OFFEND)/45.) \
+                    + .05*np.sin(_t[_t >= _OFFEND]/6.1)
+axd.axvspan(_ON, _OFFEND, color="#7f8a93", alpha=.16, lw=0, zorder=0)
+axd.axvspan(0, 80, color=SCOL["N"], alpha=.13, lw=0, zorder=0)
+axd.plot(_t, _y, color=INK, lw=1.1, zorder=4, solid_joinstyle="round")
+axd.plot([0], [-.16], marker="^", ms=4.5, color="#B91C1C", clip_on=False, zorder=6)
+axd.annotate("", xy=(40., 3.42), xytext=(_ON + 1., 3.42),
+             arrowprops=dict(arrowstyle="-|>", color=SCOL["N"], lw=1.2,
+                             shrinkA=0, shrinkB=0,
+                             connectionstyle="arc3,rad=.22"), zorder=6)
+axd.text(40., .26, "0\u201380 ms", color=SCOL["N"], fontsize=6.4, ha="center", va="bottom")
+axd.text((_ON + _OFFEND)/2, 1.28, "OFF", color="#7f8a93", fontsize=6.6,
+         ha="center", va="bottom")
+axd.set_xlim(-90, 296); axd.set_ylim(-.05, 3.85); axd.set_xticks([0, 100, 200])
+axd.set_yticks([]); axd.set_xlabel("time from stimulus (ms)", fontsize=7.2)
+axd.set_ylabel("population firing", fontsize=7.2)
+axd.tick_params(labelsize=6.8)
+_bare(axd)
+
+ax = fig.add_subplot(gsE[1])
+PRE = pd.read_csv(R_STATS / "off_qf" / "off_lmm" / "inputs" / "precedence"
+                  / "peak_cosine_pre_off.csv")
+PRE = _cfg.select_cohort(PRE)
+PRE = PRE[(~PRE.ongoing_at_stim.astype(bool)) & (PRE.off_onset_ms >= 100)]
+PROWS = [("peak_cos_wake", "wake template"), ("peak_cos_within", "within-state")]
+ax.axvline(0, color=INK, lw=.9, zorder=4)
+_pn = []
+for i, (col, lab) in enumerate(PROWS):
+    g = PRE.dropna(subset=[col]).groupby("subject").filter(lambda z: len(z) >= 25)
+    r = (g.groupby("subject")
+           .apply(lambda z: stats.spearmanr(z[col], z.off_onset_ms)[0]).dropna())
+    _pn.append(len(r))
+    y = len(PROWS) - 1 - i
+    ax.scatter(r.values, y + jit(len(r), .085), s=9, color=SCOL["N"],
+               alpha=.75, linewidth=0, zorder=5)
+    q1, med, q3 = np.percentile(r.values, [25, 50, 75])
+    ax.plot([q1, q3], [y - .26, y - .26], color=SCOL["N"], lw=1.3, zorder=6)
+    ax.plot([med, med], [y - .36, y + .36], color=SCOL["N"], lw=2.2, zorder=7)
+ax.set_yticks(range(len(PROWS))[::-1]); ax.set_yticklabels([l for _, l in PROWS])
+ax.set_ylim(-.7, len(PROWS) - .3); ax.set_xlim(-.62, .62)
+ax.set_xlabel("Spearman correlation of peak cosine (0\u201380 ms) with OFF period latency")
+axd.set_title("E   Response before the OFF period vs its latency",
+              loc="left", fontsize=8.4, fontweight="bold", pad=8)
+_bare(ax)
 
 png = FIG_DIR / "figS22_cosine_controls.png"
 pdf = FIG_DIR / "figS22_cosine_controls.pdf"

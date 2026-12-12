@@ -24,7 +24,7 @@ WHY (same two reasons as figS20b_v2):
 
 Reference here = `clean` + `pre_only` (no OFF from the stimulus onward).
 
-Inputs   data/r_stats/off_v2/off_lmm/inputs/off_truncation_aligned/per_trial.csv
+Inputs   data/r_stats/off_qf/off_lmm/inputs/off_truncation_aligned/per_trial.csv
          data/r_stats/off_lmm/inputs/population_classes_v14_200ms_per_trial/per_trial.csv
 Outputs  figures/figS21_v2_stratum_class_composition[_<threshold>].{png,pdf}
 
@@ -43,7 +43,7 @@ from figS21_OFFonset_popclass import (          # one definition, not a copy
     draw_sankey, CLASS_COLORS, CLASS_LABELS, metrics, sankey_cols, extra_pc_cols)
 
 FIG_DIR = _cfg.FIG_DIR
-OFF_PATH = _cfg.R_STATS / "off_v2" / "off_lmm" / "inputs" / "off_truncation_aligned" / "per_trial.csv"
+OFF_PATH = _cfg.R_STATS / "off_qf" / "off_lmm" / "inputs" / "off_truncation_aligned" / "per_trial.csv"
 PC_PATH  = _cfg.R_STATS / "off_lmm" / "inputs" / "population_classes_v14_200ms_per_trial" / "per_trial.csv"
 KEY_COLS = ["subject_expt_probe", "region", "stimulus", "state", "trial_idx"]
 
