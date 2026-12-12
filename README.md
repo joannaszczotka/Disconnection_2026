@@ -200,14 +200,18 @@ python code/figures/figS28_prestim_arousal_rem.py      # S28  — pre-stimulus f
 python code/figures/figS29_snr_rem_direction.py        # S29  — SNr units by REM rate direction (DISCO_COHORT=published)
 ```
 
-Four scripts in `code/figures/` are **not** in the list above and do not ship a figure.
-`figS20b_cos_by_OFF_onset.py` and `figS21_v2_OFFstratum_popclass.py` are superseded variants,
-kept because they produce intermediates the shipping versions read.
+Two scripts in `code/figures/` are **not** in the list above and do not ship a figure.
 `figS23_cortical_spread_off_strata.py` is the predecessor of the published S23 and holds an
 `S23-prev` row in `figure_map.csv` at confidence `superseded`; the published S23 is
 `figS23_modality_mechanism.py`, listed above. `_figS24_partB.py` is a helper that
 `figS24_cortex_arousal.py` calls rather than a standalone producer. Figure 5 has the same
 predecessor pattern: `fig5_mechanism.py` holds row `5` and `fig5_summary.py` row `5-prev`.
+
+`code/figures/_superseded/` holds earlier variants that are kept for the record and are
+not part of any build: `figS20b_cos_by_OFF_onset.py` and `figS21_v2_OFFstratum_popclass.py`,
+replaced by `figS20b_v2_cos_by_OFF_stratum.py` and `figS21_OFFonset_popclass.py`, and an
+earlier two-panel `figS23_modality_mechanism.py`. Each writes only a figure; nothing reads
+their output.
 
 **NOTE — cohort.** `figS29` requires `DISCO_COHORT=published` (24 animals); `standard`
 gives 130/139 instead of the published 122/105, and `FIG_DIR` does not fork on cohort,
