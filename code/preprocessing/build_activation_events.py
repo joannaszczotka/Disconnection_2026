@@ -49,7 +49,7 @@ import sys as _sys; from pathlib import Path as _P
 _sys.path.insert(0, str(_P(__file__).resolve().parents[1]))   # put code/ on path
 from config import PSTH_DIR, PSTH_SIBLINGS, REVISION_OUT   # DISCO_ARTIFACT switches these
 
-DATA_ROOT = Path("/Volumes/npx_nfs/shared_s3")
+DATA_ROOT = Path(os.environ.get("DISCOFLOW_DATA_ROOT", "/Volumes/npx_nfs/shared_s3"))
 
 # parents[2] is Disconnection/, which created a stray Disconnection/revision/.
 # The real revision tree is a SIBLING of Disconnection, i.e. parents[3].

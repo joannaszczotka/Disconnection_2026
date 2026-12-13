@@ -46,9 +46,9 @@ from brainbox.singlecell import calculate_peths
 
 
 # ===================== CONFIG =====================
-DATA_ROOT  = '/Volumes/npx_nfs/shared_s3'
+DATA_ROOT  = os.environ.get('DISCOFLOW_DATA_ROOT', '/Volumes/npx_nfs/shared_s3')
 OUTPUT_DIR = os.environ.get('DISCOFLOW_PSTH_OUT',
-                            '/Volumes/npx_nfs/shared_s3/disco-per-cl/psths')
+                            f'{DATA_ROOT}/disco-per-cl/psths')
 
 # Restrict a smoke test without editing the file:
 #   DISCO_MAX_PROBES=2 python prep_PSTHs.py

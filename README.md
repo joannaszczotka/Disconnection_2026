@@ -35,10 +35,15 @@ Raw and processed data are hosted on **G-Node Infrastructure (GIN)**:
 
 - https://gin.g-node.org/joannaszczotka/disconnection-data
 
-After cloning, place the contents of the data archive into `Disconnection/data/` so that `data/processed/` and `data/r_stats/` sit alongside `code/` and `figures/`. Scripts locate data relative to the repository root (`Path(__file__).resolve().parents[2]` in Python, the script's own directory in R), so in general no path editing is needed. Two exceptions:
+After cloning, place the contents of the data archive into `Disconnection/data/` so that `data/processed/` and `data/r_stats/` sit alongside `code/` and `figures/`. No path editing is needed, and the checkout can be called anything.
 
-- **Keep the directory named `Disconnection`.** Three scripts find the repository root by name and stop with a `RuntimeError` otherwise: `fig5_mechanism.py`, `figS25_rem_headroom.py`, and `figS23_modality_mechanism.py`, which inherits the check from the first. A GitHub "Download ZIP" (`Disconnection-main`) or `git clone <url> <other-name>` triggers it. Either name the directory `Disconnection` or set `export DISCO_REPO=/path/to/Disconnection`.
-- **`fig5_mechanism.py` additionally needs editing on any machine but the authoring one.** It carries seven absolute `/Users/...` literals; the one at line 1261 sets `MAN` and the next line imports `nbpaths` from it, as module-level code that runs on every invocation. `DISCO_REPO` does **not** override this — point `MAN` at your own checkout. `_figS24_partB.py` and four helpers under `code/figures/_fig5/` carry the same literal.
+Scripts locate data relative to the repository root: `Path(__file__).resolve().parents[2]` in Python, the script's own directory in R. The few that must find the root *before* they can import `code/config.py` search upwards for that file rather than testing the directory's name, so a default `git clone` (which produces `Disconnection_2026/`) and a GitHub "Download ZIP" (`Disconnection-main/`) both work. Set `export DISCO_REPO=/path/to/checkout` to override the search.
+
+`code/qc/check_portability.py` keeps it that way. It fails if any tracked file acquires a home-directory literal, a data-root literal with no environment override, or a test on the checkout's name:
+
+```bash
+python code/qc/check_portability.py
+```
 
 To rebuild processed caches from raw recordings (slow, requires lab data access), override the raw-data root with:
 

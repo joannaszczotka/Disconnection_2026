@@ -56,7 +56,7 @@ import sys as _sys; from pathlib import Path as _P
 _sys.path.insert(0, str(_P(__file__).resolve().parents[1]))   # put code/ on path
 from config import PSTH_DIR, ARTIFACT                         # DISCO_ARTIFACT switches these
 
-BASE = "/Volumes/npx_nfs/shared_s3/disco-per-cl"
+BASE = str(_P(os.environ.get("DISCOFLOW_DATA_ROOT", "/Volumes/npx_nfs/shared_s3")) / "disco-per-cl")
 SRC  = str(PSTH_DIR)          # raw psths/ or psths_post_artifact/, per DISCO_ARTIFACT
 # The output must split too, or a masked run silently overwrites the published cache that
 # _cascade_pool.parquet is built from.

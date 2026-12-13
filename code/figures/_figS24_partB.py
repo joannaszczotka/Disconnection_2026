@@ -40,8 +40,30 @@ import numpy as np, pandas as pd
 import matplotlib as mpl, matplotlib.pyplot as plt
 from scipy.stats import wilcoxon
 
-MAN  = "/Users/szczotka@ad.wisc.edu/projects/ece2/discoflow/analysis/manuscript"
-_DIS = f"{MAN}/Disconnection"
+if "REPO" not in globals():   # set already when this file is vendored into fig5_mechanism.py
+    import os as _o
+    from pathlib import Path as _P
+
+    def _find_repo():
+        """Repo root = the directory holding code/config.py. The checkout's name is irrelevant."""
+        env = _o.environ.get("DISCO_REPO")
+        if env:
+            return _P(env).resolve()
+        seeds = []
+        _f = globals().get("__file__")
+        if _f:
+            seeds.append(_P(_f).resolve())
+        seeds.append(_P.cwd().resolve())
+        for seed in seeds:
+            for cand in [seed, *seed.parents]:
+                if (cand / "code" / "config.py").is_file():
+                    return cand
+        raise RuntimeError("Cannot locate the repo root: no code/config.py above this file or "
+                           "the working directory. Set DISCO_REPO to your checkout.")
+
+    REPO = str(_find_repo())
+    MAN = str(_P(REPO).parent)      # manuscript/ -- holds the untracked revision/ tree
+_DIS = REPO
 if f"{_DIS}/code" not in sys.path: sys.path.insert(0, f"{_DIS}/code")
 import cohort as _coh                                                   # noqa: E402
 import config as _cfg                                                   # noqa: E402

@@ -10,8 +10,33 @@ link in it.
 panel_D and panel_E draw the two rows dropped in v3 (ceiling ladder, preferential
 inhibition). They are kept because restoring either is then a two-line change.
 """
+if "REPO" not in globals():   # set already when this file is vendored into fig5_mechanism.py
+    import os as _o
+    from pathlib import Path as _P
+
+    def _find_repo():
+        """Repo root = the directory holding code/config.py. The checkout's name is irrelevant."""
+        env = _o.environ.get("DISCO_REPO")
+        if env:
+            return _P(env).resolve()
+        seeds = []
+        _f = globals().get("__file__")
+        if _f:
+            seeds.append(_P(_f).resolve())
+        seeds.append(_P.cwd().resolve())
+        for seed in seeds:
+            for cand in [seed, *seed.parents]:
+                if (cand / "code" / "config.py").is_file():
+                    return cand
+        raise RuntimeError("Cannot locate the repo root: no code/config.py above this file or "
+                           "the working directory. Set DISCO_REPO to your checkout.")
+
+    REPO = str(_find_repo())
+    MAN = str(_P(REPO).parent)      # manuscript/ -- holds the untracked revision/ tree
+
 import pathlib as _pl
-_EI_ROOT=next(p for p in [_pl.Path.cwd(),*_pl.Path.cwd().parents] if (p/"data"/"processed").is_dir())
+_EI_ROOT=next(p for p in [_pl.Path(REPO), _pl.Path.cwd(), *_pl.Path.cwd().parents]
+               if (p/"data"/"processed").is_dir())
 # %% FIG 5 v2 — re-layout after PI comments ════════════════════════════════════════
 #   1. conceptual summary (was A-C, top) moves to the BOTTOM and shrinks to a strip;
 #   2. the NREM cosine legend goes INSIDE its axes, upper right (it sat on the traces);
@@ -38,9 +63,8 @@ def _ensure_helpers():
     """cell 1 builds every loader and panel helper; run it on a cold kernel."""
     if "load_C" in globals() and "dose_panel" in globals(): return
     import nbformat
-    _nb = nbformat.read("/Users/szczotka@ad.wisc.edu/projects/ece2/discoflow/analysis/"
-                        "manuscript/Disconnection/notebooks/revision_reply/"
-                        "15_mechanism_figure/mechanism_figure.ipynb", as_version=4)
+    _nb = nbformat.read(f"{REPO}/notebooks/revision_reply/15_mechanism_figure/"
+                        "mechanism_figure.ipynb", as_version=4)
     _rc = dict(plt.rcParams); _show = plt.show; plt.show = lambda *a, **k: None
     try:
         exec(compile((_HERE / "_loaders.py").read_text(), "loaders", "exec"), globals())
@@ -75,7 +99,7 @@ def _pack(n, rng, r=1.0, mind=.26, tries=400):
     return np.array(pts) if pts else np.zeros((0, 2))
 
 REVx = f"{MAN}/revision/outputs"
-DISx = f"{MAN}/Disconnection"
+DISx = REPO
 BS_COS = f"{PSTH_DIR}/cosine_hybrid_per_trial_wtemplate_brainstem/per_trial_cosine.csv"
 BS_READY = _os.path.exists(BS_COS)
 
@@ -389,8 +413,7 @@ def _load_G_tier(path):
 # the same contract figS19a/b use for the S18 composite. A copy here would drift from
 # the version in rem_panelC_orderings.ipynb the first time either changed.
 # COST: it needs PC, which needs the psth_cache build (~3 min on a cold kernel).
-_PA = ("/Users/szczotka@ad.wisc.edu/projects/ece2/discoflow/analysis/manuscript/"
-       "Disconnection/notebooks/revision_reply/04_rem_crowding")
+_PA = f"{REPO}/notebooks/revision_reply/04_rem_crowding"
 if "ensure_perneuron" not in globals():
     exec(open(f"{_PA}/_shared_builds.py").read(), globals())
 ensure_perneuron(); ensure_raw()

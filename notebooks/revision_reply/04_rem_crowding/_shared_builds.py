@@ -49,7 +49,7 @@ def _find_repo():
     seeds.append(_Path.cwd().resolve())
     for seed in seeds:
         for cand in [seed, *seed.parents]:
-            if cand.name == "Disconnection" and (cand / "code" / "config.py").is_file():
+            if (cand / "code" / "config.py").is_file():
                 return cand
     raise RuntimeError(
         "_shared_builds.py cannot locate the Disconnection repo root. Set DISCO_REPO, "
@@ -415,9 +415,10 @@ _SRC_REMTRIALS   = r'''# ── R2 + R3: REM trials stratified by widespread int
 #      rows — correctly, since the stimulus-time correction moved them), so R2 uses the archived
 #      pre-fix per_trial.csv. Panel B has exactly the same constraint and the same pairing.
 #   The real fix for both is regenerating all_animals_responder_tc on post-fix data.
-PT_FRESH = "/Volumes/npx_nfs/shared_s3/disco-per-cl/psths/population_classes_v14_200ms_per_trial_early100ms/per_trial.csv"
-PT_PREFIX = ("/Volumes/npx_nfs/shared_s3/disco-per-cl/psths/psths_beforestimtimescorr/"
-             "population_classes_v14_200ms_per_trial_early100ms/per_trial.csv")
+_PSTHS = os.environ.get("DISCOFLOW_DATA_ROOT", "/Volumes/npx_nfs/shared_s3") + "/disco-per-cl/psths"
+_PCV14 = "population_classes_v14_200ms_per_trial_early100ms/per_trial.csv"
+PT_FRESH  = f"{_PSTHS}/{_PCV14}"
+PT_PREFIX = f"{_PSTHS}/psths_beforestimtimescorr/{_PCV14}"
 
 def _load(p):
     x = pd.read_csv(p); x = x[x.threshold=="bs1sd"].copy()

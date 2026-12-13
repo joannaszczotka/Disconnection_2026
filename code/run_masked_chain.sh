@@ -10,8 +10,8 @@
 set -u -o pipefail
 
 CODE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PY=/Users/szczotka@ad.wisc.edu/miniconda3/envs/ece2/bin/python
-MASKED=/Volumes/npx_nfs/shared_s3/disco-per-cl/psths_post_artifact
+PY="${DISCO_PYTHON:-python3}"
+MASKED="${DISCOFLOW_DATA_ROOT:-/Volumes/npx_nfs/shared_s3}/disco-per-cl/psths_post_artifact"
 # Date-stamped by default, but OVERRIDABLE -- a chain that spans midnight otherwise gets a
 # fresh empty log dir on the second day, finds no .done markers, and re-runs every completed
 # step from scratch. Pass DISCO_CHAIN_LOGS=<existing dir> to resume a run started yesterday.

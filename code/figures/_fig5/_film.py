@@ -17,8 +17,31 @@ import pandas as pd, numpy as np, json, os, warnings, time; warnings.filterwarni
 import matplotlib as mpl, matplotlib.pyplot as plt
 # rcParams line dropped on extraction: it set font.size 9.5 / dpi 120 for the
 # source notebook's full-page films, which would leak into this figure.
-MAN="/Users/szczotka@ad.wisc.edu/projects/ece2/discoflow/analysis/manuscript"; REV=f"{MAN}/revision/outputs"
-import sys as _sys; _sys.path.insert(0, f"{MAN}/Disconnection/code"); import config as _cfg
+if "REPO" not in globals():   # set already when this file is vendored into fig5_mechanism.py
+    import os as _o
+    from pathlib import Path as _P
+
+    def _find_repo():
+        """Repo root = the directory holding code/config.py. The checkout's name is irrelevant."""
+        env = _o.environ.get("DISCO_REPO")
+        if env:
+            return _P(env).resolve()
+        seeds = []
+        _f = globals().get("__file__")
+        if _f:
+            seeds.append(_P(_f).resolve())
+        seeds.append(_P.cwd().resolve())
+        for seed in seeds:
+            for cand in [seed, *seed.parents]:
+                if (cand / "code" / "config.py").is_file():
+                    return cand
+        raise RuntimeError("Cannot locate the repo root: no code/config.py above this file or "
+                           "the working directory. Set DISCO_REPO to your checkout.")
+
+    REPO = str(_find_repo())
+    MAN = str(_P(REPO).parent)      # manuscript/ -- holds the untracked revision/ tree
+REV = f"{MAN}/revision/outputs"
+import sys as _sys; _sys.path.insert(0, f"{REPO}/code"); import config as _cfg
 # OT was hardcoded to the RAW r_stats tree. OFF DETECTION is unwindowed, so the
 # 200-220 ms artifact changes n_offs_total on 4.6% of trials and the stratum on
 # ~1.2% -- the rendered timecourses are unaffected (causal half-Gaussian kernel,
@@ -55,8 +78,7 @@ for _n, _c in {"ember":   ["#0d0202", "#4a0a0c", "#9e1a1a", "#e0402a", "#ff8c66"
     if _n not in mpl.colormaps: mpl.colormaps.register(_LSC.from_list(_n, _c, N=256))
 
 if "RT" not in globals():   # cold kernel: run the path/config cell from disk
-    _nbf = _jf.load(open("/Users/szczotka@ad.wisc.edu/projects/ece2/discoflow/analysis/manuscript/"
-                         "Disconnection/notebooks/revision_reply/02_percolation_off/allen_brain_percolation.ipynb"))
+    _nbf = _jf.load(open(f"{REPO}/notebooks/revision_reply/02_percolation_off/allen_brain_percolation.ipynb"))
     exec("".join(_nbf["cells"][1]["source"]), globals())
 
 STIM_F    = "flash"
@@ -74,7 +96,7 @@ def _film_data(metric="hz"):
     _key = (STIM_F, metric)
     if _key in globals().get("_FILM_CACHE", {}):
         return globals()["_FILM_CACHE"][_key]
-    _sf.path.insert(0, f"{MAN}/Disconnection/code"); import config as _c
+    _sf.path.insert(0, f"{REPO}/code"); import config as _c
     Z = np.load(PARC, allow_pickle=True)
     L = Z["labels"]; ci = {int(k): v for k, v in _jf.loads(str(Z["codes"])).items()}
     code_ = {v: k for k, v in ci.items()}; res = float(Z["res"]) if "res" in Z else 25.0
@@ -250,12 +272,10 @@ import json as _ji, sys as _si
 import numpy as np, pandas as pd
 
 GAMMA_I = 2.0   # colour = (value/cap)**GAMMA_I: 5 pp of a ~9 pp cap renders at ~30% brightness; 1.0 = linear
-ACT_PATH_I = ("/Users/szczotka@ad.wisc.edu/projects/ece2/discoflow/analysis/manuscript/"
-              "revision/outputs/artifact_masked/active_timecourse.parquet")
+ACT_PATH_I = f"{REV}/artifact_masked/active_timecourse.parquet"
 
 if "_flash_film" not in globals():   # cold kernel: define the film cell without drawing it
-    _nbi = _ji.load(open("/Users/szczotka@ad.wisc.edu/projects/ece2/discoflow/analysis/manuscript/"
-                         "Disconnection/notebooks/revision_reply/02_percolation_off/allen_brain_percolation.ipynb"))
+    _nbi = _ji.load(open(f"{REPO}/notebooks/revision_reply/02_percolation_off/allen_brain_percolation.ipynb"))
     _FILM_NO_DRAW = True
     exec("".join(next(c for c in _nbi["cells"] if "def _flash_film" in "".join(c["source"]))["source"]), globals())
     _FILM_NO_DRAW = False
@@ -264,7 +284,7 @@ def _active_now():
     _key = ("active_now", STIM_F)
     if _key in globals().get("_FILM_CACHE", {}):
         return globals()["_FILM_CACHE"][_key]
-    _si.path.insert(0, f"{MAN}/Disconnection/code"); import config as _c
+    _si.path.insert(0, f"{REPO}/code"); import config as _c
     base = _film_data("hz")
     A = pd.read_parquet(ACT_PATH_I, filters=[("stimulus", "==", STIM_F)],
                         columns=["probe", "state", "region_base", "trial_time", "bin_time", "n_all", "n_above"])
@@ -313,8 +333,7 @@ def _active_now():
 import json as _jr, inspect as _inr, sys as _sr
 import numpy as np, pandas as pd, matplotlib as mpl, matplotlib.pyplot as plt
 
-_NBR = ("/Users/szczotka@ad.wisc.edu/projects/ece2/discoflow/analysis/manuscript/"
-        "Disconnection/notebooks/revision_reply/02_percolation_off/allen_brain_percolation.ipynb")
+_NBR = f"{REPO}/notebooks/revision_reply/02_percolation_off/allen_brain_percolation.ipynb"
 if "_film_panel" not in globals() or "colors" not in _inr.signature(_film_panel).parameters:
     # cold kernel, or a kernel that ran the film cell before it took `colors`
     _cr = _jr.load(open(_NBR))["cells"]
@@ -323,8 +342,7 @@ if "_film_panel" not in globals() or "colors" not in _inr.signature(_film_panel)
     _FILM_NO_DRAW = False
 GAMMA_I = globals().get("GAMMA_I", 2.0)
 
-_ADIR_R = ("/Users/szczotka@ad.wisc.edu/projects/ece2/discoflow/analysis/manuscript/"
-           "revision/outputs/artifact_masked/")
+_ADIR_R = f"{REV}/artifact_masked/"
 CROWD_R = _ADIR_R + "rebuttal_cache/crowding_per_trial.parquet"
 MIN_TR_R = 10                       # REM trials per animal (Fig 5 uses 24 = 3 x MINCELL)
 _STIMS_R = [("A", "flash", "FLASH", "active_timecourse.parquet"),
@@ -349,7 +367,7 @@ def _active_rem(stim, path):
     _key = ("active_rem_crowd", stim)
     if _key in globals().get("_FILM_CACHE", {}):
         return globals()["_FILM_CACHE"][_key]
-    _sr.path.insert(0, f"{MAN}/Disconnection/code"); import config as _c
+    _sr.path.insert(0, f"{REPO}/code"); import config as _c
     base = _film_data("hz")                       # parcellation + recorded-area list
     A = pd.read_parquet(path, filters=[("stimulus", "==", stim), ("state", "in", ["W", "R"])],
                         columns=["probe", "state", "region_base", "trial_time", "bin_time", "n_all", "n_above"])

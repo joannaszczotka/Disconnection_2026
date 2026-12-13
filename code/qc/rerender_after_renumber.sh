@@ -15,7 +15,7 @@
 # Blender panels (S4a, S10a, S17a) have no producer and are not touched.
 set -u
 cd "$(dirname "$0")/../.." || exit 1
-PY=/Users/szczotka@ad.wisc.edu/miniconda3/envs/ece2/bin/python
+PY="${DISCO_PYTHON:-python3}"
 STAMP=2026-11-11
 ART=figures/artifact_masked/_superseded_prerenumber_${STAMP}
 TAB=tables/artifact_masked/_superseded_prerenumber_${STAMP}

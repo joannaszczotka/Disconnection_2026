@@ -2,7 +2,7 @@
 """Pre-stimulus delta power per NREM trial, over 1 / 2 / 4 s windows.
 
 HARVESTED from manuscript/revision/build_prestim_delta_windows.py (untracked scratch),
-which hardcoded MAN = /Users/... and therefore always read AND wrote the RAW tree. The
+which resolved its output through a fixed path and therefore always read AND wrote the RAW tree. The
 numerics are unchanged; only the paths and the reporting are.
 
 WHY THREE WINDOWS. 0.95 s at 100 Hz resolves nothing below ~1.05 Hz, so the 0.5-1 Hz
