@@ -103,7 +103,7 @@ DISx = REPO
 if "PROCESSED" not in globals():   # standalone; set when vendored into fig5_mechanism.py
     import sys as _sp; _sp.path.insert(0, f"{REPO}/code")
     from config import PROCESSED
-BS_COS = f"{PROCESSED}/cosine_hybrid_per_trial_wtemplate_brainstem/per_trial_cosine.csv"
+BS_COS = f"{PROCESSED}/cosine_curves/per_trial_wtemplate_brainstem/per_trial_cosine.csv"
 BS_READY = _os.path.exists(BS_COS)
 
 def _wake_reach():

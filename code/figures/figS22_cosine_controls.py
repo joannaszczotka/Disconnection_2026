@@ -75,7 +75,7 @@ def _repo():
 REPO  = _repo()
 import os as _os
 PEAKS = Path(_os.environ.get("DISCO_COSCTRL_PEAKS",
-                             Path(PROCESSED) / "cosine_r3_7_controls" / "peaks.csv"))
+                             Path(PROCESSED) / "cosine_curves" / "r3_7_controls" / "peaks.csv"))
 # R_STATS, not a literal data/r_stats path: it is imported from config above and follows
 # DISCO_ARTIFACT, so every panel of this figure reads the same tree.
 RS    = R_STATS / "cosine"
