@@ -94,9 +94,9 @@ REV  = str(_cfg.REVISION_OUT)
 
 # DISCO_S22_TC selects which responder-timecourse build feeds the NREM and wake rows, so
 # the two can be rendered side by side.
-#   "old" (default)  the all_animals_* build the published panel was drawn from
-#   "new"            code/preprocessing/build_responder_timecourse.py, a later build on
-#                    the corrected stimulus times, covering a wider set of sessions
+#   "old" (default)  the all_animals_* build
+#   "new"            code/preprocessing/build_responder_timecourse.py, built on the
+#                    corrected stimulus times and covering a wider set of sessions
 _TC_SRC = os.environ.get("DISCO_S22_TC", "old").strip().lower()
 if _TC_SRC not in ("old", "new"):
     raise SystemExit(f"DISCO_S22_TC must be old|new, got {_TC_SRC!r}")
