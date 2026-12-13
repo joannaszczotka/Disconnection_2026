@@ -35,7 +35,9 @@ figure is saved rather than only shown.
 Cohort: DISCO_COHORT via config.select_cohort. Run with DISCO_COHORT=standard.
 
 Inputs:
-  <psths>/cosine_r3_7_controls/peaks.csv   (code/controls/cosine_shuffle_baseline.py)
+  <processed>/cosine_curves/r3_7_controls/peaks.csv
+      Produced by code/controls/cosine_shuffle_baseline.py, which writes to the per-CL
+      tree; set DISCO_COSCTRL_OUT to this path, or copy its peaks.csv here, after a rerun.
   data/r_stats/cosine/{lmm_contrasts,lmm_emmeans,cosine_summary}.csv
                                            (code/analysis/9_cosinesimilarity_lmm.R)
 

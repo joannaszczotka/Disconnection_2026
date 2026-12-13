@@ -60,13 +60,13 @@ import cohort as _cohort
 sys.path.insert(0, str(ROOT / "notebooks"))
 from nbpaths import R_STATS, PSTH_DIR, REVISION_OUT
 
-WT    = Path(PSTH_DIR) / "cosine_hybrid_per_trial_wtemplate"
+WT    = Path(cfg.PROCESSED) / "cosine_curves" / "per_trial_wtemplate"
 # Same product on the brainstem region set (DISCO_COSINE_TIER=brainstem in
-# build_cosine_per_trial.py). PSTH_DIR, never PSTH_SIBLINGS: both trees hold their own
-# build of this, and PSTH_SIBLINGS is pinned to raw, so a masked run that read it would
-# silently mix a masked cortex arm with a raw brainstem arm -- exactly the comparison the
-# interaction is not allowed to be confounded by.
-WT_BS = Path(PSTH_DIR) / "cosine_hybrid_per_trial_wtemplate_brainstem"
+# build_cosine_per_trial.py). Resolve BOTH arms through cfg.PROCESSED, which forks on
+# DISCO_ARTIFACT: each arm holds its own build, so a path that did not fork would mix a
+# masked cortex arm with a raw brainstem arm -- exactly the comparison the interaction is
+# not allowed to be confounded by. Same files the fig 5 panels read.
+WT_BS = Path(cfg.PROCESSED) / "cosine_curves" / "per_trial_wtemplate_brainstem"
 OFFP  = Path(R_STATS) / "off_qf/off_lmm/inputs/off_truncation_aligned/per_trial.csv"
 CACHE = Path(REVISION_OUT) / "rebuttal_cache"
 RAW_CACHE = Path(cfg.SHARED_REVISION_OUT) / "rebuttal_cache"
@@ -398,7 +398,7 @@ def main():
     import json
     (OUT / "PROVENANCE.json").write_text(json.dumps({
         "artifact": cfg.ARTIFACT, "cohort": _cohort.COHORT,
-        "psth_dir": str(PSTH_DIR), "r_stats": str(R_STATS),
+        "psth_dir": str(PSTH_DIR), "processed": str(cfg.PROCESSED), "r_stats": str(R_STATS),
         "cache_sources": PROV,
         "cosine_cortex": str(WT), "cosine_brainstem": str(WT_BS),
         "tier_arm": "fig5_cos_{off,crowd}_tier.csv = cortex rows (identical to the "
