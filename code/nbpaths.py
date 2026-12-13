@@ -7,7 +7,7 @@ repo's config so a notebook picks up the corrected products by setting one env v
     DISCO_ARTIFACT=masked jupyter lab        # or os.environ before the import
 
 Use:
-    import sys; sys.path.insert(0, "<repo>/notebooks")
+    import sys; sys.path.insert(0, "<repo>/code")
     from nbpaths import PSTH_DIR, R_STATS, PROCESSED, REVISION_OUT, ARTIFACT
 
 Everything is a str (notebooks mostly f-string these together); *_P variants are Paths.

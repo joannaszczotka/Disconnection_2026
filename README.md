@@ -39,8 +39,7 @@ no editing is needed. `python code/qc/check_portability.py` enforces that.
 │   ├── controls/        reviewer-response controls
 │   └── qc/              provenance and output audits; figure_map.csv, release_policy.csv
 ├── data/                from GIN, not in this repo — processed/ and r_stats/
-├── figures/, tables/    rendered outputs, regenerated locally, not in this repo
-└── notebooks/           not in this repo, except two helper modules figures import
+└── figures/, tables/    rendered outputs, regenerated locally, not in this repo
 ```
 
 ## Data

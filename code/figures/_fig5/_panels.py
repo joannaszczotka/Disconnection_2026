@@ -416,7 +416,7 @@ def _load_G_tier(path):
 # the same contract figS19a/b use for the S18 composite. A copy here would drift from
 # the version in rem_panelC_orderings.ipynb the first time either changed.
 # COST: it needs PC, which needs the psth_cache build (~3 min on a cold kernel).
-_PA = f"{REPO}/notebooks/revision_reply/04_rem_crowding"
+_PA = f"{REPO}/code/figures/_fig5"
 if "ensure_perneuron" not in globals():
     exec(open(f"{_PA}/_shared_builds.py").read(), globals())
 ensure_perneuron(); ensure_raw()

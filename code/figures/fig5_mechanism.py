@@ -144,7 +144,7 @@ import sys as _sys
 if f"{REPO}/code" not in _sys.path:
     _sys.path.insert(0, f"{REPO}/code")
 import config as _cfg
-FIGS = f"{REPO}/notebooks/figs_mechanisms"; os.makedirs(FIGS, exist_ok=True)
+FIGS = str(_cfg.FIG_DIR)   # only printed, as the destination banner
 
 
 # ── ARTIFACT-AWARE INPUT RESOLUTION (2026-10-29) ────────────────────────────────
@@ -1259,7 +1259,7 @@ if "REPO" not in globals():   # set already when this file is vendored into fig5
 
     REPO = str(_find_repo())
     MAN = str(_P(REPO).parent)      # manuscript/ -- holds the untracked revision/ tree
-sys.path.insert(0, f"{REPO}/notebooks")
+sys.path.insert(0, f"{REPO}/code")
 from nbpaths import R_STATS, PROCESSED, REVISION_OUT, ARTIFACT
 
 CACHE = f"{REVISION_OUT}/rebuttal_cache"

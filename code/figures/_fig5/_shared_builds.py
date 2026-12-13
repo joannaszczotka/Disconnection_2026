@@ -63,7 +63,7 @@ import sys as _sys
 if f"{REPO}/code" not in _sys.path:
     _sys.path.insert(0, f"{REPO}/code")
 import config as _cfg
-FIGS = f"{REPO}/notebooks/figs_mechanisms"; os.makedirs(FIGS, exist_ok=True)
+FIGS = str(_cfg.FIG_DIR)   # only printed, as the destination banner
 
 # Current tree, artifact-aware -- the same resolution fig5_mechanism.py uses. An earlier
 # version read a pre-fix copy out of data/archive/ so it could join on trial_time against

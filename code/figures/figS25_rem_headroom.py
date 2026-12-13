@@ -57,12 +57,9 @@ Outputs:
 # Same code as the composite (cell 2); only the gridspec is re-rooted to its own
 # figure, so this panel can be rendered and tweaked on its own.
 if "ensure_perneuron" not in globals():        # cold kernel: load the shared builds
-    # repo-relative, NOT absolute: this has to run on a clone. _shared_builds.py is a
-    # plain module that happens to live in the notebook tree; it is tracked for exactly
-    # this reason even though the .ipynb files around it are not.
+    # repo-relative, NOT absolute: this has to run on a clone.
     from pathlib import Path as _PP
-    _SB = (_PP(__file__).resolve().parents[2]
-           / "notebooks/revision_reply/04_rem_crowding/_shared_builds.py")
+    _SB = _PP(__file__).resolve().parent / "_fig5" / "_shared_builds.py"
     exec(open(_SB).read(), globals())
 ensure_raw()
 ensure_perneuron()

@@ -57,7 +57,6 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "code"))
 import config as cfg
 import cohort as _cohort
-sys.path.insert(0, str(ROOT / "notebooks"))
 from nbpaths import R_STATS, PSTH_DIR, REVISION_OUT
 
 WT    = Path(cfg.PROCESSED) / "cosine_curves" / "per_trial_wtemplate"

@@ -47,7 +47,7 @@ if "REPO" not in globals():   # set already when this file is vendored into fig5
 
     REPO = str(_find_repo())
     MAN = str(_P(REPO).parent)      # manuscript/ -- holds the untracked revision/ tree
-sys.path.insert(0, f"{REPO}/notebooks")
+sys.path.insert(0, f"{REPO}/code")
 from nbpaths import R_STATS, PROCESSED, REVISION_OUT, ARTIFACT
 
 CACHE = f"{REVISION_OUT}/rebuttal_cache"
