@@ -26,6 +26,9 @@ imec0's 54 published clusters.
 
 Writes the TSVs into the repo, not into the data tree. Installing them into the sorting
 directories is a separate, deliberate step.
+
+Run:  python code/qc/reconstruct_julius_curation.py
+      Writes the rebuilt cluster_group.tsv files and reconstruction_manifest.csv.
 """
 import os
 from pathlib import Path
