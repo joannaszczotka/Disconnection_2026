@@ -13,7 +13,7 @@ fig-5-sized figures, every constant is fig 5's again and the letters restart at 
 
 WHY IT REPLACED THE OLD S23. The previous version drew only panel A and ONE combined film
 per modality. The quantitative half -- where fig. R3's content lives -- had never been
-shown split by modality in any figure, which is what Chiara asked for. The previous
+shown split by modality in any figure. The previous
 version is in git history: git log --follow code/figures/figS23_modality_mechanism.py
 
 HOW IT GETS FIG 5'S MACHINERY, AND WHY NOT BY VENDORING. The old producer kept its own

@@ -3,8 +3,8 @@ Fig S24 - the NREM arousal figure, in two parts.
 
 PART A  cortical firing and LFP responses by state and trial outcome.
 PART B  what predicts arousal, and what the evoked response looks like when it happens
-        (panels B-E; fig. R4 of the response letter, moved into the manuscript at
-        Chiara's suggestion, 2026-11-26). Drawn by _figS24_partB.py, harvested from
+        (panels B-E; fig. R4 of the response letter, moved into the manuscript).
+        Drawn by _figS24_partB.py, harvested from
         notebooks/revision_reply/03_arousal/prestim_off_arousal_v3.ipynb.
 
 The two are JOINED here into one figure -- see the join section at the bottom for why it

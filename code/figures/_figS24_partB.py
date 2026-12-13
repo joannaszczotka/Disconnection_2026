@@ -8,7 +8,7 @@ draws and the caption belongs in the manuscript.
 Sized for a 9.6 in wide canvas. figS24_cortex_arousal.py re-renders it at the dpi
 that makes its pixel width equal part A's, so the two stack without resampling.
 """
-# %% fig. S24 PART B — R4 moved into the manuscript (Chiara, 2026-11-26) ══════════════════
+# %% fig. S24 PART B — fig. R4 of the response letter, moved into the manuscript ══════════
 # "The data in R4 are important but not shown in the ms; you have a new figure for
 #  REM/arousal trials, but not for NREM. Suggested: R4 becomes part B of S24."
 #

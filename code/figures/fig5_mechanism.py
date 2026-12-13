@@ -2725,7 +2725,7 @@ _BLOCK_ROWS = {st: [("wake", _LBLZ["wake"])] + [(k, _LBLZ[k]) for k in ks]
 # block with wake three rows above it in the SAME block and on the SAME colour cap, which is
 # the comparison it exists to support -- NREM without an OFF period recruits like wake, and
 # the figure now lets a reader check that instead of asking them to take it on trust
-# (Chiara, fig 5 point 3, 2026-11-07). It was never removed from the BUILD: every NREM row
+# It was never removed from the BUILD: every NREM row
 # is referenced to the no-OFF trials' pre-stimulus level and the area list is the set with a
 # no-OFF map, so dropping it from the data would strip every other row of its reference.
 # The NREM cap already included it (it is the brightest NREM row), so nothing rescales.
