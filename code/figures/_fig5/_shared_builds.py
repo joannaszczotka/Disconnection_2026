@@ -151,7 +151,6 @@ print("inputs OK ->", FIGS)
 #   ensure_perneuron()   -> times, pre, band, ctl, Wm/Nm/Rm, pk, keep, idxord,
 #                           dWa/dNa/dRa, _rm, _rsem, ZM, RAWm, HZMAX, N_REM, NOISE, LAT
 #   ensure_percolation() -> tg, BM, ORDER, VMAX_B, ONSET, NTR, MC, STRATA, ob, pb, R, Wk
-#   ensure_remtrials()   -> REMt, REMp, BLAB, TH_ON
 _SRC_PERNEURON   = r'''# COHORT (2026-10-30). Both products are 31-animal SUPERSETS and cohort is a read-time
 # filter, so under DISCO_COHORT=standard everything built here -- and `wr`, which every
 # downstream panel merges against -- was silently 31 animals, not 28. Measured drops:
@@ -421,45 +420,6 @@ print(f"shared VMAX = {VMAX_B:.2f} Hz | median OFF onset  eG {ONSET['eG']:.0f}ms
 print("peak Hz vs Wake:  " + "  ".join(
     f"{s} {100*np.nanmax(np.nanmean(BM[s],0)[ob])/np.nanmax(np.nanmean(BM['W'],0)[ob]):.0f}%"
     for s in STRATA[1:]))'''
-_SRC_REMTRIALS   = r'''# ── R2 + R3: REM trials stratified by widespread intrinsic activation ──
-# TWO VINTAGES, deliberately, because they must each be internally consistent:
-#   R3 (graded) is self-contained in per_trial.csv -> use the FRESH post-fix build
-#   R2 (heatmap) must merge on trial_time with all_animals_responder_tc.parquet, which is a
-#      PRE-fix August cache. Post-fix trial times no longer align with it (the merge returns 0
-#      rows — correctly, since the stimulus-time correction moved them), so R2 uses the archived
-#      pre-fix per_trial.csv. Panel B has exactly the same constraint and the same pairing.
-#   The real fix for both is regenerating all_animals_responder_tc on post-fix data.
-_PSTHS = os.environ.get("DISCOFLOW_DATA_ROOT", "/Volumes/npx_nfs/shared_s3") + "/disco-per-cl/psths"
-_PCV14 = "population_classes_v14_200ms_per_trial_early100ms/per_trial.csv"
-PT_FRESH  = f"{_PSTHS}/{_PCV14}"
-PT_PREFIX = f"{_PSTHS}/psths_beforestimtimescorr/{_PCV14}"
-
-def _load(p):
-    x = pd.read_csv(p); x = x[x.threshold=="bs1sd"].copy()
-    x["sess"] = x.subject_expt_probe.str.rsplit("_", n=1).str[0]
-    return x
-pt      = _load(PT_FRESH)     # R3
-pt_pre  = _load(PT_PREFIX)    # R2, to match the pre-fix responder_tc
-
-def _trials(x):
-    th = x.ongoer.quantile(0.60)
-    t = (x.groupby(["sess","stimulus","state","trial_time"])
-           .agg(nreg=("region","nunique"), n_on=("ongoer", lambda v:(v>th).sum()),
-                newcomer_m=("newcomer","mean"), persister_m=("persister","mean"),
-                ongoer_m=("ongoer","mean")).reset_index())
-    t = t[t.nreg>=3].copy(); t["wide"]=t.n_on/t.nreg; t["tt"]=t.trial_time.round(2)
-    t["cb"] = pd.cut(t["wide"], [-.01,.001,.34,.67,1.01], labels=["none","low","mid","widespread"])
-    return t, th
-BLAB = ["none","low","mid","widespread"]
-REMt,  TH_ON  = (lambda t,h:(t[t.state=="R"].copy(),h))(*_trials(pt))       # FRESH  -> R3
-REMp,  TH_PRE = (lambda t,h:(t[t.state=="R"].copy(),h))(*_trials(pt_pre))   # PREFIX -> R2
-print(f"R3 (post-fix): {len(REMt):,} REM trials | threshold p60 = {TH_ON:.3f}")
-print(f"R2 (pre-fix) : {len(REMp):,} REM trials | threshold p60 = {TH_PRE:.3f}")
-print(REMt.groupby("cb",observed=True).agg(n=("wide","size"), newcomer=("newcomer_m","mean")).to_string())
-_unused = (pt.groupby(["sess","stimulus","state","trial_time"])
-        .size().reset_index())
-
-'''
 
 _SRC_RAW = '# ── C1: RAW Hz. no normalisation, no baseline subtraction, no reference state ──\nRAWm = {}\nfor _k, _M in [("W",Wm), ("N",Nm), ("R",Rm)]:\n    RAWm[_k] = _M.reindex(idxord)\n_cm = RAWm["W"].dropna(how="all").index\nfor _k in RAWm: RAWm[_k] = RAWm[_k].loc[_cm]\nRAWv = {k: uniform_filter1d(v.values, 5, axis=1, mode="nearest") for k,v in RAWm.items()}\nnC   = len(_cm)\nremB = RAWm["R"].loc[:,pre].mean(axis=1).values          # REM resting rate, Hz\n\n_allv = np.concatenate([v[np.isfinite(v)] for v in RAWv.values()])\nHZMAX = float(np.nanpercentile(_allv, 95))\nprint(f"C1 RAW: {nC:,} neurons, same order as C2 | shared scale 0-{HZMAX:.1f} Hz "\n      f"(p95; p99 = {np.nanpercentile(_allv,99):.1f} Hz saturates)")\nMU = {k: np.nanmean(v, axis=0) for k,v in RAWv.items()}\nfor k,lab in [("W","Wake"),("N","NREM"),("R","REM")]:\n    b = MU[k][pre].mean(); pkv = MU[k][band].max()\n    print(f"  {lab:5s} baseline {b:6.3f} Hz | peak {pkv:6.3f} Hz | rise {pkv-b:+6.3f} Hz "\n          f"({100*(pkv-b)/b:+5.1f}%)")\n\n'
 
@@ -481,7 +441,5 @@ def ensure_perneuron(force=False):
 def ensure_percolation(force=False):
     if force or "BM" not in globals(): exec(_SRC_PERCOLATION, globals())
 
-def ensure_remtrials(force=False):
-    if force or "REMt" not in globals(): exec(_SRC_REMTRIALS, globals())
 
-print("shared builds ready: ensure_perneuron() · ensure_percolation() · ensure_remtrials()")
+print("shared builds ready: ensure_perneuron() · ensure_percolation()")

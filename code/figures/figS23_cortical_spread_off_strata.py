@@ -102,7 +102,7 @@ REV  = str(_cfg.REVISION_OUT)
 #                     sessions shifted 1.6-37 ms under the 2026-09-02 stimulus-time
 #                     correction, and an `extended` build covers 50 sessions, not 42.
 # The switch exists so the two can be rendered side by side before either is adopted.
-_TC_SRC = os.environ.get("DISCO_S22_TC", "old").strip().lower()
+_TC_SRC = os.environ.get("DISCO_S22_TC", "new").strip().lower()
 if _TC_SRC not in ("old", "new"):
     raise SystemExit(f"DISCO_S22_TC must be old|new, got {_TC_SRC!r}")
 _TCDIR = _P(_cfg.REVISION_OUT) / "responder_timecourse"

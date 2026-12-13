@@ -164,7 +164,7 @@ def _film_data(metric="hz"):
     R = pd.read_parquet(RT); R = R[R.stimulus == STIM_F].copy()
     R["rate"] = R.s/R.n if metric == "hz" else 100*R.nact/R.n; R["tt"] = R.trial_time.round(2)
     R = R.merge(g[["sess", "stimulus", "tt", "st"]], on=["sess", "stimulus", "tt"], how="inner")
-    W = pd.read_parquet(f"{REV}/all_animals_wake_resp_tc.parquet")
+    W = pd.read_parquet(WRT)        # via _tc(), so it matches RT's vintage
     W = W[W.stimulus == STIM_F].copy(); W["rate"] = W.sr/W.nr if metric == "hz" else 100*W.nactr/W.nr
 
     ROWS = [("wake", ""), ("noOFF", ""), ("atOnset", ""), ("w50_130", ""), ("w130_200", "")]

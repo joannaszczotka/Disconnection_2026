@@ -93,7 +93,12 @@ else:
 # Where the revision-only producers write (build_psth_cache_flat, build_activation_events,
 # build_prestim_activity, build_brainstem_baseline_fr). Untracked scratch tree, but it
 # still must not be overwritten by a masked rerun.
-SHARED_REVISION_OUT = REPO.parent / "revision" / "outputs"
+# IN THE REPO, so a clone can reach it: 13 figure scripts read this, and while it lived
+# in a sibling `revision/outputs` directory none of them could run from the data release.
+# DISCO_REVISION_OUT points it back at a scratch tree for producers that write large
+# intermediates not meant for the deposit.
+SHARED_REVISION_OUT = Path(os.environ.get("DISCO_REVISION_OUT",
+                                          REPO / "data" / "revision_outputs"))
 REVISION_OUT = SHARED_REVISION_OUT
 
 # Artifact-INVARIANT products stay shared and use SHARED_PROCESSED (the convention for
