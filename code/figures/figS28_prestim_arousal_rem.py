@@ -18,12 +18,11 @@ THE UNIT IS A UNIQUE STIMULUS, NOT A PROBE. pre_pop is averaged across probes wi
 region contributes one value per stimulus rather than six. Without that collapse the
 animals with the most probes would carry the comparison.
 
-Panel A's arousal RATES are counted from the raw scoring files rather than from any
-cache, because the denominator is every REM stimulus delivered, including those on
+Panel A's arousal RATES are counted from the per-session scoring files rather than from
+any cache, because the denominator is every REM stimulus delivered, including those on
 probes that contribute no units to the firing-rate panels. That is the honest
-denominator for "which stimuli wake from REM", and it is why this script needs
-DISCOFLOW_DATA_ROOT and cannot run from the data release alone. Everything else here
-runs off the cached parquet.
+denominator for "which stimuli wake from REM". Those files are artifact-invariant, so
+they ship under data/processed/scoring/ and this script needs no data-root mount.
 
 Harvested 2026-10-31 from notebooks/revision_reply/03_arousal/
 rem_occlusion_arousal_from_r.ipynb, cells 1, 9, 11 and 13. Changes on the way in: paths
@@ -35,8 +34,8 @@ versions of one panel is how they drift.
 Inputs:
   <revision>/rebuttal_cache/arousal_from_r_trials.parquet   NO PRODUCER - see code/qc/
                                                             audit_data_provenance.py
-  <data root>/discoflow-day{1,2}/ANPIX*/ephys_stimulus_times.csv
-  <data root>/discoflow-day{1,2}/ANPIX*/sscoring.csv
+  data/processed/scoring/discoflow-day{1,2}/ANPIX*/ephys_stimulus_times.csv
+  data/processed/scoring/discoflow-day{1,2}/ANPIX*/sscoring.csv
 
 Outputs:
   figures/<artifact>/figS28_prestim_arousal_rem.{png,pdf}
@@ -56,6 +55,10 @@ from scipy.stats import mannwhitneyu, ttest_1samp, wilcoxon, chi2_contingency
 
 _sys.path.insert(0, str(_P(__file__).resolve().parents[1]))
 import config as _cfg
+
+# Per-session scoring, shipped with the data release. Artifact-INVARIANT (the mask edits
+# only post-stimulus bins), so it lives under SHARED_PROCESSED rather than the masked tree.
+_SCORING = _cfg.SHARED_PROCESSED / "scoring"
 from config import FIG_DIR
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -102,7 +105,7 @@ def arousal_rate_table():
     """
     rows = []
     for e in ("discoflow-day1", "discoflow-day2"):
-        for d in sorted(glob.glob(str(_cfg._DATA_ROOT / e / "ANPIX*"))):
+        for d in sorted(glob.glob(str(_SCORING / e / "ANPIX*"))):
             stp, scp = f"{d}/ephys_stimulus_times.csv", f"{d}/sscoring.csv"
             if not (os.path.exists(stp) and os.path.exists(scp)):
                 continue
@@ -116,7 +119,8 @@ def arousal_rate_table():
                 "ar": sc.arousal.astype(str).str.strip().values[:n] == "Y"})
             rows.append(df[(df.state == "R") & (df.stim.isin(["flash", "click", "puff"]))])
     if not rows:
-        raise SystemExit(f"no scoring files under {_cfg._DATA_ROOT}; set DISCOFLOW_DATA_ROOT")
+        raise SystemExit(f"no scoring files under {_SCORING}; the data release ships them "
+                         f"under data/processed/scoring/")
     Rw = pd.concat(rows)
     t = Rw.groupby("stim").ar.agg(aroused="sum", total="count")
     t["rate"] = 100 * t.aroused / t.total

@@ -1273,7 +1273,7 @@ if "REPO" not in globals():   # set already when this file is vendored into fig5
     REPO = str(_find_repo())
     MAN = str(_P(REPO).parent)      # manuscript/ -- holds the untracked revision/ tree
 sys.path.insert(0, f"{REPO}/notebooks")
-from nbpaths import R_STATS, PSTH_DIR, REVISION_OUT, ARTIFACT
+from nbpaths import R_STATS, PROCESSED, REVISION_OUT, ARTIFACT
 
 CACHE = f"{REVISION_OUT}/rebuttal_cache"
 
@@ -1299,7 +1299,7 @@ SRC = dict(
     off      = f"{R_STATS}/off_qf/off_lmm/inputs/off_truncation_aligned/per_trial.csv",
     cos_win  = f"{R_STATS}/off_lmm/inputs/cosine_hybrid_per_trial/per_trial_cosine.csv",
     cos_grid = f"{R_STATS}/off_lmm/inputs/cosine_hybrid_per_trial/time_grid.csv",
-    cos_wake = f"{PSTH_DIR}/cosine_hybrid_per_trial_wtemplate/per_trial_cosine.csv",
+    cos_wake = f"{PROCESSED}/cosine_hybrid_per_trial_wtemplate/per_trial_cosine.csv",
     reach    = _cache("reach_per_trial.parquet"),
     crowd    = _cache("crowding_per_trial.parquet"),
     delta    = _cache("prestim_delta_windows.parquet"),
@@ -3416,7 +3416,7 @@ def _pack(n, rng, r=1.0, mind=.26, tries=400):
 
 REVx = f"{MAN}/revision/outputs"
 DISx = REPO
-BS_COS = f"{PSTH_DIR}/cosine_hybrid_per_trial_wtemplate_brainstem/per_trial_cosine.csv"
+BS_COS = f"{PROCESSED}/cosine_hybrid_per_trial_wtemplate_brainstem/per_trial_cosine.csv"
 BS_READY = _os.path.exists(BS_COS)
 
 def _wake_reach():

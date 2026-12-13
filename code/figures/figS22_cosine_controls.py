@@ -46,7 +46,7 @@ import sys as _sys
 from pathlib import Path as _P
 _sys.path.insert(0, str(_P(__file__).resolve().parents[1]))
 import config as _cfg
-from config import PSTH_DIR, R_STATS, PROCESSED, FIG_DIR
+from config import R_STATS, PROCESSED, FIG_DIR
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 
 # %% R3.7 — one composite: all three objections (self-contained)
@@ -75,7 +75,7 @@ def _repo():
 REPO  = _repo()
 import os as _os
 PEAKS = Path(_os.environ.get("DISCO_COSCTRL_PEAKS",
-                             Path(PSTH_DIR) / "cosine_r3_7_controls" / "peaks.csv"))
+                             Path(PROCESSED) / "cosine_r3_7_controls" / "peaks.csv"))
 # R_STATS, not a literal data/r_stats path: it is imported from config above and follows
 # DISCO_ARTIFACT, so every panel of this figure reads the same tree.
 RS    = R_STATS / "cosine"
