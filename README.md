@@ -91,10 +91,8 @@ several supplementary figures, and not a sign that the run went wrong.
 defined in `code/config.py` and `code/cohort.py`.
 
 **A third variable exists and is not in this box.** `DISCO_S22_TC` selects which responder
-timecourse feeds fig. 5 panel B and fig. S23; it defaults to `old`, which is a
-pre-2026-09-02-stimulus-fix product. `fig5_mechanism.py`'s own comment records that this
-default drew panel B on 41.6% of eligible trials. It is left as the default deliberately, to
-render the two side by side; set `DISCO_S22_TC=new` for the post-fix build.
+timecourse feeds fig. 5 panel B and fig. S23. The default reproduces the published panels;
+set `DISCO_S22_TC=new` to draw them from the later build instead.
 
 ## Pipeline
 

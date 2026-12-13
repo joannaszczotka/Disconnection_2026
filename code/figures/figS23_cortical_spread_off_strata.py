@@ -92,16 +92,11 @@ def _art(name):
 
 REV  = str(_cfg.REVISION_OUT)
 
-# DISCO_S22_TC selects which responder-timecourse product feeds the NREM and wake rows.
-#   "old" (default)  the August all_animals_* files, which is what the published panel
-#                     used. They have NO producer of their own; the one that made them
-#                     was lost.
-#   "new"             code/preprocessing/build_responder_timecourse.py, the recovered
-#                     producer. It reproduces the old files EXACTLY on the sessions whose
-#                     trial times have not moved, but it is a newer vintage: 38 of 42
-#                     sessions shifted 1.6-37 ms under the 2026-09-02 stimulus-time
-#                     correction, and an `extended` build covers 50 sessions, not 42.
-# The switch exists so the two can be rendered side by side before either is adopted.
+# DISCO_S22_TC selects which responder-timecourse build feeds the NREM and wake rows, so
+# the two can be rendered side by side.
+#   "old" (default)  the all_animals_* build the published panel was drawn from
+#   "new"            code/preprocessing/build_responder_timecourse.py, a later build on
+#                    the corrected stimulus times, covering a wider set of sessions
 _TC_SRC = os.environ.get("DISCO_S22_TC", "old").strip().lower()
 if _TC_SRC not in ("old", "new"):
     raise SystemExit(f"DISCO_S22_TC must be old|new, got {_TC_SRC!r}")

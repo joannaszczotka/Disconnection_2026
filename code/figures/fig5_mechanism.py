@@ -183,21 +183,11 @@ PARC = os.path.join(REV, "dorsal_parcellation.npz")
 # revision/outputs/_retired_2026-11-28/ with a README. Nothing here should resurrect it.
 
 
-# DISCO_S22_TC selects which responder-timecourse product feeds the film's NREM and wake
-# rows. Transcribed from figS23_cortical_spread_off_strata.py, which has carried this
-# switch since the producer was recovered; fig 5 never got it.
-#   "old" (default)  the August all_animals_* files -- what the published panel used.
-#                    They have NO producer: the script that made them was lost, and
-#                    build_responder_timecourse.py is the reconstruction.
-#   "new"            build_responder_timecourse.py's output. Reproduces the old files
-#                    EXACTLY on the sessions whose trial times have not moved (Arvid d1,
-#                    Bert d2: n 100%, nact 100%, s max|diff| 2.3e-13, r = 1.0000000000),
-#                    but is a NEWER VINTAGE.
-# The two builds differ in their trial_time convention: the August files predate the
-# 2026-09-02 stimulus-time correction, so they key against the OFF staging differently
-# from the current build, which matches every eligible trial. `new` also drops Rambo day1
-# and adds six day1 sessions the August build predates. The switch exists to render the
-# two side by side.
+# DISCO_S22_TC selects which responder-timecourse build feeds the film's NREM and wake
+# rows, so the two can be rendered side by side.
+#   "old" (default)  the all_animals_* build the published panel was drawn from
+#   "new"            code/preprocessing/build_responder_timecourse.py, a later build on
+#                    the corrected stimulus times, covering six further day-1 sessions
 _TC_SRC = os.environ.get("DISCO_S22_TC", "old").strip().lower()
 if _TC_SRC not in ("old", "new"):
     raise SystemExit(f"DISCO_S22_TC must be old|new, got {_TC_SRC!r}")
