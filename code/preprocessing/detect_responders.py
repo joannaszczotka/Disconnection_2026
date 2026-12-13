@@ -62,8 +62,8 @@ ALPHA = 0.05          # per-bin threshold used when FDR_METHOD == "none"
 # and the comparison would be uninterpretable.
 #
 # Expect FEWER responders with raw counts: at 5 ms with ~100 trials the median cell holds
-# ~2 spikes, so power is genuinely lower. A drop is therefore expected and is NOT by
-# itself evidence that the smoothed result was wrong. The informative comparisons are
+# ~2 spikes, so power is genuinely lower. A drop is therefore expected and is not by
+# itself informative. The more useful comparisons are
 # WHICH units change class, and whether onset estimates move earlier once the causal
 # kernel's lag is removed.
 SIGNAL = os.environ.get("DISCO_SIGNAL", "fr_hz")
@@ -256,8 +256,8 @@ def process_one_file(path):
         # A column that is NaN in EVERY trial is a deliberately masked bin (the
         # stimulus-offset artifact window, see mask_offset_artifact.py), not missing
         # data. Testing completeness against those would discard every trial of every
-        # masked stimulus and silently report zero responders — which it did, until
-        # this was fixed. Sporadic NaN still means a genuinely incomplete trial and
+        # masked stimulus and report zero responders, so they are excluded from the
+        # completeness test. Sporadic NaN still means a genuinely incomplete trial and
         # still drops that trial.
         masked_cols = np.isnan(M).all(axis=0)
         M = M[~np.isnan(M[:, ~masked_cols]).any(axis=1)]

@@ -8,7 +8,7 @@ and lettering constant transfers unchanged.
 
 TWO FIGURES, NOT ONE PLATE (JS, 2026-11-26). An earlier version stacked both stimuli on
 one 65 cm page. Nothing about fig 5's layout survives that -- letters, gutters and row
-gaps all had to be re-tuned, and each attempt was wrong in a new way. Split into two
+gaps all had to be re-tuned. Split into two
 fig-5-sized figures, every constant is fig 5's again and the letters restart at A.
 
 WHY IT REPLACED THE OLD S23. The previous version drew only panel A and ONE combined film
@@ -179,7 +179,7 @@ LETTERS = list("ABCDEFGHI")
 # E sit in clear gutter space left of their y-axis labels.
 #
 # Earlier versions of this cell used .030 for the side panels, on the assumption that this
-# column was too narrow for .055. That assumption was wrong and is what put the letters on
+# column was too narrow for .055, which is what put the letters on
 # the tick labels; every subsequent fix (moving them above the panels, widening the side
 # gridspec to 1.05, the inside-the-panel fallback) was treating a symptom. With the figure
 # now at fig 5's own page size, fig 5's own offsets apply unchanged.

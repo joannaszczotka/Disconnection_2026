@@ -110,8 +110,8 @@ def read_htsv(experiment, subject):
 
     This is the authoritative onset source: `ephys_stimulus_times.csv` was assembled by
     pasting these onsets beside a label list, and for at least one session (Francis d1)
-    the two came from different streams, so its labels are wrong while its times are not.
-    The htsv carries no labels, which is exactly why it cannot suffer that bug.
+    the two came from different streams, so its labels and its times disagree. The htsv
+    carries no labels, which is exactly why it cannot suffer that mismatch.
     """
     h = pd.read_csv(DATA_ROOT / experiment / subject / "stimulus_times.htsv", sep="\t")
     return h["onset"].values.astype(float)

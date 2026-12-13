@@ -303,12 +303,11 @@ class OOThreshold:
             return out
         res = res[res["state"] == "off"]
         for _, r in res.iterrows():
-            # Assign each OFF to the trial whose WINDOW contains it. Searching `trials`
-            # (the stimulus times) was wrong: every window starts at trials[i]+lo, i.e.
-            # ~1 s BEFORE its own stimulus, so an OFF beginning pre-stimulus has
-            # start_time < trials[i], landed on trial i-1, and was then silently dropped
-            # by the rel_s >= hi guard below. That removed EVERY pre-stimulus OFF --
-            # measured: onsets began at +2.5 ms and ongoing_at_stim was 0 everywhere.
+            # Assign each OFF to the trial whose WINDOW contains it, searching
+            # `trials + lo` rather than the stimulus times: every window starts at
+            # trials[i]+lo, about 1 s BEFORE its own stimulus, so an OFF beginning
+            # pre-stimulus has start_time < trials[i] and must not be matched against the
+            # stimulus time itself. This is what keeps pre-stimulus OFF periods.
             ti = int(np.searchsorted(trials + lo, r.start_time, side="right") - 1)
             if ti < 0 or ti >= n_tr:
                 continue
@@ -395,9 +394,8 @@ if os.environ.get("DISCO_OFF_ASSEMBLE"):
 n_done = 0; t0 = time.time()
 for fi, fpath in enumerate(remaining):
     fname = Path(fpath).name
-    # NB the original stripped "_perCL_kr.csv" -- stale from before the parquet switch,
-    # so sep kept the whole filename and subject/experiment/probe came out as
-    # "..._imec0" / "perCL" / "trials.parquet". Every id column downstream joins on was wrong.
+    # _sep_of strips the parquet suffix; the id columns every downstream join uses are
+    # derived from it, so the suffix list must track the file naming.
     sep   = _sep_of(fname)
     print(f"\n[{fi+1}/{len(remaining)}] {sep}  ({time.strftime('%H:%M:%S')})")
     try:
@@ -438,11 +436,10 @@ for fi, fpath in enumerate(remaining):
             print(f"  TGRID set: {len(TGRID)} bins, "
                   f"{TGRID[0]*1000:.1f} → {TGRID[-1]*1000:.1f} ms")
 
-        # Exact float equality is WRONG here. When TGRID is read back from
+        # Exact float equality cannot be used here. When TGRID is read back from
         # time_grid.csv (any resume, or any run into an existing OUT_DIR) the CSV round
-        # trip perturbs some values by ~1e-16: measured 52 of 400 bins, so 13% of every
-        # trial was silently dropped, changing the detector's operating point on 87% of
-        # trials. Snap each bin_time to the nearest grid value within half a bin instead.
+        # trip perturbs some values by ~1e-16, so bins would fail to match. Snap each
+        # bin_time to the nearest grid value within half a bin instead.
         # This restores those bins AND preserves the "every bin_time is exactly in TGRID"
         # invariant that the searchsorted scatter below depends on.
         _bt = df["bin_time"].to_numpy()
@@ -635,8 +632,8 @@ for fi, fpath in enumerate(remaining):
             pd.DataFrame(tc_rows).to_parquet(
                 SHARD_TC / f"{sep}.parquet", compression="zstd", index=False)
         if per_off_rows:
-            # Fail loudly if an arm reports nothing pre-stimulus: that is not a quirk,
-            # it is a trial-assignment bug (see OOThreshold.detect).
+            # Fail loudly if an arm reports nothing pre-stimulus: OFF periods occur
+            # spontaneously, so an all-post-stimulus set means trials were misassigned.
             _on = np.array([r["onset_ms"] for r in per_off_rows])
             if len(_on) > 200 and (_on < 0).sum() == 0:
                 raise RuntimeError(

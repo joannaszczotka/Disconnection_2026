@@ -100,9 +100,8 @@ REVISION_OUT = SHARED_REVISION_OUT
 # trial-invariant files like fsi_clusters.json) rather than PROCESSED, which moves under
 # DISCO_ARTIFACT.
 #
-# The evoked LFP USED to be listed here, on the reasoning that a spike-band mask cannot
-# touch the LF band. That reasoning was correct but the conclusion was wrong: the transient
-# is ALSO in the bipolar evoked LFP (biphasic at 208->210 ms, absent in flash, significant
+# The evoked LFP is NOT listed here. A spike-band mask does not touch the LF band, but the
+# transient is also in the bipolar evoked LFP (biphasic at 208->210 ms, absent in flash, significant
 # per-animal in both stimuli and both readouts; bipolar attenuates it to 2-5% of the evoked
 # response but does not remove it). It is therefore artifact-VARIANT and lives under
 # PROCESSED, produced by preprocessing/mask_lfp_artifact.py.

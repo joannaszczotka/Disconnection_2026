@@ -76,10 +76,8 @@ REPO  = _repo()
 import os as _os
 PEAKS = Path(_os.environ.get("DISCO_COSCTRL_PEAKS",
                              Path(PSTH_DIR) / "cosine_r3_7_controls" / "peaks.csv"))
-# Was REPO/"data"/"r_stats"/"cosine" -- hardcoded to the RAW tree, so panels B and C
-# were drawn from raw LMM output while A, D and E were masked (found 2026-10-28, same
-# class of bug as the hardcoded psths path in cosine_shuffle_baseline.py). R_STATS is
-# already imported from config above and follows DISCO_ARTIFACT.
+# R_STATS, not a literal data/r_stats path: it is imported from config above and follows
+# DISCO_ARTIFACT, so every panel of this figure reads the same tree.
 RS    = R_STATS / "cosine"
 
 K = ["subject_expt_probe", "region", "stimulus", "state"]

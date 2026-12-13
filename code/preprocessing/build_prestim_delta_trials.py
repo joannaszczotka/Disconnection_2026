@@ -70,7 +70,7 @@ NOBAK = Path(os.environ.get("DISCOFLOW_NOBAK_ROOT", "/Volumes/npx_nfs/nobak/disc
 DATA_ROOT = Path(os.environ.get("DISCOFLOW_DATA_ROOT", "/Volumes/npx_nfs/shared_s3"))
 
 # REVISION_OUT, never SHARED_REVISION_OUT: the latter is pinned to the raw tree on
-# purpose, and writing there under DISCO_ARTIFACT=masked is the silent-raw-build bug.
+# purpose, so writing there under DISCO_ARTIFACT=masked would label a raw build masked.
 OUT_DIR = Path(_cfg.REVISION_OUT) / "rebuttal_cache"
 
 WINDOWS = {"w1": (-1.0, -0.05), "w2": (-2.0, -0.05), "w4": (-4.0, -0.05)}

@@ -346,9 +346,7 @@ def save_docx(panel_a, panel_b, panel_c, out_path,
         "during NREM sleep against whether the trial contained a truncating OFF period. "
         "LMM per class: fraction ~ OFF present + baseline firing rate + (1 | subject) "
         "+ (1 + OFF present | probe insertion), grouped on the unique probe insertion "
-        # 123 was hardcoded here and at the panel-C note below, and never recomputed.
-        # It predates both the cohort filter and the flash/click/puff stimulus guard.
-        # Re-derived 2026-11-22 from the shipped Nov-17 inputs under DISCO_COHORT=
+        # Insertion counts are derived from the shipped inputs under DISCO_COHORT=
         # standard: panel A has 135 distinct subject_expt_probe over 27 subjects, and
         # panel B's cosine input has 142. The only log on disk (masked_20260925) says
         # 139, from the pre-guard build -- three numbers, none of them 123.

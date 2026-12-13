@@ -42,8 +42,8 @@ LFP_GLOB = str(LFP_BASE_DIR / "evoked_lfps_*.csv")
 REPO_ROOT = Path(__file__).resolve().parents[2]
 # This is the RAW staging, hence SHARED_PROCESSED rather than PROCESSED.
 #
-# NB "artifact-invariant" was the old justification for that choice and it is WRONG --
-# the solenoid turn-off transient IS present in the bipolar evoked LFP (biphasic at
+# This staging is NOT artifact-invariant: the solenoid turn-off transient is present in
+# the bipolar evoked LFP (biphasic at
 # 208 -> 210 ms, significant per-animal in click and puff, flat in flash; bipolar
 # attenuates it to 2-5% of the evoked response but does not remove it). The corrected
 # copy under PROCESSED/artifact_masked/ is made from THIS file by

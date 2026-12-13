@@ -16,8 +16,8 @@ WHAT CHANGED vs the original, all plumbing:
   sep       `fname.replace("_perCL_kr.csv", "")` stripped nothing once the input became
             parquet, so subject_expt_probe kept the whole filename and
             subject/experiment/probe came out as "..._imec0" / "perCL" / "trials.parquet".
-            (The same stale-strip bug was found and fixed in build_off_strata.py.)
-            Every id column downstream joins on was wrong.
+            The suffix list must track the file naming, since every id column the
+            downstream joins use is derived from it.
 
   cohort    psths/ is a 31-animal SUPERSET carrying RAW stimulus labels. Without a filter
             the 7 revision animals mix into a published analysis; without relabelling the

@@ -293,7 +293,7 @@ def main():
             # Relabel stimuli that are not comparable across the cohort. Doing this
             # HERE, once, rather than in each of the ~12 consumers, is deliberate: a row
             # that never carries the label "click" cannot be pooled into a click figure
-            # by a script that forgot to filter. See cohort.STIMULUS_RENAMES for what
+            # by a consumer that does not filter. See cohort.STIMULUS_RENAMES for what
             # these events actually are and how it was verified.
             #   click -> fast_isi_click   (2.087 s train, not the 15-17 s design)
             #   tone  -> omission         (a withheld click, i.e. silence)

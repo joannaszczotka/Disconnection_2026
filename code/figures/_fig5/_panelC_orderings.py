@@ -1455,14 +1455,13 @@ def _ridge_data_fig5(tiers, lat_hi=0.30):
         trace  = per-group mean, MIN-MAX normalised per state x group, then its own
                  pre-stimulus baseline subtracted
         height = h = n_responders(state, group) / n_max, so the ridge is SHORT where
-                 few neurons respond. This is what makes REM small there, and it is
-                 the piece I had dropped.
+                 few neurons respond. This is what makes REM small.
         fill   = KDE of exc_peak_s, the per-state responder peak latency
 
     Responder counts and latencies come from df_responders, the same source that file
-    uses -- not from a threshold invented here. That also settles the 54% vs 19%
-    discrepancy: the 2 SD stand-in counted roughly three times too many REM responders,
-    so REM's ridge was roughly three times too tall.
+    uses, rather than from a threshold applied here: a plain 2 SD criterion calls roughly
+    three times as many REM units responders (54% against 19%) and inflates REM's ridge
+    by the same factor.
     """
     import sys as _s
     if _PC_CFG_PATH not in _s.path:

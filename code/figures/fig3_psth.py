@@ -37,11 +37,10 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 import sys as _sys; _sys.path.insert(0, str(REPO_ROOT / "code")); import config as _cfg  # variant-aware paths
 DATA_DIR = _cfg.PROCESSED
 PSTH_CACHE = _cfg.PSTH_CACHE
-# Artifact-AWARE. An earlier fix pointed this at SHARED_PROCESSED on the belief that a
-# spike-band mask could not reach the LF band. Measurement disproved that: the transient is
-# in the bipolar evoked LFP too, so there is now a corrected product written by
-# preprocessing/mask_lfp_artifact.py and this must follow DISCO_ARTIFACT like everything
-# else. Under raw, PROCESSED == SHARED_PROCESSED, so the published figure is unchanged.
+# Artifact-AWARE, not SHARED_PROCESSED: the switching transient is present in the bipolar
+# evoked LFP as well as the spike band, so preprocessing/mask_lfp_artifact.py writes a
+# corrected product and this path must follow DISCO_ARTIFACT like everything else.
+# Under raw, PROCESSED == SHARED_PROCESSED, so the published figure is unchanged.
 LFP_PATH = DATA_DIR / "evoked_lfps.parquet"
 RESPONDERS_PATH = DATA_DIR / "df_responders.parquet"   # artifact-aware, must NOT be shared
 FIG_DIR = _cfg.FIG_DIR

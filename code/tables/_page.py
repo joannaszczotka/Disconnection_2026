@@ -26,7 +26,7 @@ PAD_IN = 0.10            # Word's default cell padding, left + right
 def _fit_tables(doc, usable_in=USABLE_IN):
     """Fit every table into `usable_in` WITHOUT breaking words.
 
-    The first version of this scaled all columns by one factor. That is wrong: a column
+    Columns are not scaled by a single common factor: a column
     holding "Forebrain" has a hard floor of one word's width, and squeezing it below that
     makes Word break the word character by character, stacking it vertically. A column of
     single letters is worse than a slightly wider table.

@@ -89,9 +89,8 @@ KR_GLOB  = str(PSTH_DIR / "*_perCL_trials.parquet")
 # COHORT IS PART OF THE IDENTITY of both the shards and the table. Without it, a
 # `published` run writes "not in cohort, skip" markers that a later `extended` run reads
 # as completed work and silently skips those probes -- and the manifest then records a
-# cohort the file does not have. The same bug, in the same shape, bit the responder
-# timecourse producer today via DISCO_VARIANT. Cohort leaks BOTH ways, so it is tagged
-# rather than merely recorded.
+# cohort the file does not have. Cohort leaks BOTH ways, so it is tagged in the filename
+# rather than merely recorded inside it.
 _COH = os.environ.get("DISCO_COHORT", "extended").strip() or "extended"
 _CTAG = "" if _COH == "extended" else f"_{_COH}"
 

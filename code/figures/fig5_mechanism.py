@@ -193,16 +193,11 @@ PARC = os.path.join(REV, "dorsal_parcellation.npz")
 #                    EXACTLY on the sessions whose trial times have not moved (Arvid d1,
 #                    Bert d2: n 100%, nact 100%, s max|diff| 2.3e-13, r = 1.0000000000),
 #                    but is a NEWER VINTAGE.
-# Why it matters here and not only for S23: the August files predate the 2026-09-02
-# stimulus-time correction, so their trial_time no longer agrees with the OFF staging the
-# film merges them against. Measured on puff/NREM, 2026-11-22:
-#       old build, round(2) key:   960 / 2308 OFF trials matched =  41.6%
-#       old build, round(1) key:  1884 / 2308                    =  81.6%
-#       new build, either key:    2308 / 2308                    = 100.0%
-# So the published panel B was drawn on ~42% of eligible trials, dropped silently at the
-# merge. `new` also drops Rambo day1 (gone from psths/ since 2026-09-15) and adds six
-# day1 sessions the August build predates. Default stays "old": this switch exists to
-# render the two side by side, not to adopt one quietly.
+# The two builds differ in their trial_time convention: the August files predate the
+# 2026-09-02 stimulus-time correction, so they key against the OFF staging differently
+# from the current build, which matches every eligible trial. `new` also drops Rambo day1
+# and adds six day1 sessions the August build predates. The switch exists to render the
+# two side by side.
 _TC_SRC = os.environ.get("DISCO_S22_TC", "old").strip().lower()
 if _TC_SRC not in ("old", "new"):
     raise SystemExit(f"DISCO_S22_TC must be old|new, got {_TC_SRC!r}")
@@ -277,12 +272,9 @@ print("inputs OK ->", FIGS)
 #   ensure_perneuron()   -> times, pre, band, ctl, Wm/Nm/Rm, pk, keep, idxord,
 #                           dWa/dNa/dRa, _rm, _rsem, ZM, RAWm, HZMAX, N_REM, NOISE, LAT
 #   ensure_remtrials()   -> REMt, REMp, BLAB, TH_ON
-_SRC_PERNEURON   = r'''# COHORT (2026-10-30). Both products are 31-animal SUPERSETS and cohort is a read-time
-# filter, so under DISCO_COHORT=standard everything built here -- and `wr`, which every
-# downstream panel merges against -- was silently 31 animals, not 28. Measured drops:
-# psth_cache 49,647,680 -> 48,719,840 (1.9%), per_neuron_state 277,984 -> 273,160 (1.7%).
-# Filtering at the read is what makes the whole module cohort-correct, because `wr` is
-# derived from `ps` and propagates to every consumer.
+_SRC_PERNEURON   = r'''# COHORT. Both products are 31-animal supersets and cohort is a read-time filter, so the
+# filter is applied at the read: that is what makes the whole module cohort-correct,
+# because `wr` is derived from `ps` and propagates to every consumer.
 P  = _cfg.select_cohort(pd.read_parquet(PSTH), "probe")
 ps = _cfg.select_cohort(pd.read_parquet(PNS))          # default key subject_expt_probe
 
@@ -1179,14 +1171,13 @@ def _ridge_data_fig5(tiers, lat_hi=0.30):
         trace  = per-group mean, MIN-MAX normalised per state x group, then its own
                  pre-stimulus baseline subtracted
         height = h = n_responders(state, group) / n_max, so the ridge is SHORT where
-                 few neurons respond. This is what makes REM small there, and it is
-                 the piece I had dropped.
+                 few neurons respond. This is what makes REM small.
         fill   = KDE of exc_peak_s, the per-state responder peak latency
 
     Responder counts and latencies come from df_responders, the same source that file
-    uses -- not from a threshold invented here. That also settles the 54% vs 19%
-    discrepancy: the 2 SD stand-in counted roughly three times too many REM responders,
-    so REM's ridge was roughly three times too tall.
+    uses, rather than from a threshold applied here: a plain 2 SD criterion calls roughly
+    three times as many REM units responders (54% against 19%) and inflates REM's ridge
+    by the same factor.
     """
     import sys as _s
     if _PC_CFG_PATH not in _s.path:
@@ -1314,10 +1305,10 @@ NQ, MINCELL, MINAN = 5, 8, 5
 # the cosine panels' 24 "drops 3 more animals". The figure was applying two different
 # minimums to the same REM trials.
 #
-# WHY IT MATTERED. Pooled, the change is nearly invisible (terciles 304/297/299 ->
-# 334/322/325 in cortex, ordering and shape unchanged -- rendered and checked before the
-# edit). Split by stimulus, which fig. S23 does, 24 discarded 14 of 18 animals for click
-# and emptied its REM cortex panel entirely.
+# WHY IT MATTERS. Pooled, the choice is nearly invisible (terciles 304/297/299 ->
+# 334/322/325 in cortex, ordering and shape unchanged). Split by stimulus, which fig. S23
+# does, the higher minimum retains too few animals per stimulus to draw the REM cortex
+# panel.
 #
 # WHY NOT KEEP 24. Its justification in the original source was that thinner animals
 # "took the rank test from p=.005 to p=.049" -- a threshold set by its effect on a
@@ -1834,12 +1825,11 @@ import sys as _sys; _sys.path.insert(0, f"{MAN}/Disconnection/code"); import con
 # so bins before 195 ms are provably identical), but the ROW each trial lands in
 # is not. Resolve through config (2026-10-28).
 OT=str(_cfg.R_STATS / "off_lmm" / "inputs" / "off_truncation_aligned" / "per_trial.csv")
-# PER and RT were hardcoded to f"{REV}/..." here, which OVERWROTE the artifact-aware
-# values set at the top of the file -- so the film read the RAW tree whatever
-# DISCO_ARTIFACT said, while the provenance banner printed a path the film never used.
-# This is the same bug OT carried until 2026-10-28; RT and PER were left behind. PER is
-# no longer read at all (the strata now come from the probe detector), and RT resolves
-# through _tc() so DISCO_S22_TC reaches the film. PARC is artifact-invariant.
+# Resolve PER and RT through config, never a literal f"{REV}/..." path: a literal here
+# would overwrite the artifact-aware values set at the top of the file and the film would
+# read a different tree from the one the provenance banner prints. PER is no longer read
+# at all (the strata now come from the probe detector), and RT resolves through _tc() so
+# DISCO_S22_TC reaches the film. PARC is artifact-invariant.
 PARC=f"{REV}/dorsal_parcellation.npz"
 SC={"noOFF":"#1a1a1a","atOnset":"#7048e8","eG":"#C7382D","lG":"#E0855A"}
 SL={"noOFF":"no OFF","atOnset":"global OFF at onset","eG":"early global","lG":"late global"}

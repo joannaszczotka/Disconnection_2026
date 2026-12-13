@@ -79,8 +79,8 @@ def code_lines(text):
 
     Crude is the right amount here: the question is only whether a NAME is used in code
     or merely discussed in prose, and fig3_psth.py discusses SHARED_PROCESSED at length
-    in a comment explaining a past mistake. An AST walk would be exact but would also
-    miss the same name inside an f-string.
+    in a comment. An AST walk would be exact but would also miss the same name inside an
+    f-string.
     """
     out, in_doc, delim = [], False, None
     for ln in text.splitlines():

@@ -54,7 +54,7 @@ def main():
     dup = lab.duplicated(["sep", "source"]).sum()
     if dup:
         raise SystemExit(f"{dup} duplicated (sep, source) rows in {src_all} -- refusing to "
-                         f"stage. See the pooling-glob bug in build_ei_labels_ccg.py.")
+                         f"stage. Rebuild the pooled file from a single run's per-sep files.")
 
     conns = []
     for f in sorted(glob.glob(str(SRC / "*_connections.csv"))):

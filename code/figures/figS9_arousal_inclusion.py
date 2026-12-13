@@ -27,44 +27,29 @@ states the rule outright, and a model fitted at draw time sits in no FDR family 
 table. Both models are now 19_arousal_inclusion_glmm.R and this figure reads
 arousal_inclusion.csv.
 
-GEE -> GLMM, and what moved. 1_arousal_glmm.R line 2 records that table S2's arousal
-analysis was already migrated from GEE to a binomial GLMM; nothing in code/analysis/ fits
-a GEE any more, and keeping one here would print marginal odds ratios beside the
-subject-specific ones in tables S2 and S11. No CONCLUSION changed. Two reported
-statements did:
-  * the arousal term in D went from OR 0.95, p = 0.49 (GEE) to OR 0.91, p = 8e-8 (GLMM),
-    so it can no longer be described as null -- the argument now rests on the state
-    effect being ~5x larger, which is the harder version to attack;
-  * pre-stimulus OFF occupancy in E went from OR 1.36, p = 0.007 to OR 0.94, p = 0.52.
-    That term is NOT annotated on the panel: its estimate runs 1.36 / 1.06 / 0.94 / 0.26
-    across the four specifications tried, i.e. it inverts with the definition of
-    truncation, which is the signature of the per-trial-threshold detectability bias
-    rather than of biology. It stays in the model as a control; it is not a finding.
+STATISTICS ARE READ, NOT FITTED. Panels D and E report a binomial GLMM fitted in
+code/analysis/19_arousal_inclusion_glmm.R, consistent with the rest of the paper; this
+figure reads arousal_inclusion.csv and draws it. Pre-stimulus OFF occupancy is carried in
+the model as a control and is not annotated on the panel.
 
-AND THE n IN E WAS WRONG BEFORE. off_causal/per_trial.csv is one row per PROBE per trial,
-so the 42,217 "NREM trials" in the response letter counted the same trial up to six times.
-The export collapses to 13,214 trials, consistent with the 13,456 fig. S1 reports for the
-same schedule. Panel E bins the SAME collapsed file the model was fitted on, so the
-picture and the odds ratio cannot disagree.
+PANEL E'S UNIT IS THE TRIAL. off_causal/per_trial.csv holds one row per PROBE per trial,
+so the export collapses it to one row per trial: 13,214 NREM trials, consistent with the
+13,456 fig. S1 reports for the same schedule. The panel bins the same collapsed file the
+model was fitted on, so the picture and the odds ratio cannot disagree.
 
-PANEL B IS KEPT AS DRAWN (JS, 2026-11-27), AND HERE IS WHAT IT DOES. In the "included"
-analysis a neuron counts as a responder if it passed the test on arousing OR on
-non-arousing trials -- two separate detections, OR-ed at read time by base_state +
-.any(). Those are two chances to pass, and the chances are not equal between states:
-all 28 animals have arousal-from-NREM rows, but only 6 of 26 have arousal-from-REM. So
-the union adds +13.8 points to NREM and +2.0 to REM, and the NREM-REM gap WIDENS from
-32 to 44 points -- in every anatomical family, not just cortex. The panel's fractions are
-factual; what must not be claimed from them is that the gap surviving is evidence, since
-unequal opportunity alone would do that. The legend states the scoring rule, and the
-response text carries the matched comparison (non-arousing NREM 64% vs REM 32%; arousing
-62% vs 19%), which makes the same point without the loophole.
+PANEL B'S SCORING RULE. In the "included" analysis a neuron counts as a responder if it
+passed the test on arousing OR on non-arousing trials -- two separate detections, OR-ed at
+read time by base_state + .any(). The two states do not have equal opportunity to pass:
+all 28 animals have arousal-from-NREM rows, but only 6 of 26 have arousal-from-REM, so the
+union adds +13.8 points to NREM and +2.0 to REM and widens the NREM-REM gap in every
+anatomical family. The legend states the scoring rule, and the matched comparison
+(non-arousing NREM 64% vs REM 32%; arousing 62% vs 19%) is reported in the response text.
 
 VARIANT, AND WHERE THIS WRITES. DISCO_VARIANT must be "arousal" -- that is what keeps the
-arousal-state rows and sets the `arousal` flag (config.select_trials), and it is set
-BELOW BEFORE config is imported, because setting it afterwards is a no-op (the notebook
-cell could silently run `main` and produce a constant arousal term with p = nan). The
-variant also REDIRECTS config.FIG_DIR to figures/arousal/artifact_<x>. This is a
-manuscript figure, so it is written to the MAIN figures directory, resolved explicitly.
+arousal-state rows and sets the `arousal` flag (config.select_trials) -- and it is set
+BELOW BEFORE config is imported, since setting it afterwards has no effect. The variant
+also redirects config.FIG_DIR to figures/arousal/artifact_<x>. This is a manuscript figure,
+so it is written to the MAIN figures directory, resolved explicitly.
 
 COHORT. select_cohort is applied wherever the frame carries a session key. The notebook
 applied it to panel D only, so A, B, C and E were drawn over the 31-animal superset.
