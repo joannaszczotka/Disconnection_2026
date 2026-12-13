@@ -65,9 +65,12 @@ if f"{REPO}/code" not in _sys.path:
 import config as _cfg
 FIGS = f"{REPO}/notebooks/figs_mechanisms"; os.makedirs(FIGS, exist_ok=True)
 
-# pre-fix input, read from the archive ON PURPOSE (see provenance warning)
-OT = (f"{REPO}/data/archive/prefix_stale_2026-09-02/r_stats/off_lmm/inputs/"
-      "off_truncation_aligned/per_trial.csv")
+# Current tree, artifact-aware -- the same resolution fig5_mechanism.py uses. An earlier
+# version read a pre-fix copy out of data/archive/ so it could join on trial_time against
+# the pre-fix responder timecourse; nothing here does that join any more (OT is read only
+# by _SRC_PERCOLATION, which has no caller), and the archive path made a clone fail on the
+# assert below.
+OT = str(_cfg.R_STATS / "off_lmm" / "inputs" / "off_truncation_aligned" / "per_trial.csv")
 
 # ── ARTIFACT-AWARE INPUT RESOLUTION (2026-10-29) ────────────────────────────────
 # Every input below used to be f"{REV}/..." -- an absolute path into the RAW tree.
