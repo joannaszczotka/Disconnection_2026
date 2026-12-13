@@ -13,9 +13,11 @@ pyarrow==13.0.0
 statsmodels==0.14.0
 python-docx==1.2.0
 
-# Optional. figS17b_latencytables.py uses the perceptually uniform `lipari` colormap when
-# this is present and falls back to a built-in map when it is not; the figure renders
-# either way, with a different palette.
+# Left commented on purpose, so `pip install -r` does not pull it in.
+# figS17b_latencytables.py uses cmcrameri's `lipari` colormap when it is importable and
+# otherwise builds its own `sunset` map. The figure in the paper is the `sunset` version,
+# so installing this renders that one figure in different colours. Everything else is
+# unaffected.
 # cmcrameri==1.9
 
 # Required only to rebuild the processed caches from raw recordings
