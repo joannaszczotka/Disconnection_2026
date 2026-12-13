@@ -19,11 +19,10 @@ and `root` are dropped: they are not recording targets, not regions with no cove
 Regions seen in fewer than MIN_INS insertions are pooled out of the figure entirely and
 the count of what that removed is printed.
 
-COHORT -- AND A DISCREPANCY WORTH KNOWING. The filter is applied HERE, via
-cohort.in_cohort, not in the cached inventory, so the cohort stays a read-time decision.
-The PUBLISHED figure was made with DISCO_COHORT=extended, the full 31 animals: that
-reproduces its printed numbers exactly (CA1 1,474 units / 73 insertions; MB 1,039 / 66),
-while `standard` gives 1,422 / 68 and `published` gives 1,321 / 62.
+COHORT. The filter is applied HERE, via cohort.in_cohort, not in the cached inventory,
+so the cohort stays a read-time decision. Render this figure with DISCO_COHORT=extended,
+the full 31 animals, which gives CA1 1,474 units / 73 insertions and MB 1,039 / 66;
+`standard` gives 1,422 / 68 and `published` 1,321 / 62.
 
 That is defensible and probably deliberate -- S2 documents what was RECORDED, and a
 coverage figure that hid three animals because a later analysis excluded them would be

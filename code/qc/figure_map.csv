@@ -51,7 +51,7 @@ S3,47,code/figures/figS3_recording_coverage.py,certain,HARVESTED 2026-10-31 from
 3,,code/figures/fig3_psth.py,likely,PSTH+LFP panels; cortical-spread panels likely from a revision notebook
 4,,code/figures/fig4_cosine.py,certain,panel set split with fig4_popclass.py
 4,,code/figures/fig4_popclass.py,certain,population-class violins
-5,,code/figures/fig5_mechanism.py,certain,THE LIVE PRODUCER - it renders figures/artifact_masked/fig5_mechanism.png and .pdf. This row pointed at fig5_summary.py until 2026-11-22 and carried an empty note; that script renders fig52.png/.pdf (2026-11-11) which is NOT the published figure 5. Identical defect to the S23 row fixed the same day - the map named a superseded producer with confidence `certain`
+5,,code/figures/fig5_mechanism.py,certain,THE LIVE PRODUCER - it renders figures/artifact_masked/fig5_mechanism.png and .pdf. Not to be confused with fig5_summary.py which renders fig52.png/.pdf and is listed separately as 5-prev
 5-prev,,code/figures/fig5_summary.py,superseded,Renders fig52.png and .pdf - an earlier summary layout rather than the published figure 5. SUPERSEDED by fig5_mechanism.py but left in place and still rendering. Kept in the table so the predecessor is findable and is not mistaken for the live one
 S4,,code/figures/figS4_incr_decrFR.py,certain,number matches
 S4,,code/figures/figS4b_crossmodal_suppressed.py,certain,panel b

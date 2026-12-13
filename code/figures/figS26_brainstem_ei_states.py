@@ -32,12 +32,10 @@ brainstem_ei_lozano_plots.ipynb, cell 18, which was already written self-contain
 Changes on the way in: the two input paths resolve through config instead of being
 hardcoded, and the figure is saved rather than only shown. Nothing else differs.
 
-COHORT -- NOT APPLIED, AND THAT IS WHAT THE PUBLISHED FIGURE DID. Measured
-2026-10-31: under DISCO_COHORT=standard, select_cohort would drop 7.4% of
-ei_labels_ccg (986 -> 913 typed neurons, 22 -> 20 animals) and 6.6% of
-brainstem_baseline_fr. So the published census of 986 is the UNFILTERED count, and
-this figure counts a different population from the evoked-analysis figures, which run
-on standard (28 animals).
+COHORT. This figure runs unfiltered, so its census of 986 typed neurons is the full
+count. Applying DISCO_COHORT=standard would drop 7.4% of ei_labels_ccg (986 -> 913
+neurons, 22 -> 20 animals) and 6.6% of brainstem_baseline_fr, so the population here is
+not the same one the evoked-analysis figures use, which run on standard (28 animals).
 
 For an E/I classification census that is defensible: the three FAST_ISI animals are
 excluded from `standard` because their click is relabelled and carries no comparable
