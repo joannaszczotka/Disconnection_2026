@@ -334,8 +334,8 @@ def render():
 
     _division_labels(fig, gs, cm, blocks)
 
-    # Both names are LITERALS on purpose. code/qc/audit_figure_outputs.py finds a
-    # producer's outputs by matching FIG_DIR / "<name>.png"; a path built by
+    # Both names are LITERALS on purpose, so the outputs can be found by searching the
+    # source for FIG_DIR / "<name>.png"; a path built by
     # interpolating the extension does not match, and the figure then reports as having
     # no declared output -- which drops it out of the staleness audit entirely. That is
     # why fig3_psth.py reads as NO OUTPUT DECLARED, and this one should not join it.

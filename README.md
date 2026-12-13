@@ -37,7 +37,7 @@ no editing is needed. `python code/qc/check_portability.py` enforces that.
 │   ├── figures/         one script per main and supplementary figure
 │   ├── tables/          DOCX renderers for the supplementary tables
 │   ├── controls/        reviewer-response controls
-│   └── qc/              provenance and output audits; figure_map.csv, release_policy.csv
+│   └── qc/              check_portability.py
 ├── data/                from GIN, not in this repo — processed/ and r_stats/
 └── figures/, tables/    rendered outputs, regenerated locally, not in this repo
 ```
@@ -82,9 +82,10 @@ contrast/emmeans CSVs to `data/r_stats/`; the figure and table scripts read thos
 With the GIN data in place the first stage is already done — start at `code/analysis/` to
 refit the models, or go straight to `code/figures/` and `code/tables/`.
 
-Every figure maps to its producer in **`code/qc/figure_map.csv`**; the table renderers are
-named for their table (`code/tables/s11_table_fig5_mechanism.py` → table S11). Each script
-runs standalone:
+`./code/reproduce.sh` renders everything; `--list` prints what it would run without
+running it, and `--with-r` refits the models first. Each producer also runs standalone, and
+the table renderers are named for their table (`code/tables/s11_table_fig5_mechanism.py` →
+table S11):
 
 ```bash
 Rscript code/analysis/12_fig5_mechanism_lmm.R    # fig 5 / table S11 — the mechanism models

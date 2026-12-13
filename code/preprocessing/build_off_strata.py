@@ -63,7 +63,7 @@ probes=218, published = the frozen 24, probes=179). It previously did neither.
 
 Outputs: <psths>/off_truncation_aligned__<detector>/{per_trial,time_courses,time_grid}.csv
 Each detector writes its own directory so arms can be compared side by side; point the
-consumers at whichever wins code/qc/compare_off_detectors.py.
+consumers at whichever is wanted; code/controls/compare_off_detectors.py compares them.
 Consumed by: figS20b_cos_by_OFF_onset.py, figS21_OFFonset_popclass.py,
              11_OFF_class_BH_slope_lmm.R  (staged into data/r_stats/off_lmm/inputs/)
 

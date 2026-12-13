@@ -76,7 +76,7 @@ OT  = str(R_STATS / "off_qf" / "off_lmm" / "inputs" / "off_truncation_aligned" /
 # than hiding it. The active-now timecourses exist ONLY under artifact_masked/ -- they
 # were built after the mask and never backfilled to raw. The OFF periods, the responder
 # timecourses and the parcellation exist ONLY in the raw tree: the first two have no
-# producer to rebuild them with (see code/qc/audit_data_provenance.py) and the third is
+# producer to rebuild them with and the third is
 # pure anatomy, a label image that no stimulus artifact can touch. _art() therefore
 # resolves each input where it actually is and prints what it chose, so a reader of the
 # log knows which half came from where instead of inferring it from DISCO_ARTIFACT.

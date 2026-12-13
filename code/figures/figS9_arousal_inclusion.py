@@ -446,8 +446,8 @@ fig.text((_b0p.x0 + _b1p.x1) / 2, _yann,
          "    GLMM controls: pre-stimulus OFF occupancy + modality",
          ha="center", va="bottom", fontsize=fs(6.2), fontweight="bold", color="#333")
 
-# Output names are LITERALS: code/qc/audit_figure_outputs.py matches FIG_DIR / "<name>.png"
-# and an interpolated path drops the figure out of the staleness audit entirely.
+# Output names are LITERALS, so the outputs stay findable by searching the source for
+# FIG_DIR / "<name>.png" rather than an interpolated path.
 _PNG = FIG_DIR / "figS9_arousal_inclusion.png"
 _PDF = FIG_DIR / "figS9_arousal_inclusion.pdf"
 for _p in (_PNG, _PDF):

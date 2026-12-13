@@ -3856,7 +3856,7 @@ for lab, ax in ORDER:
     p = ax.get_position()
     fig.text(p.x0 - .055, p.y1 + .022, lab, fontsize=15, fontweight="bold",
              va="top", ha="left", color=INK)
-# Both names are written as LITERALS. code/qc/audit_figure_outputs.py discovers a
+# Both names are written as LITERALS, so a reader can discover a
 # producer's outputs by matching FIG_DIR / "<name>.png"; an f-string with the
 # extension interpolated does not match, and the figure is reported as having no
 # declared output -- i.e. it drops out of the staleness audit entirely.

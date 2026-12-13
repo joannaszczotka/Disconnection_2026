@@ -8,7 +8,7 @@ thinly covered structures stay readable instead of collapsing against the axis.
 
 PANEL A IS NOT DRAWN HERE. The four translucent brain renders showing probe insertions
 on the Allen atlas are made by hand in Blender and composited separately; this script
-owns panel B only. See code/qc/release_policy.csv.
+owns panel B only.
 
 THE COLLAPSE. Raw histology labels are collapsed to the level the figure claims: cortex
 loses its layers (RSPv5 -> RSP), and a few subcortical FAMILIES whose subdivisions carry

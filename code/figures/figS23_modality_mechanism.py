@@ -361,7 +361,7 @@ def _overlap_check(f, tag):
     except Exception as e:
         print(f"{tag}: overlap check FAILED {type(e).__name__}: {e}")
 
-# Output names are LITERALS. code/qc/audit_figure_outputs.py discovers a producer's
+# Output names are LITERALS, so a reader can find a producer's
 # outputs by matching FIG_DIR / "<name>.png"; an interpolated path drops the figure out of
 # the staleness audit entirely (see the note at the end of fig5_mechanism.py).
 _PNG_A = FIG_DIR / "figS23a_modality_mechanism.png"

@@ -15,7 +15,7 @@ Four things are checked per session:
               A spurious htsv onset (no counterpart in the export) got a scoring row, so
               it must have been dropped from BOTH or the states after it are off by one.
 
-Usage:  python code/qc/verify_trial_info.py
+Usage:  python code/preprocessing/verify_trial_info.py
 """
 import os
 from pathlib import Path

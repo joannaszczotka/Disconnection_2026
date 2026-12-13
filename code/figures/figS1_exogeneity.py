@@ -13,7 +13,7 @@ Two panels, the exogeneity check that the causal framing rests on:
 
 This figure is the reason the paper can treat stimulus timing as as-if-random with
 respect to brain state. It was ADDED during revision, which is what pushed every later
-supplementary figure down by one -- see code/qc/figure_map.csv.
+supplementary figure down by one.
 
 The 2 s isochronous train is computed and printed but deliberately NOT drawn: it is a
 different schedule and belongs in the response text, not in a panel about the jittered

@@ -93,7 +93,7 @@ and **Russell d2's click** responses should improve while flash/puff stay put.
 ## Verifying
 
 ```bash
-python code/qc/verify_trial_info.py
+python code/preprocessing/verify_trial_info.py
 ```
 
 Re-derives the answers from the raw files without importing the builder, and checks per

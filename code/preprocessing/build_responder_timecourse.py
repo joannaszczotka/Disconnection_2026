@@ -261,9 +261,8 @@ if __name__ == "__main__":
     main()
 
 # ── Validation against the files this reproduces ────────────────────────────────────
-# code/qc/validate_responder_timecourse.py compares this build with
-# revision/outputs/all_animals_{responder,wake_resp}_tc.parquet, which are READ-ONLY
-# oracles and are never written here.
+# This build is checked against revision_outputs/all_animals_{responder,wake_resp}_tc.parquet,
+# which are READ-ONLY references and are never written here.
 #
 # On the two sessions whose trial times are unchanged since those files were built
 # (see below), every number is reproduced:
