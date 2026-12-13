@@ -3,9 +3,8 @@
 WHY THIS EXISTS. The REM exogeneity panel (01_causal_framework/rem_endogenous_randomization
 .ipynb) asks whether endogenous activity is distributed uniformly through the pre-stimulus
 window, i.e. whether the stimulus clock samples it blindly. It has been running on two
-cached arrays — run_onset_rose.npz and run_onset_metrics.npz — that HAVE NO PRODUCER
-anywhere in the tree, and whose upstream csv (psths/spontaneous_runs/spontaneous_runs_v2.csv)
-no longer exists. main_scripts/spont_runs.py does not restore them: it saves run durations
+cached arrays — run_onset_rose.npz and run_onset_metrics.npz — whose upstream csv
+(psths/spontaneous_runs/spontaneous_runs_v2.csv) no longer exists. main_scripts/spont_runs.py does not restore them: it saves run durations
 and counts, never onsets, builds trials by positional concat of ephys_stimulus_times.csv
 with sscoring.csv (the merge build_trial_table.py exists to replace), and assumes a 10 s
 stimulus-free pre-period.

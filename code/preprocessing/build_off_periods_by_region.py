@@ -1,8 +1,7 @@
 # %% ═══════════════ PER-REGION OFF periods, one row per detected OFF ═══════════
 """
-Rebuilds <revision>/all_animals_off_periods.parquet -- the PER-REGION OFF table that
-fig S23 (code/figures/figS23_cortical_spread_off_strata.py, the `PER` input) reads and
-that had no producer on disk.
+Builds <revision>/all_animals_off_periods.parquet -- the PER-REGION OFF table that
+fig S23 (code/figures/figS23_cortical_spread_off_strata.py, the `PER` input) reads.
 
 RELATIONSHIP TO build_off_strata.py
 -----------------------------------

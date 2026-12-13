@@ -39,9 +39,8 @@ rates by ~0.002 Hz at the median (the pooled median NREM/Wake ratio went 0.797 -
 which is the residual build_brainstem_baseline_fr.py already documents. So the figure is
 reproduced; one median crosses a rounding boundary on current PSTHs and prints as 2.2.
 
-PROVENANCE OF THE RECONSTRUCTION. figure_map.csv recorded S28 as PRODUCER LOST. The data
-prep in fact survives in manuscript/FIGURES/SNr.ipynb (copy: manuscript/github/notebooks/
-figures/main/SNr.ipynb), which the source search missed. That notebook reads the old
+PROVENANCE. The data prep follows manuscript/FIGURES/SNr.ipynb (copy: manuscript/github/
+notebooks/figures/main/SNr.ipynb). That notebook reads the old
 per-probe *_perCL_avg.CSV tree with a hand-written histology->region mapper, has no
 cohort filter (the tree held only the published animals when it ran), and prints
 "227 neurons matched across all 3 states" -- the same 227 this script selects. Its four

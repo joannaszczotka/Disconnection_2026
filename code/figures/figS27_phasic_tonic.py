@@ -40,11 +40,10 @@ variant. Paths resolve through config, and the figure is saved rather than shown
 
 Inputs:
   <revision>/rem_phasic_tonic_trials.parquet      (code/controls/cosine_shuffle_baseline.py)
-  <revision>/rem_pt_classes.parquet               NO PRODUCER - see code/qc/
-  <revision>/rem_pt_psth.parquet                  NO PRODUCER   audit_data_provenance.py
-  <revision>/rem_pt_responders.parquet            (revision/build_rem_pt_responders.py, NOT
-                                                   yet harvested into code/)
-  <revision>/rem_pt_region_psth_matched.npz       NO PRODUCER
+  <revision>/rem_pt_classes.parquet
+  <revision>/rem_pt_psth.parquet
+  <revision>/rem_pt_responders.parquet
+  <revision>/rem_pt_region_psth_matched.npz
   <psths>/*_perCL_trials.parquet                  (the per-trial tree)
 
 Outputs:

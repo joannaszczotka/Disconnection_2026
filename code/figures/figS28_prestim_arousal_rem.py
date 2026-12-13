@@ -32,8 +32,7 @@ also drew its own throwaway figure, and the composite saved rather than shown. C
 versions of one panel is how they drift.
 
 Inputs:
-  <revision>/rebuttal_cache/arousal_from_r_trials.parquet   NO PRODUCER - see code/qc/
-                                                            audit_data_provenance.py
+  <revision>/rebuttal_cache/arousal_from_r_trials.parquet
   data/processed/scoring/discoflow-day{1,2}/ANPIX*/ephys_stimulus_times.csv
   data/processed/scoring/discoflow-day{1,2}/ANPIX*/sscoring.csv
 

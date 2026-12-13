@@ -8,10 +8,9 @@ spontaneous rate in REM, which is what the active-inhibition account predicts.
     revision/outputs/brainstem_baseline_fr.parquet
         subject_expt_probe, cluster_ids, region, state, fr
 
-WHY THIS SCRIPT EXISTS. The parquet it writes had no producer anywhere in the tree - it
-was made ad hoc and then read by two notebooks for a result that went into the reviewer
-response. The copy it replaces was dated 2026-08-19, which is BEFORE the 2026-09-01/02
-prep_PSTHs regeneration, so it was computed on superseded PSTHs as well as on the old
+WHY THIS SCRIPT EXISTS. It builds the parquet behind the brainstem baseline-rate result
+from the current PSTHs, replacing a copy dated 2026-08-19 that predates the 2026-09-01/02
+prep_PSTHs regeneration and so was computed on superseded PSTHs as well as on the old
 24-animal cohort.
 
 METHOD (matches the Fig. S9 definition of spontaneous rate):

@@ -116,11 +116,9 @@ def _film_data(metric="hz"):
     # pushed cvg above 1.0 (max 1.67) while it was still gated against 0.6 as if it
     # were a fraction. Regions over regions, one vote per region. Same fix as
     # fig5_mechanism.py (62f6837); this rule is meant to match it.
-    # npre, 2026-12-02. It used to come from all_animals_off_periods.parquet -- the
-    # REGION detector, a pre-2026-09-02 vintage that still carries Rambo -- while koff
-    # came from the PROBE detector, so one stratum rule was assembled from two unrelated
-    # OFF definitions. `ongoing_at_stim` answers the same question from the same file as
-    # koff, and sharpens it: the old npre counted regions whose first OFF began before
+    # npre and koff come from the same file and the same detector, so the stratum rule
+    # rests on one OFF definition rather than combining two. `ongoing_at_stim` also
+    # sharpens the question: the old npre counted regions whose first OFF began before
     # 50 ms, the new one counts regions with an OFF already UNDERWAY at the stimulus.
     # noOFF tightens with it -- a trial with no truncating OFF but an OFF ongoing at the
     # stimulus is not a no-OFF trial -- and onmed now takes each region's own first

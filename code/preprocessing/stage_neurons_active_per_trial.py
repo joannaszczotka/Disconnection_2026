@@ -9,7 +9,7 @@ read as a population measure. They were replaced with a genuine population measu
     baseline at any point in 0-190 ms, MINUS the same count over the 190 ms BEFORE
     the stimulus, so each trial carries its own chance level.
 
-reach_per_trial has no producer and is a DEAD input: nothing here reproduces it.
+reach_per_trial is not rebuilt here.
 
 REFERENCE IMPLEMENTATION. `_active_measures` / `dose_measure` / `dose_measure_rem`, in
 notebooks/revision_reply/15_mechanism_figure/mechanism_figure.ipynb (the panel-D-candidates

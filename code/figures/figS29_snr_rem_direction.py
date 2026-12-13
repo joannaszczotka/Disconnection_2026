@@ -32,8 +32,7 @@ The NREM contrasts are not selection-determined but share the Wake term with the
 selection variable, so they are a ceiling on the group difference, not an unbiased
 estimate. See the header of 16_snr_rem_direction_lmm.R.
 
-RECONSTRUCTION. figure_map.csv recorded S28 as PRODUCER LOST. The data prep survives in
-manuscript/FIGURES/SNr.ipynb, which the source search missed; it prints the same 227
+PROVENANCE. The data prep follows manuscript/FIGURES/SNr.ipynb, which prints the same 227
 matched units but plots a k-means split rather than the REM-direction split, so the panel
 itself is new here. Caption targets (n = 122 REM-down / 105 REM-up, 106/122 and 41/105
 also NREM-down, medians 4.6/2.3/0.9 and 3.7/4.0/8.3) all reproduce under

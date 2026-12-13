@@ -1930,7 +1930,7 @@ def _film_data(metric="hz"):
     #     flag; counting them individually weights a trial by how broadly its probes
     #     happen to sample. Regions over regions, one vote per region.
     #   * npre came from all_animals_off_periods.parquet -- the REGION detector, a
-    #     pre-2026-09-02 vintage that still carries Rambo -- while koff came from the
+    #     region-level source -- while koff came from the
     #     PROBE detector. One stratum rule built from two unrelated OFF definitions.
     #     `ongoing_at_stim` answers the same question from the same file as koff.
     #

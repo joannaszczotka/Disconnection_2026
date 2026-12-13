@@ -28,7 +28,7 @@ a read-time filter (config.select_cohort / DISCO_COHORT) and never a second cach
 per-cohort trial counts are printed so what a downstream filter will keep is visible.
 
 Reads:  <revision_out>/rebuttal_cache/prestim_delta_abs_rel.parquet  (trial list +
-        arousal label; NO PRODUCER in the repo -- falls back to the raw tree, and says so)
+        arousal label; exists only in the raw tree -- falls back there, and says so)
         <nobak>/<day>/<subject>/scoring_lfp.zarr                     (the LFP itself)
 Writes: <revision_out>/rebuttal_cache/prestim_delta_windows.parquet
         <revision_out>/rebuttal_cache/prestim_delta_windows.meta.json
@@ -75,9 +75,9 @@ def _trial_list():
         return pd.read_parquet(here), str(here), ("masked" if here != raw else "raw")
     if not raw.exists():
         raise FileNotFoundError(
-            f"{name} is missing from BOTH {here.parent} and {raw.parent}. It has no "
-            "producer in the repo; it is the trial list this script needs.")
-    return pd.read_parquet(raw), str(raw), "raw (no masked build; file has no producer)"
+            f"{name} is missing from BOTH {here.parent} and {raw.parent}; it is the "
+            "trial list this script needs.")
+    return pd.read_parquet(raw), str(raw), "raw (no masked build)"
 
 
 def main():

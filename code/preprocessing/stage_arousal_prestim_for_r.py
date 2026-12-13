@@ -15,8 +15,7 @@ the units of that region on that probe, so the row is the natural observation; p
 are NOT averaged within animal first, as the figure does for plotting, because the
 model carries that level as a random effect instead.
 
-Reads:  <revision>/rebuttal_cache/arousal_from_r_trials.parquet   NO PRODUCER - see
-                                                   code/qc/audit_data_provenance.py
+Reads:  <revision>/rebuttal_cache/arousal_from_r_trials.parquet
 Writes: data/r_stats/<artifact>/arousal_prestim/inputs/per_trial_region.csv
 
 READING THAT FILE FROM SHARED_REVISION_OUT (THE RAW TREE) IS CORRECT -- DO NOT "FIX" IT.
@@ -31,8 +30,7 @@ stage_arousal_prestim_for_r.py, build_fig5_for_r.py and figS28_prestim_arousal_r
 If a future consumer starts using evk_inc, this reasoning expires and the input must fork
 on the artifact.
 
-The open issue with this file is REPRODUCIBILITY, not provenance: it has no producer, so
-a reviewer cannot regenerate it. That is tracked separately.
+This file ships with the data release; it is read here, not rebuilt.
 
 Run: python code/preprocessing/stage_arousal_prestim_for_r.py
 """

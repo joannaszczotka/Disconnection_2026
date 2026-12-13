@@ -157,7 +157,7 @@ d <- prep(read.csv(file.path(IN, "fig5_cos_off.csv")))
 d <- d %>% group_by(subject) %>% mutate(off_z = zc(off_onset_ms)) %>% ungroup() %>% as.data.frame()
 dt <- d[is.finite(d$tau_ms), ]
 record("M1 tau ~ OFF onset",      fit_ladder("tau_ms",  "off_z", dt), "off_z", nrow(dt), nlevels(droplevels(dt$subject)), fig = "B")
-# fig5_reach.csv is GONE: reach_per_trial.parquet is a dead input with no producer.
+# fig5_reach.csv is not built; reach_per_trial.parquet is no longer an input.
 r <- prep(read.csv(file.path(IN, "fig5_neurons_active.csv")))
 rn <- r[r$state == "N", ] %>% group_by(subject) %>% mutate(pz = zc(predictor)) %>% ungroup() %>% as.data.frame()
 record("M2 neurons active ~ OFF onset", fit_ladder("d_active_pct", "pz", rn), "pz", nrow(rn), nlevels(droplevels(rn$subject)), fig = "D")

@@ -374,8 +374,8 @@ def main():
                                                    "aroused", "swa_log"]].copy()
     An["state"] = "N"; An["predictor"] = An.swa_log; An["pred_name"] = "swa_log"
 
-    # NO PRODUCER anywhere in the tree (built 2026-08-24, 15 animals); _cache() falls
-    # back to the raw copy and records that, so M6 cannot be claimed as a masked fit.
+    # Exists only in the raw tree (built 2026-08-24, 15 animals); _cache() falls back
+    # there and records it, so M6 is reported as a raw fit rather than a masked one.
     pop = pd.read_parquet(_cache("arousal_from_r_trials.parquet"))
     for c in ("sep", "region", "state"):
         pop[c] = pop[c].astype(str)

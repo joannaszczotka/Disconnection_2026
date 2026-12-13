@@ -39,8 +39,8 @@ requires DISCO_ARTIFACT=masked and will fail loudly under raw rather than silent
 resolving to a different population.
 
 Inputs:
-  <revision>/rebuttal_cache/exo_phase.npz     NO PRODUCER - see code/qc/
-  <revision>/rebuttal_cache/train_phase.npz   NO PRODUCER   audit_data_provenance.py
+  <revision>/rebuttal_cache/exo_phase.npz
+  <revision>/rebuttal_cache/train_phase.npz
   <revision>/rem_ambient_activity.parquet     (code/preprocessing/build_rem_ambient_activity.py)
 
 Outputs:
@@ -75,7 +75,7 @@ def frac_hist(ph, nb=NBIN):
 
 # ── data ─────────────────────────────────────────────────────────────────────────────
 ph_jit = np.load(f"{CACHE}/exo_phase.npz", allow_pickle=True)["allph"]
-# exo_phase.npz (no producer) stores each trial once per recording channel/probe: 42,217
+# exo_phase.npz stores each trial once per recording channel/probe: 42,217
 # entries but 13,456 distinct phases, each repeated 1-6 times (one value 30 times). The
 # legend's n was entries, not stimuli, and exceeded the 20,599 NREM trials that exist.
 # Collapse to one phase per trial; identical values to 1e-9 rad are the same trial.

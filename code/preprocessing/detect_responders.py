@@ -75,10 +75,8 @@ _SUFFIX = ("" if SIGNAL == "fr_hz" else "_raw") + ("" if FDR_METHOD == "bh" else
 RESULTS_DIR = os.path.join(BASE_PATH, f"responders{_SUFFIX}")
 
 # The combined lookup. Three scripts require this exact filename
-# (build_responder_dataframe, build_baselines_dataframe, figures/fig3_psth) and until now
-# NOTHING wrote it: the combine below was commented out and this constant was misnamed
-# "responders_lookup.csv", so the file on the share had no producer at all and could only
-# ever be reused from a previous run.
+# (build_responder_dataframe, build_baselines_dataframe, figures/fig3_psth). The combine
+# below writes it, so a run refreshes it rather than reusing the previous one.
 OUT_PATH    = os.path.join(BASE_PATH, f"unified_responder_lookup{_SUFFIX}.parquet")
 
 # Re-running overwrites per-session results by default. Skipping sessions that already

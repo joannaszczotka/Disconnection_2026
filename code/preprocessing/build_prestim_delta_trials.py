@@ -3,10 +3,9 @@
 
 WHY THIS EXISTS. `revision/outputs/rebuttal_cache/prestim_delta_abs_rel.parquet`
 (13,016 trials, 37 sessions, 21 animals, built 2026-09-23) is the trial list AND the
-arousal label behind model M5 of table S11 (fig 5), and it had NO PRODUCER anywhere in
-the tree. It also exists only in the RAW tree, so the masked provenance file reported M5
-as cleanly "masked" while its root input was not. This script reconstructs it from first
-principles; `--validate` checks the reconstruction against the surviving file.
+arousal label behind model M5 of table S11 (fig 5). It exists only in the RAW tree, so
+M5's root input is raw whatever DISCO_ARTIFACT says. This script rebuilds it from first
+principles; `--validate` checks the rebuild against the existing file.
 
 THE RECIPE, recovered from the oracle (see RECOVERY NOTES at the bottom for how each
 piece was pinned down, and what it costs):
