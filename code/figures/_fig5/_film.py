@@ -52,6 +52,8 @@ import sys as _sys; _sys.path.insert(0, f"{REPO}/code"); import config as _cfg
 # and the point of the change is that both end up on ONE rule. Same trials, same keys.
 OT=str(_cfg.R_STATS / "off_qf" / "off_lmm" / "inputs" / "off_truncation_aligned" / "per_trial.csv")
 RT=f"{REV}/all_animals_responder_tc.parquet"; PARC=f"{REV}/dorsal_parcellation.npz"
+# Wake row, same vintage as RT. fig5_mechanism.py overrides both through _tc().
+WRT=f"{REV}/all_animals_wake_resp_tc.parquet"
 SC={"noOFF":"#1a1a1a","atOnset":"#7048e8","eG":"#C7382D","lG":"#E0855A"}
 SL={"noOFF":"no OFF","atOnset":"global OFF at onset","eG":"early global","lG":"late global"}
 MODC={"flash":"#C7382D","click":"#2E8B8B","puff":"#B8860B"}; SEED={"flash":"VISp","click":"SSp","puff":"SSp"}
