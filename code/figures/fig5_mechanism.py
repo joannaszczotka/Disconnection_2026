@@ -186,10 +186,10 @@ PARC = os.path.join(REV, "dorsal_parcellation.npz")
 # DISCO_S22_TC selects which responder-timecourse product feeds the film's NREM and wake
 # rows. Transcribed from figS23_cortical_spread_off_strata.py, which has carried this
 # switch since the producer was recovered; fig 5 never got it.
-#   "old"            the August all_animals_* files.
+#   "old" (default)  the August all_animals_* files -- what the published panel used.
 #                    They have NO producer: the script that made them was lost, and
 #                    build_responder_timecourse.py is the reconstruction.
-#   "new" (default)  build_responder_timecourse.py's output. Reproduces the old files
+#   "new"            build_responder_timecourse.py's output. Reproduces the old files
 #                    EXACTLY on the sessions whose trial times have not moved (Arvid d1,
 #                    Bert d2: n 100%, nact 100%, s max|diff| 2.3e-13, r = 1.0000000000),
 #                    but is a NEWER VINTAGE.
@@ -198,7 +198,7 @@ PARC = os.path.join(REV, "dorsal_parcellation.npz")
 # from the current build, which matches every eligible trial. `new` also drops Rambo day1
 # and adds six day1 sessions the August build predates. The switch exists to render the
 # two side by side.
-_TC_SRC = os.environ.get("DISCO_S22_TC", "new").strip().lower()
+_TC_SRC = os.environ.get("DISCO_S22_TC", "old").strip().lower()
 if _TC_SRC not in ("old", "new"):
     raise SystemExit(f"DISCO_S22_TC must be old|new, got {_TC_SRC!r}")
 
