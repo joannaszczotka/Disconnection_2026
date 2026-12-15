@@ -7,7 +7,7 @@ the group means; the stats come from a binomial GLMM fit in R
 (code/analysis/1_arousal_glmm.R).
 
 This script reads the GLMM results CSV for the bracket p-values and produces
- the figure. 
+ the figure.
 
 OR convention (for context): OR > 1 indicates higher arousal odds in the
 FIRST category relative to the second.
@@ -77,7 +77,7 @@ def summarize_by_animal(sub_df, animals, states):
         100.0 * grp["arousal_trials"] / grp["total_trials"],
         np.nan,
     )
-    # PER-ANIMAL MEAN, NOT THE TRIAL-LEVEL POOLED RATE (JS, 2026-11-30). The bar is drawn
+    # PER-ANIMAL MEAN, NOT THE TRIAL-LEVEL POOLED RATE. The bar is drawn
     # through the per-animal dots, so it has to BE their mean. Summing counts across
     # animals and dividing weights each animal by how many trials it happened to
     # contribute: in REM that set the bar at 5.7% while 19 of its own 26 dots lay below

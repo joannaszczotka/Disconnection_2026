@@ -19,7 +19,7 @@ via build_brainstem_baseline_fr.py. Group assignment is made once in
 code/preprocessing/stage_snr_rem_direction.py and read here, so the figure and the model
 cannot drift apart.
 
-NOTHING INFERENTIAL IS DRAWN. No stars, no p, no n, per JS's standing rule for every
+NOTHING INFERENTIAL IS DRAWN. No stars, no p, no n, per the standing rule for every
 panel. The test behind the panel is fitted in code/analysis/16_snr_rem_direction_lmm.R
 and this script PRINTS the row it relies on, so the legend can name the test without the
 figure carrying it. The numbers that do appear are descriptive -- per-state medians and

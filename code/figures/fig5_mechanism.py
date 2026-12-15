@@ -1307,7 +1307,7 @@ def _cos_label():
             else "cosine to own-state template")
 NQ, MINCELL, MINAN = 5, 8, 5
 
-# ── REM per-animal trial minimum for the COSINE panels (JS, 2026-11-26) ─────────────────
+# ── REM per-animal trial minimum for the COSINE panels ─────────────────
 # load_G used to drop any animal with fewer than 3*MINCELL = 24 REM trials. Changed to 10,
 # which is NOT a new number: MIN_TR_R (section 12, ~line 2122) already applies a 10-trial
 # per-animal minimum to the REM FILM rows of this same figure, with a comment noting that
@@ -2719,7 +2719,7 @@ for _st, _ks in _BLOCK_KEYS.items():
         raise RuntimeError(f"{_st} block: FILM_ROWS has no {_missing} -- the row set changed")
 _BLOCK_ROWS = {st: [("wake", _LBLZ["wake"])] + [(k, _LBLZ[k]) for k in ks]
                for st, ks in _BLOCK_KEYS.items()}
-# no-OFF IS DRAWN AGAIN (JS, 2026-11-09), reversing v7's section 2. v7 dropped it because
+# no-OFF IS DRAWN AGAIN, reversing v7's section 2. v7 dropped it because
 # the film was then one undivided seven-row block and no-OFF sat in the middle of it, far
 # from the wake row at the bottom. In the by-state layout it is the last row of the NREM
 # block with wake three rows above it in the SAME block and on the SAME colour cap, which is
@@ -2742,13 +2742,13 @@ STIM_F, ACT_PATH_I = PANEL_AB_STIM, _ACT3
 _gN8 = _active_now()["g"]                      # cached by the build above; no rebuild
 if _save8 is not None:
     STIM_F, ACT_PATH_I = _save8
-# ALL THREE OFF strata now carry the grey rule, atOnset included (JS, 2026-11-09): with a
+# ALL THREE OFF strata now carry the grey rule, atOnset included: with a
 # bar under early and late OFF only, the top row looked like the one stratum with no rule
 # behind it, when in fact its rule is the strictest of the three.
 # The median alone says where the TYPICAL OFF landed and nothing about the spread, so a
 # reader cannot tell whether a stratum is tight or smeared across its whole window. The
 # quartiles and the 10-90 range are carried alongside it and drawn as a faint grey bar
-# under the row (JS, 2026-11-09). They are percentiles of the SAME `onmed` the median comes
+# under the row. They are percentiles of the SAME `onmed` the median comes
 # from -- each trial's median first_off_onset_ms across its regions -- so the bar and the
 # dashed line are the same quantity at different quantiles, and both are inside the
 # stratum's defining window by construction.
@@ -2802,7 +2802,7 @@ def _draw_onset_lines(fig, keys):
     Placed by a linear fit of frame time -> axes centre in FIGURE coordinates, so it
     extrapolates honestly past the outermost frames instead of clamping silently.
 
-    THE MEDIAN NO LONGER GATES THE BAR (JS, 2026-11-09). Up to v8 this function placed the
+    THE MEDIAN NO LONGER GATES THE BAR. Up to v8 this function placed the
     bar only after checking that the stratum's MEDIAN onset fell inside the frame range --
     a leftover from v7, where the thing being drawn WAS a dashed line at that median. With
     the median line gone the check did nothing but veto rows: atOnset's trials have an OFF
@@ -3028,7 +3028,7 @@ def _tier(loader, path):
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════
 import numpy as _npW        # cell 29: import numpy as _npW
 
-# ── ONE COLOUR SCALE FOR THE WHOLE FIGURE (JS, 2026-11-10) ───────────────────────────────
+# ── ONE COLOUR SCALE FOR THE WHOLE FIGURE ───────────────────────────────
 # v8 renders each block on its own cap: max(wake, NREM) = 12.83 for the NREM block and
 # max(wake, REM) = 10.41 for the REM block. The wake row is the SAME DATA in both, so it is
 # drawn twice at two brightnesses -- measured over its 324 area x time cells, median dE
@@ -3057,7 +3057,7 @@ import numpy as _npW        # cell 29: import numpy as _npW
 # Revert by deleting this line: v8 is untouched and still renders per_block for comparison.
 FILM_CAP_MODE = "global"
 
-# ── ONE y SCALE FOR ALL FOUR COSINE PANELS (JS, 2026-11-10) ──────────────────────────────
+# ── ONE y SCALE FOR ALL FOUR COSINE PANELS ──────────────────────────────
 # D/E and H/I were each autoscaled inside their own block, so the NREM pair topped out at a
 # 0.5 tick and the REM pair at 0.4, and a given vertical distance meant a different amount
 # of cosine on the two halves of the same figure -- the same defect as the wake row being
@@ -3100,7 +3100,7 @@ def _label_panelA(fig, pa):
         hm.text(x, yv, lab, transform=tr, ha=ha, va=va, fontsize=5.0,
                 color="#6a6a6a", clip_on=False, zorder=6)
 
-    # ...and the same two numbers on the RIGHT of the REM map (JS, 2026-11-10). Panel A is
+    # ...and the same two numbers on the RIGHT of the REM map. Panel A is
     # three heatmaps wide, so a reader working from the REM end has the axis nine centimetres
     # away. The REM axes are found by TITLE rather than by position, because the three maps
     # are separate axes with no shared container and their x order is a layout detail.
@@ -3139,7 +3139,7 @@ def _harmonise_cosine_y(axs):
     # only now are the limits final, so the legend can be scored against the real geometry
     globals()["_LEGPOS"] = _place_legends(axs)
 
-# ── THE at-onset TRACE IS BUILT BUT NOT DRAWN IN D/E (JS, 2026-11-10) ────────────────────
+# ── THE at-onset TRACE IS BUILT BUT NOT DRAWN IN D/E ────────────────────
 # Same discipline v7 used for the no-OFF film row: the stratum stays in the classification
 # and in every count, only the DRAWING drops it. The reason is the one flagged when these
 # panels were first stratified -- at-onset scored +0.120 in cortex, above the no-OFF
@@ -3221,7 +3221,7 @@ def _place_legends(axs, pad=.022):
         bb = lg.get_window_extent().transformed(ax.transAxes.inverted())
         return lg, bb.x1 - bb.x0, bb.y1 - bb.y0
 
-    # EVERY TRAILING BRACKET COMES OUT OF THE LEGEND (JS, 2026-11-10). traj_panel labels
+    # EVERY TRAILING BRACKET COMES OUT OF THE LEGEND. traj_panel labels
     # each trace "<name> (<n trials>)", and load_G had already built its names as
     # "crowding low (0.19)" -- the tercile's MEAN CROWDING FRACTION, not a count -- so the
     # REM boxes carried two parentheticals, e.g. "crowding low (0.19) (304)". Four numbers
@@ -3278,7 +3278,7 @@ def _traj_capture(ax, grp, note, colour, title_tmpl, *a, **k):
     return out
 
 
-# ── PANEL G's x TICKS WERE A ROUNDING ARTEFACT (JS, 2026-11-10) ──────────────────────────
+# ── PANEL G's x TICKS WERE A ROUNDING ARTEFACT ──────────────────────────
 # G printed "0.30" twice. The bins are fine -- five within-animal crowding quintiles, all
 # distinct and monotone. The labels were the problem: _dose_centred renders each tick as
 # round(v/rnd)*rnd, dose_measure_rem passes rnd=.05, and G's bin medians are
@@ -3300,7 +3300,7 @@ def _traj_capture(ax, grp, note, colour, title_tmpl, *a, **k):
 # rnd = 1 for itself further up and is not in DOSE_RND, so it is untouched either way.
 DOSE_RND = {"fraction of neurons crowded": .01}
 
-# ── TWO FILM TWEAKS, DONE AS WRAPPERS (JS, 2026-11-10) ───────────────────────────────────
+# ── TWO FILM TWEAKS, DONE AS WRAPPERS ───────────────────────────────────
 # Both live in cell 27's helpers, which v9 only exec's -- so they are wrapped here rather
 # than edited there, leaving v8 able to re-render exactly what it stored. Neither helper is
 # defined inside `_s`, so unlike the _dose_centred case a rebinding is NOT clobbered by the

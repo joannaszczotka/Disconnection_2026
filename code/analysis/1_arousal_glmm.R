@@ -13,7 +13,7 @@
 #   Pooled  (NREM vs REM, "All"):       arousal ~ state          + (1+state|animal)
 # A convergence ladder steps each down (correlated -> uncorrelated -> blme
 # covariance prior -> intercept-only with a WARNING) and prints which structure
-# was actually used. 
+# was actually used.
 #
 # Multiplicity: emmeans contrasts are extracted with adjust = "none" so the only
 # correction is the Benjamini-Hochberg FDR applied below (otherwise emmeans would

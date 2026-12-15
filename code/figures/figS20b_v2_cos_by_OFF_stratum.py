@@ -52,7 +52,7 @@ KEY_COLS  = ["subject_expt_probe", "region", "stimulus", "state", "trial_idx"]
 
 REFERENCE = ["clean", "pre_only"]
 
-# "OFF at onset" merges at_onset_released + at_onset_spanning (2026-10-28, JS).
+# "OFF at onset" merges at_onset_released + at_onset_spanning.
 # Splitting them on whether the OFF ended before 50 ms read as a time-range statement
 # and collided with the onset_* strata below, which really are time ranges. The two
 # sub-strata remain in the staged per-trial data; this merge is display-only, so the
@@ -66,7 +66,7 @@ def _sel(df, key):
     return df[df.stratum.isin(keys)]
 
 
-# "OFF at onset" merges at_onset_released + at_onset_spanning (JS, 2026-10-28).
+# "OFF at onset" merges at_onset_released + at_onset_spanning.
 # Splitting them on whether the OFF had lifted by 50 ms read as a time-range statement
 # and collided with the onset_* strata below, which really are time ranges. The split
 # survives in the staged data and in figS20_v2, so the released-vs-spanning contrast

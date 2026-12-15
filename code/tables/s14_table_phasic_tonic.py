@@ -454,7 +454,7 @@ def save_docx(panel_a, panel_b, meta, out_path):
     ).font.size = Pt(10)
     title_p.paragraph_format.space_after = Pt(6)
 
-    write_panel(doc, "A. Pre-stimulus firing rate, by anatomical family", 
+    write_panel(doc, "A. Pre-stimulus firing rate, by anatomical family",
                 panel_a, "Family")
     write_panel(doc, "B. Population-level outcomes (all families pooled)",
                 panel_b, "Outcome")

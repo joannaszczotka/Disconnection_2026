@@ -14,7 +14,7 @@ so the two states are not selected the same way. Five panels answer it.
   G  response truncation by an evoked OFF, arousing vs non-arousing, across pre-stimulus
      OFF occupancy and modality
 
-ATTACHED, NOT REPLACING (JS, 2026-11-27). The arousal-inclusion panels extend the
+ATTACHED, NOT REPLACING. The arousal-inclusion panels extend the
 existing all-modalities supplement rather than superseding it, so this producer draws
 both: A and B come from figS6_S7_S9_modality_supplements, whose functions take a target
 `ax`, and C-G are harvested from fig. R6. figS6_S7_S9 still writes its own standalone
@@ -97,7 +97,7 @@ import fig2_brainwide_responders_glmm as F2                             # noqa: 
 from fig2_brainwide_responders_glmm import PANEL_DEFS                  # noqa: E402
 # The EXISTING fig S9 -- pooled change-from-wake (A) and the arousal overlay (B) -- is
 # drawn by this module's own functions, both of which take a target `ax`. Importing is
-# safe: its main() is guarded by __main__. Attaching rather than replacing was JS's call
+# safe: its main() is guarded by __main__. Attaching rather than replacing was a deliberate choice
 # (2026-11-27): the arousal-inclusion panels extend the existing supplement, they do not
 # supersede it.
 import figS6_S7_S9_modality_supplements as S9OLD                       # noqa: E402
@@ -255,7 +255,7 @@ lab(_axB, "B")
 print("\nA · selection asymmetry")
 ax = fig.add_subplot(G[2, 0:2])
 t = cohort_filter(pd.read_parquet(PROC / "df_trials.parquet"), "df_trials")
-# THE THREE REPORTED MODALITIES ONLY (JS, 2026-11-30). df_trials also carries movie
+# THE THREE REPORTED MODALITIES ONLY. df_trials also carries movie
 # (533 NREM trials, 10.3% arousing) and usv (101, 20.8%), neither of which belongs to the
 # click/flash/puff design the manuscript describes. Pooling all five pulled this panel to
 # 27% / 4% while the text reported 28% -- that gap WAS the discrepancy between the figure,

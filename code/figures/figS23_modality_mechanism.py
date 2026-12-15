@@ -6,7 +6,7 @@ panel A's heatmaps and ridges, the NREM film with its three summary panels, the 
 with its three. Each is fig 5's own 3-row grid at fig 5's own page size, so every spacing
 and lettering constant transfers unchanged.
 
-TWO FIGURES, NOT ONE PLATE (JS, 2026-11-26). An earlier version stacked both stimuli on
+TWO FIGURES, NOT ONE PLATE. An earlier version stacked both stimuli on
 one 65 cm page. Nothing about fig 5's layout survives that -- letters, gutters and row
 gaps all had to be re-tuned. Split into two
 fig-5-sized figures, every constant is fig 5's again and the letters restart at A.
@@ -166,7 +166,7 @@ INK = "#1a1a1a"
 _H = [4.90, 4.67, 3.73]     # fig 5's own height_ratios
 SIDE_HSPACE = 0.70          # fig 5's value, restored -- see the letter note below
 
-# ── TWO OUTPUTS, NOT ONE TALL PLATE (JS, 2026-11-26) ────────────────────────────────────
+# ── TWO OUTPUTS, NOT ONE TALL PLATE ────────────────────────────────────
 # S23a = flash, S23b = click. Each is fig 5's own 3-row grid at fig 5's own page size, so
 # every spacing constant transfers unchanged instead of being re-tuned for a 65 cm plate.
 # Letters restart at A in each, which is now unambiguous because they are separate figures.

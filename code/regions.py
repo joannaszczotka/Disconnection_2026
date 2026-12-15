@@ -60,7 +60,7 @@ CORTEX_BASES = [
 # EXCLUDED EVERYWHERE — do not add to any set:
 #   AT  anterior tegmental nucleus. brainglobe allen_mouse_25um places it at
 #       BS > MB > MBmot, so it is midbrain rather than thalamus, but the assignment is
-#       too uncertain to rely on and it is dropped from all analyses (JS, 2026-09-21).
+#       too uncertain to rely on and it is dropped from all analyses.
 #       It slipped into a hand-written thalamic list once and halved the apparent
 #       thalamic effect in the REM-arousal analysis (-10% -> -4%) before being caught.
 EXCLUDE_REGIONS_ALWAYS = {"AT"}

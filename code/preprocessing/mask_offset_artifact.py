@@ -12,7 +12,7 @@ the causal kernel's forward reach out of the late window.
 #
 # WHAT THE ARTIFACT IS
 #   A ~2 ms common-mode electrical transient, present on 89/294 probes, fired by the
-#   solenoid driver turning off. GF's raw-AP survey puts its onset 5.8 ms after click
+#   solenoid driver turning off. the raw-AP survey puts its onset 5.8 ms after click
 #   offset and 6.3 ms after puff offset; in the 5 ms PSTH grid it reads as a dip-spike-dip
 #   at 202.5 / 207.5 / 212.5 ms with a tail to 217.5, back to noise by 222.5.
 #   It is on click/puff (solenoid-driven) and NOT on flash (LED). Manual curation does
@@ -71,7 +71,7 @@ DST = os.environ.get("DISCOFLOW_PSTH_OUT",
 
 # THE MASK WINDOW — seconds post stimulus ONSET, half-open [lo, hi).
 #
-# GF's raw-AP survey (2026-09-24) puts the transient ONSET at 5.8 ms after click offset
+# the raw-AP survey (2026-09-24) puts the transient ONSET at 5.8 ms after click offset
 # and 6.3 ms after puff offset, and recommends dropping -9 to +12 ms around it.
 #
 # ANCHORED TO ONSET, NOT TO stimulus_times.htsv's `offset`. A no-prior latency search over

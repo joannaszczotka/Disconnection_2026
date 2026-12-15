@@ -436,7 +436,7 @@ def fig_population(D, PN_FAM, PN_ALL, NB, SESS):
                 # panel to say which to believe. Resampling 99 neurons drawn from two
                 # animals answers a question nobody should ask; its only honest
                 # content is the mean. The one interval on this panel is the model's.
-                # The ANIMAL count is deliberately NOT here (JS, 2026-11-11): it goes
+                # The ANIMAL count is deliberately NOT here: it goes
                 # in the legend instead. It still matters -- two animals per cell in
                 # the train arm is why a large effect is n.s. -- so if the legend
                 # ever loses it, put it back on the panel rather than nowhere.
@@ -609,7 +609,7 @@ def fig_structures(D, PN_AREA):
             fig.text(x - .012, (p1.y0 + p0.y1)/2, g, rotation=90, fontsize=7.6,
                      fontweight="bold", color=FCOL[g], ha="center", va="center")
 
-    # PANEL B WAS CUT (JS, 2026-11-11). It showed the first-to-last change as a
+    # PANEL B WAS CUT. It showed the first-to-last change as a
     # percentage of each family's own first window, with bootstrap CIs over neurons.
     # Three things killed it, recorded so it is not rebuilt:
     #   * two of fifteen cells had NO train bar -- wake brainstem and NREM cortex fall

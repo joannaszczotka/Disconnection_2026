@@ -1,6 +1,6 @@
 """
 
-NOT the shipping figure (JS, 2026-10-28): the popclass supplement ships as
+NOT the shipping figure: the popclass supplement ships as
 figS21_OFFonset_popclass.py, which groups on OFF ONSET BIN. This stratum-based version
 is kept as the control that answers the reference-contamination objection -- its
 reference is `clean + pre_only` rather than `~has_truncating_off` -- but the onset-bin
@@ -49,7 +49,7 @@ KEY_COLS = ["subject_expt_probe", "region", "stimulus", "state", "trial_idx"]
 
 REFERENCE = ["clean", "pre_only"]
 
-# "OFF at onset" merges at_onset_released + at_onset_spanning (2026-10-28, JS).
+# "OFF at onset" merges at_onset_released + at_onset_spanning.
 # Splitting them on whether the OFF ended before 50 ms read as a time-range statement
 # and collided with the onset_* strata below, which really are time ranges. The two
 # sub-strata remain in the staged per-trial data; this merge is display-only, so the

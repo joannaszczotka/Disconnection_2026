@@ -192,7 +192,7 @@ tidy_fit <- function(f, outcome, spec, d) {
                        estimate = simple$estimate, se = simple$SE,
                        p = simple$p.value, stringsAsFactors = FALSE)
   # The DAY effect WITHIN each state -- a different question from the interaction, and
-  # the one JS asked on 2026-11-27: "are responses truncated more on day 2? shouldn't."
+  # the question: "are responses truncated more on day 2? shouldn't."
   # The reviewer's hypothesis needs the deprived day to be the more bistable / more
   # persistent one, so d1 - d2 is its own prediction and is reported separately rather
   # than inferred from the day main effect (which is the day-1-reference state only).

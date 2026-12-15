@@ -168,7 +168,7 @@ def export_truncation():
     Collapsing is done HERE rather than with a trial-level random effect because the
     claim is about trials: "was this trial's response truncated". Aggregation:
       trunc         FIG 5'S GLOBAL-OFF RULE, applied to probes: >=60% of the trial's
-                    probes show a truncating OFF AND at least 3 do (STRAT_COV / 
+                    probes show a truncating OFF AND at least 3 do (STRAT_COV /
                     STRAT_MINREG, fig5_mechanism.py:2953-2955), with the trial required
                     to have >=3 probes at all (its `ns >= 3`). "Any probe" was the first
                     rule tried and it is the liberal end -- one probe of six is a LOCAL
@@ -196,7 +196,7 @@ def export_truncation():
         raise RuntimeError(f"{int((_va > 1).sum())} trials disagree about arousal across "
                            f"probes; the collapse would hide that")
     # `subject` is already a grouping key, so it must not be re-aggregated into a column
-    # ── TRUNCATION RULE (JS, 2026-11-27): a trial counts as truncated if ANY recorded
+    # ── TRUNCATION RULE: a trial counts as truncated if ANY recorded
     # probe shows a truncating OFF. The strict alternative -- fig 5's global-OFF rule,
     # >=60% of probes and >=3 of them, on trials with >=3 probes -- was built and tested
     # and is NOT used, for three reasons recorded here so the choice is not relitigated:

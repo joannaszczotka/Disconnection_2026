@@ -174,7 +174,7 @@ def strip_df_strings(df):
 def extract_region_base(region):
     """Simplify cortical labels: strip layers, subregions, suffixes.
     Subcortical labels pass through unchanged.
-    
+
     Examples:
         VISp2/3      → VISp
         SSp-bfd      → SSp

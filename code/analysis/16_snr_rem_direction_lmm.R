@@ -41,7 +41,7 @@
 #     the same shared-Wake caveat, which is why the legend should name the test and not
 #     an effect size.
 #
-# STARS ARE NOT DRAWN ON THE FIGURE. JS's standing rule is no inferential annotation on
+# STARS ARE NOT DRAWN ON THE FIGURE. The standing rule is no inferential annotation on
 # any panel. figS29_snr_rem_direction.py reads this CSV, prints the contrast it relies on,
 # and draws nothing. The CSV is the record; the figure is the picture.
 # ─────────────────────────────────────────────────────────────────────────────

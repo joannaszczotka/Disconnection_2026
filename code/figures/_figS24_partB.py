@@ -172,7 +172,7 @@ def _pad(ax, v, f=.14):
 
 # ── figure ───────────────────────────────────────────────────────────────────────────────
 _TOP = .905 if DRAFT_MARKER else .940
-# CORTEX IS NOT A ROW (JS, 2026-11-26): part A already resolves nine cortical areas
+# CORTEX IS NOT A ROW: part A already resolves nine cortical areas
 # across three stimuli, so a six-area cortex row here showed the same evidence twice.
 # Cortex keeps its place in the family MEANS above, where it is the comparison rather
 # than the detail -- that row exists to put cortex, thalamus and brainstem on one y.
@@ -217,7 +217,7 @@ axA.set_xlim(-.42, NQ-.58)
 axA.set_xlabel("pre-stimulus cortical delta (within-animal quintile)", fontsize=7.0)
 axA.set_ylabel("Δ P(arousal)\n(within animal)")
 # The grey "each line is one animal · grand mean P(arousal) = ..." strip that used to
-# sit here is GONE (JS, 2026-11-26). It was the third piece of type stacked above one
+# sit here is GONE. It was the third piece of type stacked above one
 # panel, and the grand mean is a caption fact, not a plate fact -- it is printed with
 # the drafted caption below.
 
@@ -290,7 +290,7 @@ for a, L in zip([axA, FIRST["cortex"][0]] + [REGAX[f][0] for f in ROW_FAMS],
     fig.text(p.x0 - .072, p.y1 + .026, L, fontsize=11, fontweight="bold",
              va="bottom", ha="left", color=INK)
 fig.canvas.draw()
-# OVERLAP CHECK. The row-0 / row-D collision JS caught was invisible to every ratio in
+# OVERLAP CHECK. The row-0 / row-D collision was invisible to every ratio in
 # this cell -- it only exists once the text is rendered. So measure it: the lowest ink of
 # row 0 against the highest ink of row D, in figure fractions.
 _r = fig.canvas.get_renderer()

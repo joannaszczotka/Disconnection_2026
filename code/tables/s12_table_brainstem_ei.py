@@ -210,7 +210,7 @@ def main():
     _fr = foot.add_run(
         _METHOD +
         "*, P (FDR) < 0.05; **, P (FDR) < 0.01; ***, P (FDR) < 0.001; n.s., not significant. "
-        # SHORTENED (JS, 2026-11-30). Three clauses went: the cohort/artifact stamp,
+        # SHORTENED. Three clauses went: the cohort/artifact stamp,
         # the 13%-vs-0.8% floor asymmetry, and the CCG-typable scope sentence. The
         # inclusion RULE is kept; only the magnitudes and the scope caveat are gone.
         # Both remain in this script's header if they are wanted back.

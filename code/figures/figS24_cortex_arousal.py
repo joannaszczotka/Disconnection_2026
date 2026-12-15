@@ -228,8 +228,7 @@ def relabel_legend(fig):
     return fig
 
 
-# ── header geometry (2026-11-26, JS: "too much white space between A legend and
-#    subplots ... legend too small") ─────────────────────────────────────────────
+# ── header geometry ─────────────────────────────────────────────
 # THE TYPE IS NOT SMALL; THE PLATE IS HUGE. render_figure sizes itself off the region
 # count, so cortex comes out 17.8 x 30.8 in. Printed at the 7.3 in supplementary width
 # that is a 0.41x reduction, and fig3_psth's _TK = 11 pt legend lands on the page at

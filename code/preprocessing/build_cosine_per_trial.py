@@ -2,7 +2,7 @@
 """
 Per-trial cosine retention, one row per trial.  HARVESTED INTO THE REPO.
 
-Provenance: main_scripts/cpt_hybrid.py (JS working copy). It had no in-repo producer, so
+Provenance: main_scripts/cpt_hybrid.py. It had no in-repo producer, so
 figS20b_cos_by_OFF_onset.py and 11_OFF_class_BH_slope_lmm.R both read
 cosine_hybrid_per_trial/ with no way to regenerate it from a clone. The numerical logic
 below (template construction, cosine, interpolation onto T_REF) is UNCHANGED.

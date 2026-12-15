@@ -2,7 +2,7 @@
 """
 OFF-period detection and per-trial stratification.  HARVESTED INTO THE REPO.
 
-Provenance: main_scripts/off_stratified.py (JS working copy). It had no in-repo producer,
+Provenance: main_scripts/off_stratified.py. It had no in-repo producer,
 so figS19b, figS20 and 11_OFF_class_BH_slope_lmm.R all read off_truncation_aligned/
 without any way to regenerate it from a clone. Logic is unchanged; the only edit is the
 input format (see below).

@@ -9,7 +9,7 @@ wake-template cosine analysis:
     c  observed vs unit-identity shuffle, per state
     d  peak cosine per state, all trials vs trials matched across states
 
-The within-state decay panel was cut (JS, 2026-10-28). It duplicated Fig 4's half-life
+The within-state decay panel was cut. It duplicated Fig 4's half-life
 inset, and it was the one place in the manuscript printing a half-life NUMBER: the LMM
 emmean, an arithmetic mean over per-row tau_ms. On a right-skewed distribution (wake
 skew 1.8, max 324 ms) that exceeds the half-peak of the averaged curve Fig 4 plots --
@@ -18,7 +18,7 @@ inset is curve-derived and prints no number, so cutting this panel leaves exactl
 definition of half-life in the paper. Panel b survives: it reports DIFFERENCES against
 the equivalence bound, not levels.
 
-The phasic-trial panel was cut (JS, 2026-10-28): it was a two-mark null -- excluding
+The phasic-trial panel was cut: it was a two-mark null -- excluding
 phasic-scored REM trials shifted the peak cosine by +0.011 against +0.015 expected from
 the trial loss alone, i.e. no phasic-specific effect -- which belongs in the response
 letter as a sentence rather than taking a sixth of the figure. drop_phasic is still
@@ -239,7 +239,7 @@ ax = fig.add_subplot(gs[1, 1])
 # (observed - chance), which is the trial-count-immune statistic — both terms inflate
 # together, so their difference does not. The mechanism moves to the caption.
 Wm = W.dropna(subset=["observed", "shuffle_units", "match_trials", "match_shuffle"]).copy()
-# Plot RAW peak cosine, not the margin over chance (JS, 2026-10-28). Margin exists to
+# Plot RAW peak cosine, not the margin over chance. Margin exists to
 # correct the trial-count bias -- a curve averaged over fewer trials is noisier, so its
 # peak-over-time sits higher, and REM averages ~11 trials against wake's ~92. But
 # MATCHING already removes that: at n=10 the chance levels converge to 0.131/0.124/0.128
@@ -263,8 +263,7 @@ for i, st in enumerate(STATES):
         ax.plot([x - .14, x + .14], [med, med], color=SCOL[st], lw=2.0, zorder=7,
                 solid_capstyle="butt")
         ax.plot([x, x], [q1, q3], color=SCOL[st], lw=1.0, zorder=6)
-    # The matched chance level was drawn here as a faint floor bar. Removed (JS,
-    # 2026-10-28): it only sat under the matched position, which read lopsided, and the
+    # The matched chance level was drawn here as a faint floor bar. Removed: it only sat under the matched position, which read lopsided, and the
     # panel is about whether the MARGIN moves. Chance is already subtracted out of every
     # value plotted; its rise under matching belongs in the caption, not as a third mark.
 # No zero line here: it marked chance back when this panel plotted the margin, and on a

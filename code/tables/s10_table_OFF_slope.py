@@ -38,7 +38,7 @@ OUTPUT_SUFFIX = "_bh_slope"
 # t_baseline column produced by 11_OFF_class_BH_slope_lmm.R with
 # FIT_INTERCEPT_BASELINE = TRUE. Set False to omit from the published table.
 #
-# OFF for the published table (JS, 2026-11-30). Panel C showed that grouping on
+# OFF for the published table. Panel C showed that grouping on
 # probe POSITION rather than on insertion had inflated |t| by 1.7-4.2x, and that
 # signs and significance survived the correction. You print a before/after when a
 # reader has seen the before: no manuscript sentence cites panel C, Methods
@@ -366,7 +366,7 @@ def save_docx(panel_a, panel_b, panel_c, out_path,
     if panel_c is not None and not panel_c.empty:
         footnote += (
             # "6-level physical probe slot" was rig vocabulary and did not land
-            # (JS, 2026-11-30). What matters is not the hardware but that the
+            #. What matters is not the hardware but that the
             # grouping is SHARED ACROSS ANIMALS: (1 | probe) sees only six probe
             # positions, so one animal's third probe and another's are one group
             # although they sit in different structures.
