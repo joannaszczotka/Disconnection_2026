@@ -1,3 +1,8 @@
+"""Per-trial population-class assignment for cortical neurons — persister, newcomer,
+early-only, ongoer — at two thresholds over a 200 ms window, NREM UP-state aware.
+
+Writes three grains from one pass: aggregate, per-trial and per-neuron.
+"""
 # %% Population classes v14 — per-trial output
 #
 # Same logic as v13 but saves per-trial values for OFF trial-split analysis.

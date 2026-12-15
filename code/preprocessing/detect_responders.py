@@ -1,3 +1,9 @@
+"""Responder detection: Mann-Whitney per time bin against the pooled pre-stimulus baseline,
+BH-FDR, then a run-length filter. Excitatory and inhibitory tested separately, so a neuron
+can be either for different stimuli or states.
+
+Output: <psths>/responders[_raw][_nofdr]/ and unified_responder_lookup*.parquet
+"""
 # %% Unified responder detection — excitatory + inhibitory in one pass
 # Nir-style: MWU per time bin vs pooled baseline, BH-FDR, run-length + bridging
 #

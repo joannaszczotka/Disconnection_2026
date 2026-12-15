@@ -1,3 +1,8 @@
+"""Within-state cosine retention: each trial's cortical population vector against its own
+state's peak template, averaged across trials.
+
+Output: <psths>/cosine_hybrid/
+"""
 # %% HYBRID cosine retention — updated for new pipeline
 # PATCHED (revision): arousal-inclusive SUPERSET — keeps NATIVE 'Arousal from N/R' states;
 # arousal trials scored vs their BASE-state template (Arousal from N -> N template).

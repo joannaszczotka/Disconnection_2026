@@ -1,3 +1,10 @@
+"""Build psths_post_artifact/ from psths/ by masking the stimulus-offset transient and
+re-smoothing. Reads psths/ only; nothing is written there.
+
+The transient is a ~2 ms common-mode step from the solenoid driver turning off, so it is on
+click and puff and not on flash. Masking the raw counts rather than the smoothed trace keeps
+the causal kernel's forward reach out of the late window.
+"""
 # %% Mask the stimulus-offset electrical transient and re-smooth
 #
 # Builds psths_post_artifact/ from psths/. Nothing is written to psths/ — this script
@@ -10,7 +17,7 @@
 #   at 202.5 / 207.5 / 212.5 ms with a tail to 217.5, back to noise by 222.5.
 #   It is on click/puff (solenoid-driven) and NOT on flash (LED). Manual curation does
 #   not remove it: it injects coincident spikes into existing units rather than forming
-#   its own cluster. See memory disconnection-stimulus-offset-artifact.
+#   its own cluster.
 #
 # WHY MASK THE RAW COUNTS RATHER THAN THE SMOOTHED TRACE
 #   prep_PSTHs smooths fr_hz with a CAUSAL half-Gaussian, sigma = 25 ms, 5 sigma cutoff

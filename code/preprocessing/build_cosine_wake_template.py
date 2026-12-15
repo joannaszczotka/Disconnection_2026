@@ -1,3 +1,8 @@
+"""Cross-state cosine retention: each trial's population vector against the WAKE template,
+so sleep states are expressed in the waking ensemble's coordinates.
+
+Output: <psths>/cosine_wake_template_crossstate/
+"""
 # %% Cross-state wake template re-expression
 #
 # Brought into the repo from main_scripts/cross_cos.py (2026-03), which produced the
