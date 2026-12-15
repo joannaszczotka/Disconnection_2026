@@ -175,12 +175,10 @@ def _art(rel):
 # the MIXED tally rather than counted as a silent fallback.
 PARC = os.path.join(REV, "dorsal_parcellation.npz")
 
-# PER (all_animals_off_periods.parquet) was DROPPED 2026-11-28. It supplied `npre` to the
-# film's stratum rule until 2026-11-22, when npre moved to `ongoing_at_stim` in the same
-# post-fix OFF file that supplies koff (see the comment at the OWIN block). The name was
-# left behind: defined here and asserted below, but read nowhere. The file itself is an
-# orphaned 2026-08-27 build on pre-stimulus-time-correction trial times, now retired to
-# revision/outputs/_retired_2026-11-28/ with a README. Nothing here should resurrect it.
+# PER (all_animals_off_periods.parquet) is not read. `npre` comes from `ongoing_at_stim`
+# in the same post-fix OFF file that supplies koff (see the comment at the OWIN block),
+# so the film's stratum rule rests on one source. The name is defined here and asserted
+# below only; nothing reads it.
 
 
 # DISCO_S22_TC selects which responder-timecourse build feeds the film's NREM and wake
