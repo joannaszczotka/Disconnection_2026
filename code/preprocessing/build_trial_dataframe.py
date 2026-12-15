@@ -8,8 +8,7 @@ This script used to merge sscoring.csv with ephys_stimulus_times.csv itself, by 
 position, truncating to min(len(...)). That was the third independent copy of that merge
 in the repo (prep_PSTHs and extract_evoked_lfps had the other two, with different
 truncation rules), and auditing it against the corrected 2026-09 stimulus export showed
-the merge had silently gone wrong in several sessions. It now happens in exactly one
-place. See code/preprocessing/TRIAL_INFO.md.
+the merge happens in exactly one place: build_trial_table.py.
 
 What changes as a result:
   - 24 animals, not 25. ANPIX49-Rambo is gone: its raw session directory no longer

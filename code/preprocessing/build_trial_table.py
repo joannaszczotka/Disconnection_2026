@@ -225,8 +225,8 @@ def build_session(experiment, subject, policy, expected_offset, scope="matched")
         if len(ref_t) < n_scored:
             raise ValueError(f"{experiment}/{subject}: htsv has only {len(ref_t)} onsets "
                              f"for {n_scored} scored trials")
-        # Scoring may stop before the session does (e.g. a seizure later on). The scored
-        # rows are a contiguous block from row 0, so the first n_scored onsets are theirs.
+        # Scoring may stop before the session does. The scored rows are a contiguous
+        # block from row 0, so the first n_scored onsets are theirs.
         ref_t = ref_t[:n_scored]
         new_lab, new_t = read_stim(new_p)
         sel, shift_mean, shift_sd = map_onsets(ref_t, new_lab, new_t)

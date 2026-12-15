@@ -148,8 +148,7 @@ STIMULI = ["click", "flash", "puff", "movie", "tone", "usv"]
 # protocol's label list), Madoc d2 is off by +23.79 min, Russell d2 carries two spurious
 # click detections that shift 154 rows. trial_info.csv is built by build_trial_table.py
 # from stimulus_times.parquet anchored on stimulus_times.htsv, and is the correct file.
-# Every session was audited and signed off in code/session_stim_policy.csv (41 rows);
-# read that before concluding anything looks wrong here.
+# Per-session handling is recorded in code/session_stim_policy.csv (41 rows).
 #
 # Francis d1 therefore has no click legitimately: only its visual trials were ever
 # scored, and its 295 interleaved auditory trials stay out by design.
@@ -161,8 +160,8 @@ STIMULI = ["click", "flash", "puff", "movie", "tone", "usv"]
 EXCLUDED = ["ANPIX49-Rambo", "ANPIX17-Leo", "ANPIX1-Sputnik"]
 
 # Probes with no _boundaries.csv are treated by prep_PSTHs as "probe not implanted".
-# For these two that label is WRONG: they were implanted, but the histology was too poor
-# to find the track, so they can never be localised and will never produce a parquet.
+# These two were implanted but could not be localised histologically, so they produce no
+# parquet and are listed here rather than being treated as un-implanted.
 # Boundaries files that exist for a probe which did NOT record in that session.
 # Theo's day2 run (03-19-2024) wrote only imec1 and imec3; an imec2 trace was
 # filed under day2 anyway. prep_PSTHs must not be asked to build it.

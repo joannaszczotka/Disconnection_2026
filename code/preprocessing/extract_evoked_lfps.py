@@ -34,8 +34,7 @@ KEY METHODOLOGICAL CHOICES
 """
 
 import gc
-# Trials come from trial_info.csv (build_trial_table.py), not from a merge performed
-# here. See code/preprocessing/TRIAL_INFO.md.
+# Trials come from trial_info.csv (build_trial_table.py), not from a merge performed here.
 import os
 import sys
 from pathlib import Path as _Path

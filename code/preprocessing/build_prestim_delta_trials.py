@@ -376,8 +376,8 @@ def validate(A, wins):
 # 2. TRIAL SOURCE IS THE LEGACY CSV, NOT trial_info.csv. Nearest-neighbour matching
 #    against today's trial_info.csv matches 100% on exactly four sessions (Arvid day1,
 #    Marcus day1, Bert day2, Goudacris day1) and 0% everywhere else, with median offsets
-#    of -10 .. +37 ms. Those four are precisely the sessions TRIAL_INFO.md lists as
-#    needing no stimulus-time correction (Bert day2 because it has no corrected export
+#    of -10 .. +37 ms. Those four are precisely the sessions that needed no
+#    stimulus-time correction (Bert day2 because it has no corrected export
 #    at all). That is a VINTAGE signature, not a recipe mismatch -- and it localises the
 #    source to the pre-correction ephys_stimulus_times.csv, which matches 1.000 on all
 #    37 sessions. Those legacy CSVs have not been touched since 2023/2024, so the
