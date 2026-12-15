@@ -36,23 +36,16 @@ Inputs:
   <revision>/active_timecourse.parquet             code/preprocessing/build_active_timecourse.py
   <revision>/active_timecourse_click-puff.parquet  code/preprocessing/build_active_timecourse.py
   <revision>/dorsal_parcellation.npz               (anatomy; ships as-is)
-  <revision>/all_animals_responder_tc.parquet      VESTIGIAL, see below
-  <revision>/all_animals_wake_resp_tc.parquet      VESTIGIAL, see below
-
-WHAT ACTUALLY DRAWS THE PANEL. Every plotted value comes from active_timecourse.parquet.
-_active_now() calls _film_data() but returns dict(base, ..., TC=TC, ...), which OVERWRITES
-base["TC"] -- so the timecourse built from the two all_animals_*_tc files is computed and
-then discarded. They survive only in the legacy tc() path, which the published composite
-replaced. Verified 2026-11-02 by rendering the figure from the recovered producer's output
-instead (DISCO_S22_TC=new): the two PNGs are byte-identical, same md5.
-
-The consequence is worth stating plainly, because the provenance audit got it wrong:
-this figure is NOT blocked by the two 30 MB orphan timecourses. Nor, since 2026-12-02, by
-all_animals_off_periods.parquet: the strata used to take `npre` from that producerless
-500 KB file and everything else from the per-trial table, and now take both from the
-per-trial table. Every input this figure reads has a producer.
+  <revision>/all_animals_responder_tc.parquet      read, see below
+  <revision>/all_animals_wake_resp_tc.parquet      read, see below
   data/r_stats/off_qf/off_lmm/inputs/off_truncation_aligned/per_trial.csv
                                                    (code/preprocessing/build_off_strata.py)
+
+WHAT DRAWS THE PANEL. Every plotted value comes from active_timecourse.parquet. The two
+all_animals_*_tc files are opened and a timecourse is built from them, but _active_now()
+overwrites base["TC"] with its own, so that timecourse is not what is drawn. They still
+have to be present for the script to run. The strata take both `npre` and the rest from
+the per-trial table.
 
 Outputs:
   figures/<artifact>/figS23_cortical_spread_off_strata.{png,pdf}
