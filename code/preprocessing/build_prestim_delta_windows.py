@@ -5,11 +5,10 @@ HARVESTED from manuscript/revision/build_prestim_delta_windows.py (untracked scr
 which resolved its output through a fixed path and therefore always read AND wrote the RAW tree. The
 numerics are unchanged; only the paths and the reporting are.
 
-WHY THREE WINDOWS. 0.95 s at 100 Hz resolves nothing below ~1.05 Hz, so the 0.5-1 Hz
-slow oscillation was absent from a band nominally starting at 0.5 Hz, and the
-delta -> arousal relationship came out with the wrong sign. ISI is ~16 s, so longer
-windows are free. abs_w4 / rel_w4 are the ones to use (see the prestim-delta memo);
-w1 and w2 are kept so the window dependence stays inspectable.
+WHY THREE WINDOWS. 0.95 s at 100 Hz resolves nothing below ~1.05 Hz, so the 0.5-1 Hz slow
+oscillation falls outside a band nominally starting at 0.5 Hz. ISI is ~16 s, so longer
+windows are free. Use abs_w4 / rel_w4; w1 and w2 are kept so the window dependence stays
+inspectable.
 
     abs_w*   integrated 0.5-4 Hz power over that window
     rel_w*   the same, divided by integrated 0.5-40 Hz power

@@ -10,8 +10,8 @@ below (template construction, cosine, interpolation onto T_REF) is UNCHANGED.
 WHAT CHANGED vs the original, all plumbing:
 
   input     globbed *_perCL_kr.csv, which the 2026-09 reprocess replaced with typed zstd
-            parquet and moved to psths/psths_beforestimtimescorr/. As harvested it matched
-            ZERO files and silently did nothing. Now *_perCL_trials.parquet + read_parquet.
+            parquet and moved to psths/psths_beforestimtimescorr/, which the old glob did
+            not match. Now *_perCL_trials.parquet + read_parquet.
 
   sep       `fname.replace("_perCL_kr.csv", "")` stripped nothing once the input became
             parquet, so subject_expt_probe kept the whole filename and

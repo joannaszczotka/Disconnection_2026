@@ -9,9 +9,8 @@ Histology: interval-based assignment from _boundaries.csv (lo/hi),
 falls back to _scaled.csv → auto-generated boundaries if no _boundaries.csv exists.
 
 Trials come from trial_info.csv (built by build_trial_table.py), NOT from sscoring.csv +
-ephys_stimulus_times.csv. That merge is subtle enough to have gone wrong in several
-sessions — spurious detections, streams pasted out of step, one file 24 minutes off — so
-it lives in exactly one place now and this script just consumes the result.
+ephys_stimulus_times.csv. That merge needs per-session handling, so it lives in exactly one
+place and this script consumes the result.
 
 Outputs per probe (parquet, zstd):
   *_perCL_trials.parquet — per trial x cluster x bin: spike_count (RAW) + fr_hz (smoothed)
@@ -21,8 +20,8 @@ Outputs per probe (parquet, zstd):
 Both raw and smoothed are kept. Smoothing is a one-way door — raw -> smoothed is a
 convolution you can redo in seconds, smoothed -> raw is impossible — so storing only the
 smoothed trace would bake the sigma=25 ms causal kernel permanently into the data and make
-any kernel-sensitivity question cost a full rerun. calculate_peths already returns the raw
-counts; they used to be discarded three lines later.
+any kernel-sensitivity question cost a full rerun. calculate_peths returns the raw counts
+and both are kept.
 """
 
 import os, gc, re, sys, time

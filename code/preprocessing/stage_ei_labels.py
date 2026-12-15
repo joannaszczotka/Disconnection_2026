@@ -2,20 +2,14 @@
 # %% ═══════ Stage the CCG E/I products into the repo tree ═══════════════════
 """Put the brainstem E/I labels where a fresh checkout can actually read them.
 
-THE PROBLEM THIS FIXES. build_ei_labels_ccg.py writes into revision/outputs/, which is a
-SIBLING of this repository, untracked by any git and absent from the GIN data repo. Four
-notebooks in the public repo read ALL_neuron_labels.csv from there by absolute path, so
-the E/I analysis could not be reproduced by anyone but the author -- the same failure
-class as regions.py and build_brainstem_census.py, one level up: the data product rather
-than the code.
+WHY THIS EXISTS. build_ei_labels_ccg.py writes into revision/outputs/, outside this
+repository. Staging the labels under data/processed/ puts them where a fresh checkout can
+read them.
 
-SINGLE SOURCE, DELIBERATELY. This stages brainstem_ei_lozano_v2 and NOTHING else. The
-notebooks previously globbed `brainstem_ei_lozano_v2*/ALL_neuron_labels.csv`, whose
-trailing `*` also matched brainstem_ei_lozano_v2_snr -- pooling the retired SNr variant
-with the main run, duplicating 118 of its 135 rows (3 with a CONFLICTING E/I label), all
-of them in MRN/VTA/RN/APN/MB, the reticular nuclei the REM-ramp claim rests on. SNr and
-SNc are in BRAINSTEM_SET since 2026-09-17, so the main run types them anyway: filter on
-`region`, and keep reporting SNr separately from the reticular nuclei (regions.py header).
+SINGLE SOURCE, DELIBERATELY. This stages brainstem_ei_lozano_v2 by exact name and nothing
+else: a glob on `brainstem_ei_lozano_v2*` also matches the separate SNr variant and would
+pool two runs. SNr and SNc are in BRAINSTEM_SET, so the main run types them anyway -- filter
+on `region`, and report SNr separately from the reticular nuclei (regions.py header).
 
 ARTIFACT-INVARIANT. E/I comes from whole-recording spike trains, so this writes to
 SHARED_PROCESSED, not PROCESSED -- a DISCO_ARTIFACT=masked run must not fork a second copy.

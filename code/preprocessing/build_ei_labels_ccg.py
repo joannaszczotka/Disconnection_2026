@@ -8,9 +8,9 @@ signal-detection and brainstem-E/I figures.
 
 WHY v2 AND NOT v1: v1 set the 99th-percentile significance thresholds on RAW CCG
 prominences and then applied them to JITTER-CORRECTED peaks. Raw positive peaks are
-inflated by common input, so thr_pos came out ~+20 against Lozano's +7.04, ~82% of
-excitatory candidates failed that inflated bar, and the E/I balance flipped (67% exc raw
--> 65% inh confirmed) — an artefact. v2 sets the thresholds on the corrected distribution,
+inflated by common input, so thr_pos came out ~+20 against Lozano's +7.04 and most
+excitatory candidates fell below it, which inverts the E/I balance. v2 sets the thresholds
+on the corrected distribution,
 as Lozano does. Every other criterion was already faithful: 30 ms interval jitter,
 +/-20 ms peak window, z by flanks, >=50 um separation, lag != 0, peak within +/-6 ms,
 inhibitory half-width >= 1.5 ms, excitatory common-input |z0|/|zpk| <= 1/4, no lag floor,

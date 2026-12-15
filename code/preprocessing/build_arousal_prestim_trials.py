@@ -53,8 +53,8 @@ has it, and anyone who starts reading it must respect DISCO_ARTIFACT.
 COHORT is in the shard AND the output filename. A cohort that is not in the filename
 leaks between runs and the manifest then records a cohort the file does not have.
 
-HOW EACH DEFINITION WAS PINNED DOWN (measured, not assumed -- the equivalent guess has
-been wrong before). All on ANPIX44-Bert_discoflow-day2_imec0, 351 oracle rows:
+HOW EACH DEFINITION WAS PINNED DOWN (measured, not assumed). All on
+ANPIX44-Bert_discoflow-day2_imec0, 351 reference rows:
   * windows: exhaustive grid over every 5 ms-aligned (lo, hi). [-1.00, -0.05) reproduces
     pre_pop to max|d| 4.9e-7; the RUNNER-UP window is off by 0.12 Hz, i.e. five orders
     of magnitude worse, so the window is pinned, not fitted. [0.00, 0.20) does the same
