@@ -42,9 +42,9 @@ vendored copies of the helpers they reached for:
   section 6  Allen film data              was 02_percolation_off/allen_brain_percolation
   sections 5, 7-9  the composite's own helpers
 
-Three defects were fixed on the way in, each marked HARVEST FIX where it occurs:
-fig5_panelA_pub ignored its caller's stimulus, it addressed its own axes as
-fig.axes[0..2], and cell 1 drew a demo figure at import.
+Changes on the way in, each marked HARVEST FIX where it occurs: fig5_panelA_pub takes
+its caller's stimulus, the panel collects its own axes explicitly rather than by position,
+and cell 1 no longer draws a demo figure at import.
 
 Anything the old fig 5 had and this one does not -- the arousal panels, the ensemble
 schematics -- is still in code/figures/fig5_summary.py.
