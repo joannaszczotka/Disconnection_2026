@@ -59,21 +59,12 @@ logs/
 *.bak_*
 *.orig
 
-# Internal review documents — NEVER publish. These are working critiques and drafts, not
-# the manuscript, and nothing in them is a statement of what the paper claims: they exist
-# to be argued with in private. The reviewer-response draft is listed for the same reason
-# — a reply is written to be sent, not read in draft. This repo is meant to be released
-# with the paper, so none of them may ever enter its history.
-/notebooks/MS_MERIT_MEMO_Nov4.md
-/notebooks/MS_AUDIT_Nov3_partial.md
-/notebooks/REPOINTING_STATUS.md
-/notebooks/revision_reply/REPLY.md
-/Audit checklist*
+# Working notes kept alongside the manuscript. Nothing here is tracked.
+/notebooks/
 
-# Working documents. Audit checklists, tracked-changes drafts and manuscript/response
-# versions are circulated as .docx and are superseded on every pass; none is a source of
-# record for anything in code/. The rendered supplementary tables go to tables/, which is
-# already untracked.
+# Manuscript and response documents are circulated as .docx and superseded on every pass;
+# none is a source of record for anything in code/. The rendered supplementary tables go
+# to tables/, which is already untracked.
 *.docx
 
 # Timestamped working-copy backups taken before an edit (file.py.bak-YYYYMMDD_HHMMSS).
