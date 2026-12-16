@@ -33,11 +33,12 @@ done
 FAILED=()
 run () {                       # run <interpreter> <script> [cohort]
   local what="$2" coh="${3:-$DISCO_COHORT}"
-  local label="$what"; [ "$coh" != "$DISCO_COHORT" ] && label="$what  (DISCO_COHORT=$coh)"
+  local name="${what##*/}" label="${what##*/}"
+  [ "$coh" != "$DISCO_COHORT" ] && label="$name  (DISCO_COHORT=$coh)"
   if [ "$LIST" = 1 ]; then echo "  $label"; return 0; fi
-  printf '%-62s' "$label"
+  printf '  %-58s' "$label"
   if DISCO_COHORT="$coh" "$1" "$what" >/dev/null 2>&1; then echo "ok"
-  else echo "FAILED"; FAILED+=("$what"); fi
+  else echo "FAILED"; FAILED+=("$name"); fi
 }
 
 echo "DISCO_ARTIFACT=$DISCO_ARTIFACT  DISCO_COHORT=$DISCO_COHORT"

@@ -64,8 +64,10 @@ probes=218, published = the frozen 24, probes=179). It previously did neither.
 Outputs: <psths>/off_truncation_aligned__<detector>/{per_trial,time_courses,time_grid}.csv
 Each detector writes its own directory so arms can be compared side by side; point the
 consumers at whichever is wanted; code/controls/compare_off_detectors.py compares them.
-Consumed by: figS20b_cos_by_OFF_onset.py, figS21_OFFonset_popclass.py,
-             11_OFF_class_BH_slope_lmm.R  (staged into data/r_stats/off_lmm/inputs/)
+Staged into data/r_stats/off_lmm/inputs/ by stage_r_inputs.py, and read from there by
+11_OFF_class_BH_slope_lmm.R, 20_day_state_interaction.R, fig5_mechanism.py,
+figS20b_v2_cos_by_OFF_stratum.py, figS21_OFFonset_popclass.py and
+figS23_cortical_spread_off_strata.py.
 
 NOTE: depends on stimulus times, so it MUST be re-run after the stim-time correction.
 Run: DISCO_OFF_DETECTOR=quantile_fixed OMP_NUM_THREADS=8 nice -n 10 \
