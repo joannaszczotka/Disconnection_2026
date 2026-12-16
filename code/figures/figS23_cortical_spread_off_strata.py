@@ -59,7 +59,6 @@ from config import R_STATS, FIG_DIR
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 _c = _cfg                      # the notebook cells refer to the module as _c
 
-MAN = str(_P(__file__).resolve().parents[3])
 # off_qf, not off_lmm (2026-12-02). The stratum rule needs `ongoing_at_stim`, which only
 # the quantile_fixed build carries; it is also the file fig5_mechanism.py panel B reads,
 # and the point of the change is that both end up on ONE rule. Same trials, same keys.

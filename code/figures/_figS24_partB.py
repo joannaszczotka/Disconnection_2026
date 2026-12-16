@@ -62,7 +62,6 @@ if "REPO" not in globals():   # set already when this file is vendored into fig5
                            "the working directory. Set DISCO_REPO to your checkout.")
 
     REPO = str(_find_repo())
-    MAN = str(_P(REPO).parent)      # manuscript/ -- holds the untracked revision/ tree
 _DIS = REPO
 if f"{_DIS}/code" not in sys.path: sys.path.insert(0, f"{_DIS}/code")
 import cohort as _coh                                                   # noqa: E402
@@ -92,8 +91,8 @@ def _cohort_filter(df, col, tag):
 # turning off, which flash never has.
 _AW = _cfg.ARTIFACT_WIN_S
 assert _AW[0] > 0, f"artifact window {_AW} is not post-stimulus; the premise below fails"
-DELTA = f"{MAN}/revision/outputs/rebuttal_cache/prestim_delta_windows.parquet"
-PSTH  = f"{MAN}/revision/outputs/rebuttal_cache/arousal_psth_regions.parquet"
+DELTA = f"{_cfg.SHARED_REVISION_OUT}/rebuttal_cache/prestim_delta_windows.parquet"
+PSTH  = f"{_cfg.SHARED_REVISION_OUT}/rebuttal_cache/arousal_psth_regions.parquet"
 for _p in (DELTA, PSTH):
     if not os.path.exists(_p):
         raise FileNotFoundError(

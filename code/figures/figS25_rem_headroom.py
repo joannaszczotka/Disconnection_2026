@@ -92,7 +92,6 @@ from matplotlib.collections import LineCollection
 _TM_M = {"cortex":"o","thalamus":"D","brainstem":"^","other":"."}
 warnings.filterwarnings("ignore")
 
-MANx = str(_P(__file__).resolve().parents[3])
 DISx = str(_P(__file__).resolve().parents[2])
 
 # MIXED ACROSS THE ARTIFACT AXIS, and it says so. Only per_neuron_state has a masked
@@ -154,7 +153,6 @@ L["wmn_pct"] = 100*L.wmn/L.ceiling      # wake MEAN evoked response, as % of cei
 WAKE_MAX_EVK  = float(L.wpk_pct.median())
 WAKE_MEAN_EVK = float(L.wmn_pct.median())
 # tiers, so brainstem is represented rather than crowded out by cortex's much larger n
-import sys as _sys; _sys.path.insert(0, f"{MANx}/revision")
 try:    from regions import CORTEX_SET as _CX, BRAINSTEM_SET as _BS
 except Exception: _CX, _BS = set(CORTEX), set()
 _TH = {"PO","MD","VPM","VPL","LD","LP","LGd","LGv","VAL","VM","PF","CL","CM","PCN",

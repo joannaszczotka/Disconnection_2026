@@ -138,12 +138,11 @@ def _find_repo():
     )
 
 REPO = str(_find_repo())
-MAN  = str(_Path(REPO).parent)
-REV  = f"{MAN}/revision/outputs"          # the RAW tree; see _art() below
 import sys as _sys
 if f"{REPO}/code" not in _sys.path:
     _sys.path.insert(0, f"{REPO}/code")
 import config as _cfg
+REV  = str(_cfg.SHARED_REVISION_OUT)      # shared arm of the deposit; see _art() below
 FIGS = str(_cfg.FIG_DIR)   # only printed, as the destination banner
 
 
@@ -1256,9 +1255,8 @@ if "REPO" not in globals():   # set already when this file is vendored into fig5
                            "the working directory. Set DISCO_REPO to your checkout.")
 
     REPO = str(_find_repo())
-    MAN = str(_P(REPO).parent)      # manuscript/ -- holds the untracked revision/ tree
 sys.path.insert(0, f"{REPO}/code")
-from nbpaths import R_STATS, PROCESSED, REVISION_OUT, ARTIFACT
+from nbpaths import R_STATS, PROCESSED, REVISION_OUT, SHARED_REVISION_OUT, ARTIFACT
 
 CACHE = f"{REVISION_OUT}/rebuttal_cache"
 
@@ -1273,7 +1271,7 @@ _CACHE_PROV = {}
 
 def _cache(name):
     _m = f"{REVISION_OUT}/rebuttal_cache/{name}"
-    _r = f"{MAN}/revision/outputs/rebuttal_cache/{name}"
+    _r = f"{SHARED_REVISION_OUT}/rebuttal_cache/{name}"
     if _os_c.path.exists(_m):
         _CACHE_PROV[name] = "masked" if _m != _r else "raw"
         return _m
@@ -1846,9 +1844,8 @@ if "REPO" not in globals():   # set already when this file is vendored into fig5
                            "the working directory. Set DISCO_REPO to your checkout.")
 
     REPO = str(_find_repo())
-    MAN = str(_P(REPO).parent)      # manuscript/ -- holds the untracked revision/ tree
-REV = f"{MAN}/revision/outputs"
 import sys as _sys; _sys.path.insert(0, f"{REPO}/code"); import config as _cfg
+REV = str(_cfg.SHARED_REVISION_OUT)
 # OT was hardcoded to the RAW r_stats tree. OFF DETECTION is unwindowed, so the
 # 200-220 ms artifact changes n_offs_total on 4.6% of trials and the stratum on
 # ~1.2% -- the rendered timecourses are unaffected (causal half-Gaussian kernel,
@@ -3399,7 +3396,7 @@ def _pack(n, rng, r=1.0, mind=.26, tries=400):
                 if v[0]**2 + v[1]**2 <= lim: pts.append(v); break
     return np.array(pts) if pts else np.zeros((0, 2))
 
-REVx = f"{MAN}/revision/outputs"
+REVx = str(_cfg.SHARED_REVISION_OUT)
 DISx = REPO
 BS_COS = f"{PROCESSED}/cosine_curves/per_trial_wtemplate_brainstem/per_trial_cosine.csv"
 BS_READY = _os.path.exists(BS_COS)
@@ -3639,7 +3636,6 @@ def _neuron_table():
         _L = pd.read_parquet(f); _L = _L[_L.ei.isin(["excitatory", "inhibitory"])]
         LOZ.update({(r.sep, int(r.source)): ("inh" if r.ei == "inhibitory" else "exc")
                     for r in _L.itertuples()})
-    import sys as _s; _s.path.insert(0, f"{MAN}/revision")
     from regions import CORTEX_SET as CX, BRAINSTEM_SET as BS
     def _ei(sep, cid, reg):
         if reg in CX: return "inh" if int(cid) in FSI.get(sep, set()) else "exc"

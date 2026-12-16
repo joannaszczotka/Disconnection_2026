@@ -69,7 +69,7 @@ import matplotlib                                                      # noqa: E
 matplotlib.use("Agg")
 import matplotlib as mpl                                               # noqa: E402
 import matplotlib.pyplot as plt                                        # noqa: E402
-MAN, _DIS, F5 = str(_REPO.parent), str(_REPO), str(F5_SRC)
+_DIS, F5 = str(_REPO), str(F5_SRC)
 
 # ── bootstrap: fig 5's own machinery, sliced short of the panel-A build ──────────────────
 # fig5_mechanism.py is the FLATTENED harvest of the mechanism notebook, so everything the

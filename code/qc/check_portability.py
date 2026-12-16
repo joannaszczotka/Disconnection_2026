@@ -13,6 +13,10 @@ repo before, so they are checked rather than remembered:
      so `git clone` produces a directory called Disconnection_2026; code that insists on
      the name "Disconnection" fails on a default clone. Find the root by looking for
      code/config.py instead.
+  4. A path built ABOVE the repository root. `Path(REPO).parent`, or `parents[n]` with an n
+     that climbs past the root, names a sibling directory that only exists next to this
+     checkout. The literals in 1 are easy to see; these are computed, so a grep for the
+     author's home directory does not find them. Inputs belong under config's roots.
 
 Usage:  python code/qc/check_portability.py        (exit 1 on any finding)
         python code/qc/check_portability.py --list (print findings, exit 0)
@@ -29,6 +33,13 @@ HOME = re.compile(r"/(?:Users|home)/[A-Za-z0-9._@%+-]+/")
 ROOT = re.compile(r"[\"'](/Volumes/|/mnt/|/data/)")
 OVERRIDE = re.compile(r"environ\.get|getenv|Sys\.getenv|add_argument|\$\{?[A-Z_]+")
 NAMED = re.compile(r"""\.name\s*==\s*["']Disconnection["']""")
+
+# 4. Names bound to a directory ABOVE the repo root, and any path built from one.
+ABOVE_REPO  = re.compile(r"^\s*([A-Za-z_]\w*)\s*[,=].*\bREPO\b.*\.parent\b")
+ABOVE_FILE  = re.compile(r"^\s*([A-Za-z_]\w*)\s*=.*__file__.*\.parents\[(\d+)\]")
+def _uses(name):
+    return re.compile(r"\{" + name + r"\}/|\bjoin\(\s*" + name + r"\s*,|\b" + name + r"\s*\+\s*[\"']/")
+
 
 # Lines allowed to carry a literal: the documented defaults of an override, and prose that
 # names a path as an example rather than using one.
@@ -62,6 +73,25 @@ def main():
                 findings.append((rel, i, "data root with no override", ln.strip()))
             if NAMED.search(ln):
                 findings.append((rel, i, "depends on the checkout's name", ln.strip()))
+
+        # 4. Two passes: bind the names that point above the root, then find paths
+        # built from them. `parents[n]` climbs past the root when n exceeds the
+        # number of directories between the repo and this file.
+        depth = len(Path(rel).parts) - 1
+        outside = set()
+        for ln in lines:
+            m = ABOVE_REPO.match(ln)
+            if m:
+                outside.add(m.group(1))
+            m = ABOVE_FILE.match(ln)
+            if m and int(m.group(2)) > depth:
+                outside.add(m.group(1))
+        for name in outside:
+            use = _uses(name)
+            for i, ln in enumerate(lines, 1):
+                if use.search(ln):
+                    findings.append((rel, i, f"path built above the repo root (via {name})",
+                                     ln.strip()))
 
     for rel, i, what, ln in findings:
         print(f"{rel}:{i}: {what}\n    {ln[:120]}")

@@ -39,9 +39,8 @@ if "REPO" not in globals():   # set already when this file is vendored into fig5
                            "the working directory. Set DISCO_REPO to your checkout.")
 
     REPO = str(_find_repo())
-    MAN = str(_P(REPO).parent)      # manuscript/ -- holds the untracked revision/ tree
-REV = f"{MAN}/revision/outputs"
 import sys as _sys; _sys.path.insert(0, f"{REPO}/code"); import config as _cfg
+REV = str(_cfg.SHARED_REVISION_OUT)
 # OT was hardcoded to the RAW r_stats tree. OFF DETECTION is unwindowed, so the
 # 200-220 ms artifact changes n_offs_total on 4.6% of trials and the stratum on
 # ~1.2% -- the rendered timecourses are unaffected (causal half-Gaussian kernel,

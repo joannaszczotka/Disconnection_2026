@@ -57,12 +57,11 @@ def _find_repo():
     )
 
 REPO = str(_find_repo())
-MAN  = str(_Path(REPO).parent)
-REV  = f"{MAN}/revision/outputs"          # the RAW tree; see _art() below
 import sys as _sys
 if f"{REPO}/code" not in _sys.path:
     _sys.path.insert(0, f"{REPO}/code")
 import config as _cfg
+REV  = str(_cfg.SHARED_REVISION_OUT)      # shared arm of the deposit; see _art() below
 FIGS = str(_cfg.FIG_DIR)   # only printed, as the destination banner
 
 # Current tree, artifact-aware -- the same resolution fig5_mechanism.py uses. An earlier

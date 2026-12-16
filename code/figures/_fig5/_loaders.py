@@ -46,9 +46,8 @@ if "REPO" not in globals():   # set already when this file is vendored into fig5
                            "the working directory. Set DISCO_REPO to your checkout.")
 
     REPO = str(_find_repo())
-    MAN = str(_P(REPO).parent)      # manuscript/ -- holds the untracked revision/ tree
 sys.path.insert(0, f"{REPO}/code")
-from nbpaths import R_STATS, PROCESSED, REVISION_OUT, ARTIFACT
+from nbpaths import R_STATS, PROCESSED, REVISION_OUT, SHARED_REVISION_OUT, ARTIFACT
 
 CACHE = f"{REVISION_OUT}/rebuttal_cache"
 
@@ -63,7 +62,7 @@ _CACHE_PROV = {}
 
 def _cache(name):
     _m = f"{REVISION_OUT}/rebuttal_cache/{name}"
-    _r = f"{MAN}/revision/outputs/rebuttal_cache/{name}"
+    _r = f"{SHARED_REVISION_OUT}/rebuttal_cache/{name}"
     if _os_c.path.exists(_m):
         _CACHE_PROV[name] = "masked" if _m != _r else "raw"
         return _m
@@ -620,4 +619,4 @@ if FR is not None:
 print("\nsources:")
 for k in SRC:
     ok, p = have(k)
-    print(f"  {'OK ' if ok else '-- '} {k:9s} {p.replace(MAN+'/','')}")
+    print(f"  {'OK ' if ok else '-- '} {k:9s} {p.replace(REPO+'/','')}")

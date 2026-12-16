@@ -62,7 +62,6 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle
 from scipy import stats
 
-MAN = str(_P(__file__).resolve().parents[3])
 # MIXED, AND IT SAYS SO. As of 2026-10-31 rem_pt_classes / rem_pt_psth /
 # rem_pt_neuron_psth DO have masked builds (code/preprocessing/build_rem_pt_classes.py);
 # rem_pt_responders and rem_phasic_tonic_trials do not. _art() therefore resolves each

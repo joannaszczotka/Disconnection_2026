@@ -32,7 +32,6 @@ if "REPO" not in globals():   # set already when this file is vendored into fig5
                            "the working directory. Set DISCO_REPO to your checkout.")
 
     REPO = str(_find_repo())
-    MAN = str(_P(REPO).parent)      # manuscript/ -- holds the untracked revision/ tree
 
 import pathlib as _pl
 _EI_ROOT=next(p for p in [_pl.Path(REPO), _pl.Path.cwd(), *_pl.Path.cwd().parents]
@@ -98,10 +97,12 @@ def _pack(n, rng, r=1.0, mind=.26, tries=400):
                 if v[0]**2 + v[1]**2 <= lim: pts.append(v); break
     return np.array(pts) if pts else np.zeros((0, 2))
 
-REVx = f"{MAN}/revision/outputs"
+import sys as _sp
+if f"{REPO}/code" not in _sp.path: _sp.path.insert(0, f"{REPO}/code")
+import config as _cfg_p
+REVx = str(_cfg_p.SHARED_REVISION_OUT)
 DISx = REPO
 if "PROCESSED" not in globals():   # standalone; set when vendored into fig5_mechanism.py
-    import sys as _sp; _sp.path.insert(0, f"{REPO}/code")
     from config import PROCESSED
 BS_COS = f"{PROCESSED}/cosine_curves/per_trial_wtemplate_brainstem/per_trial_cosine.csv"
 BS_READY = _os.path.exists(BS_COS)
@@ -308,7 +309,6 @@ def _neuron_table():
         _L = pd.read_parquet(f); _L = _L[_L.ei.isin(["excitatory", "inhibitory"])]
         LOZ.update({(r.sep, int(r.source)): ("inh" if r.ei == "inhibitory" else "exc")
                     for r in _L.itertuples()})
-    import sys as _s; _s.path.insert(0, f"{MAN}/revision")
     from regions import CORTEX_SET as CX, BRAINSTEM_SET as BS
     def _ei(sep, cid, reg):
         if reg in CX: return "inh" if int(cid) in FSI.get(sep, set()) else "exc"
