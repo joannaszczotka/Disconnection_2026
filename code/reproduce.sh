@@ -17,9 +17,8 @@ RSCRIPT="${DISCO_RSCRIPT:-Rscript}"
 export DISCO_ARTIFACT="${DISCO_ARTIFACT:-masked}"
 export DISCO_COHORT="${DISCO_COHORT:-standard}"
 
-# Two figures are rendered on a different cohort; see the README.
-declare -A COHORT=( [figS3_recording_coverage.py]=extended
-                    [figS29_snr_rem_direction.py]=published )
+# figS29 reports the published cohort's n's; figS3 pins its own cohort in the script.
+declare -A COHORT=( [figS29_snr_rem_direction.py]=published )
 
 LIST=0; WITH_R=0
 for a in "$@"; do

@@ -19,18 +19,11 @@ and `root` are dropped: they are not recording targets, not regions with no cove
 Regions seen in fewer than MIN_INS insertions are pooled out of the figure entirely and
 the count of what that removed is printed.
 
-COHORT. The filter is applied HERE, via cohort.in_cohort, not in the cached inventory,
-so the cohort stays a read-time decision. Render this figure with DISCO_COHORT=extended,
-the full 31 animals, which gives CA1 1,474 units / 73 insertions and MB 1,039 / 66;
-`standard` gives 1,422 / 68 and `published` 1,321 / 62.
-
-That is defensible and probably deliberate -- S2 documents what was RECORDED, and a
-coverage figure that hid three animals because a later analysis excluded them would be
-describing the experiment inaccurately. But it does mean this figure counts a different
-population from every analysis figure in the paper, which use `standard` (28 animals;
-the three FAST_ISI animals Batman, Waxey and Dua run a different stimulus design). If
-that asymmetry is intended it should be stated in the legend; if not, this is where it
-is decided. Run with DISCO_COHORT=extended to match the submitted figure.
+COHORT. Pinned to the full 31 animals, and applied HERE rather than in the cached
+inventory. Coverage reports what was recorded, so it counts every animal, including the
+three FAST_ISI animals (Batman, Waxey and Dua) that run a different stimulus design and
+sit outside the `standard` cohort the analysis figures use. DISCO_COHORT does not change
+this figure: CA1 is 1,474 units / 73 insertions and MB 1,039 / 66.
 
 Inputs:
   <revision>/figS3_region_inventory.parquet
@@ -69,7 +62,13 @@ inv = pd.read_parquet(INV)
 # Self-contained: re-runs cell 1's loader if needed.
 
 
-COHORT  = os.environ.get("DISCO_COHORT", "extended")   # "published" = the 24 of the submission
+# Pinned, not read from DISCO_COHORT -- see COHORT in the header. in_cohort() reduces to
+# subject membership outside `published`, so the full list is the whole of the filter.
+_COVERAGE = [s_ for s_ in cohort.SUBJECTS_PUBLISHED + cohort.SUBJECTS_ADDED
+             if s_ not in cohort.EXCLUDED]
+def _in_coverage(key):
+    return cohort.split_probe_key(key)[0] in _COVERAGE
+COHORT  = f"extended (pinned, {len(_COVERAGE)} animals)"
 MIN_INS = 3        # regions seen in fewer insertions than this are pooled out of the figure
 
 
@@ -107,7 +106,7 @@ cohort_excl = _reg.EXCLUDE_REGIONS_ALWAYS          # AT — excluded everywhere
 d = inv.copy()
 d["region"] = d.histology.map(collapse)
 d = d.dropna(subset=["region"])
-d = d[d.subject_expt_probe.map(cohort.in_cohort)]
+d = d[d.subject_expt_probe.map(_in_coverage)]
 
 tab = (d.groupby("region")
          .agg(units=("cluster_ids", "size"), insertions=("subject_expt_probe", "nunique"),
