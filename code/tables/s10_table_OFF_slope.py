@@ -38,16 +38,11 @@ OUTPUT_SUFFIX = "_bh_slope"
 # t_baseline column produced by 11_OFF_class_BH_slope_lmm.R with
 # FIT_INTERCEPT_BASELINE = TRUE. Set False to omit from the published table.
 #
-# OFF for the published table. Panel C showed that grouping on
-# probe POSITION rather than on insertion had inflated |t| by 1.7-4.2x, and that
-# signs and significance survived the correction. You print a before/after when a
-# reader has seen the before: no manuscript sentence cites panel C, Methods
-# describes panels A and B only, and no reviewer raised trial clustering, so
-# nobody has seen the old numbers and there is nothing to reconcile. It also did
-# not explain itself -- three columns of |t| with no stated claim. The comparison
-# is still computed and printed to stdout, and belongs in the response letter if
-# a reviewer asks how trials were clustered. Flip to True to restore the panel.
-SHOW_BASELINE_PANEL = False
+# Panel C reports |t| for the OFF-period contrast under both random-effects
+# structures, so the effect of grouping trials on probe insertion rather than on
+# probe position is on the page rather than asserted. Panels A and B take their
+# estimates and significance from the by-insertion fit throughout.
+SHOW_BASELINE_PANEL = True
 
 # Overwrite the output in place on re-run (the _bh_slope suffix already keeps
 # these files separate from the older _bh / unsuffixed tables). Set False to
